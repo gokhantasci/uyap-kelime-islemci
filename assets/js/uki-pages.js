@@ -333,11 +333,12 @@
             while (loops++ < 60 && guard++ < 3000) {
                 const r = block.getBoundingClientRect();
                 const top = relTop(r.top);
-                k = Math.max(0, Math.floor((top + 0.5) / g.S));
+                const topPage = Math.max(0, Math.floor((top + 0.5) / g.S));
+                if (topPage > k) k = topPage;
                 const pageContentTop = k * g.S + g.Mt;
 
                 // 2. ve sonraki sayfalarda (k >= 1), blok sayfa üst kenar boşluğunun (g.Mt) üstünde başlayamaz!
-                if (k >= 1 && top < pageContentTop - 1.5) {
+                if (k >= 1 && topPage === k && top < pageContentTop - 1.5) {
                     const needed = Math.max(1, Math.round(pageContentTop - top));
                     const spTop = makeSpacer('div');
                     spTop.style.height = needed + 'px';
@@ -353,7 +354,7 @@
                 const nextTop = (k + 1) * g.S + g.Mt;
                 if (bottom <= limit + 0.5) break;
 
-                const atPageTop = top <= k * g.S + g.Mt + 2;
+                const atPageTop = topPage === k && top <= k * g.S + g.Mt + 2;
                 const tag = block.tagName.toLowerCase();
 
                 if (tag === 'table') {
@@ -366,7 +367,7 @@
                     const cTop = relTop(crossing.getBoundingClientRect().top);
                     if (cTop >= nextTop - 1) { k++; continue; }
                     if (crossing === rows[0]) {
-                        if (atPageTop) break;
+                        if (atPageTop) { k++; continue; }
                         const sp = makeSpacer('div');
                         sp.style.height = Math.max(1, nextTop - top) + 'px';
                         block.parentNode.insertBefore(sp, block);
@@ -378,6 +379,46 @@
                         td.colSpan = 99;
                         td.style.cssText = 'padding:0;border:0;height:' + Math.max(1, nextTop - cTop) + 'px';
                         sp.appendChild(td);
+                        crossing.parentNode.insertBefore(sp, crossing);
+                    }
+                    k++;
+                    continue;
+                }
+
+                if (tag === 'ol' || tag === 'ul') {
+                    const items = Array.from(block.children).filter(el => el.tagName && el.tagName.toLowerCase() === 'li');
+                    let crossing = null;
+                    for (const li of items) {
+                        if (relTop(li.getBoundingClientRect().bottom) > limit + 0.5) { crossing = li; break; }
+                    }
+                    if (!crossing) break;
+                    const cTop = relTop(crossing.getBoundingClientRect().top);
+                    if (cTop >= nextTop - 1) { k++; continue; }
+                    // Tek bir madde (li) sınırı aşıyorsa önce madde içi satır bölmesi dene; olmuyorsa maddeyi sonraki sayfaya it
+                    const liSp = findSplitPoint(crossing, limit);
+                    if (liSp && liSp.idx > 0) {
+                        const pos = liSp.flat[liSp.idx];
+                        const cr0 = charRect(pos[0], pos[1]);
+                        if (cr0 && relTop(cr0.top) >= nextTop - 1) { k++; continue; }
+                        let target = pos[0];
+                        if (pos[1] > 0) target = pos[0].splitText(pos[1]);
+                        const spacer = makeSpacer('span');
+                        const charTop = cr0 ? relTop(cr0.top) : limit;
+                        const hNeeded = Math.max(1, nextTop + findFirstLineTop(crossing).d - charTop);
+                        spacer.style.cssText = 'display:inline-block;width:100%;vertical-align:top;height:' + hNeeded + 'px;';
+                        target.parentNode.insertBefore(spacer, target);
+                        k++;
+                        continue;
+                    }
+                    if (crossing === items[0]) {
+                        if (atPageTop) { k++; continue; }
+                        const sp = makeSpacer('div');
+                        sp.style.height = Math.max(1, nextTop - top) + 'px';
+                        block.parentNode.insertBefore(sp, block);
+                    } else {
+                        // <div class="pb-spacer"> <ol> numaralamasını etkilemeden <li>'yi sonraki sayfa başına iter
+                        const sp = makeSpacer('div');
+                        sp.style.height = Math.max(1, nextTop - cTop) + 'px';
                         crossing.parentNode.insertBefore(sp, crossing);
                     }
                     k++;

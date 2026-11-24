@@ -386,8 +386,11 @@ uyap-kelime-islemci/
 Projedeki tüm dönüştürme algoritmaları, UYAP XML şemaları ve REST servisleri kapsamlı test suiteleri ile güvence altına alınmıştır:
 
 ```bash
-# Web ve JavaScript testlerini çalıştırma (60 test):
+# Web ve JavaScript testlerini çalıştırma (60 birim/kabul testi):
 npm test
+
+# Gerçek Chromium sayfalama, hizalama, stillendirme ve embed parite testi:
+node tests/browser_parity.mjs
 
 # Piper çalışanını yeniden derleme (yalnızca kaynağı değiştirirseniz):
 npm run build:piper
