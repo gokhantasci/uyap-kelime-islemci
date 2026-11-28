@@ -6699,9 +6699,15 @@ mark.find-hit.current {
 @media (max-width: 768px) {
     /* Temel görünüm ve taşma kontrolü */
     html, body {
-        overflow-x: hidden !important;
+        overflow-x: clip !important;
         -webkit-text-size-adjust: 100%;
         touch-action: manipulation;
+    }
+
+    body {
+        position: relative;
+        block-size: 100dvh;
+        overflow: hidden !important;
     }
 
     .app-shell {
@@ -6968,8 +6974,7 @@ mark.find-hit.current {
     }
 
     .mobile-drawer-backdrop {
-        display: block !important;
-        position: fixed !important;
+        position: absolute !important;
         top: 0 !important;
         left: 0 !important;
         right: 0 !important;
@@ -6983,7 +6988,7 @@ mark.find-hit.current {
     /* 6. MOBİL HIZLI İŞLEM ÇUBUĞU (BOTTOM QUICK BAR) */
     .mobile-quick-bar {
         display: flex !important;
-        position: fixed !important;
+        position: absolute !important;
         bottom: 0 !important;
         left: 0 !important;
         right: 0 !important;
@@ -7028,7 +7033,7 @@ mark.find-hit.current {
 
     /* 7. MOBİL BİÇİMLENDİRME ÇEKMECESİ (FORMAT DRAWER) */
     .mobile-format-drawer {
-        position: fixed !important;
+        position: absolute !important;
         bottom: 48px !important;
         left: 0 !important;
         right: 0 !important;
@@ -7037,7 +7042,7 @@ mark.find-hit.current {
         border-top-left-radius: 14px !important;
         border-top-right-radius: 14px !important;
         box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18) !important;
-        z-index: 9950 !important;
+        z-index: 10500 !important;
         padding: 12px 14px 14px 14px !important;
         animation: mfSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
     }
