@@ -4672,7 +4672,7 @@ function openColorPicker(pickerId, ev) {
             recalculatePagesAndThumbnails();
             editorEl.dispatchEvent(new Event('input', {bubbles:true}));
             if (options.clean) this.markSaved(); else markChanged();
-            if (window.UkiStats && options.source !== 'welcome') window.UkiStats.recordDocumentOpened({text:this.text(), source:options.source});
+            if (window.UkiStats && options.track !== false && options.source !== 'welcome') window.UkiStats.recordDocumentOpened({text:this.text(), source:options.source});
         },
         applyAntetToEditor,
         removeAntetFromEditor,
@@ -5452,6 +5452,10 @@ function openColorPicker(pickerId, ev) {
         }
 
         const remoteUrl = extractRemoteDocumentUrl();
+        if (window.UkiPetitions && await window.UkiPetitions.openFromLocation(remoteUrl)) return;
+        if (new URLSearchParams(location.search).has('dilekce') && !remoteUrl) {
+            showToast('Dilekçe şablonu yüklenemedi. 657.com.tr’deki UDF veya Word indirmesini kullanabilirsiniz.', 'error');
+        }
 
         if (remoteUrl) {
             try {

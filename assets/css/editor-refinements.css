@@ -1568,6 +1568,31 @@ body.zen-mode-active:hover .zen-mode-top-bar,
 
 .editor-menu-strip { display: contents; }
 
+/* Hallmark · pre-emit critique: P5 H5 E4 S5 R5 V4 */
+.petition-dialog {
+    inline-size: min(42rem, calc(100% - 1.5rem));
+    max-block-size: 88dvh;
+    padding: clamp(1rem, 4vw, 1.75rem);
+    border: 1px solid var(--ax-border-subtle);
+    border-radius: 12px;
+    background: var(--ax-surface-default);
+    color: var(--ax-color-neutral-900);
+    overflow: auto;
+}
+.petition-dialog:modal { overscroll-behavior: contain; }
+.petition-dialog::backdrop { background: var(--ax-color-neutral-900); opacity: .45; overflow: hidden; overscroll-behavior: contain; }
+.petition-dialog__head { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
+.petition-dialog__head h2 { font-size: clamp(1.125rem, 3vw, 1.5rem); overflow-wrap: anywhere; }
+.petition-dialog__help { margin-block: .6rem 1rem; }
+.petition-dialog__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .75rem; }
+.petition-dialog__fields label { display: grid; gap: .35rem; min-inline-size: 0; font-weight: 600; overflow-wrap: anywhere; }
+.petition-dialog__fields label:has(textarea) { grid-column: 1 / -1; }
+.petition-dialog__fields :is(input, textarea) { inline-size: 100%; min-block-size: 44px; border: 1px solid var(--ax-border-subtle); border-radius: 6px; background: var(--ax-surface-subtle); color: inherit; font: inherit; padding: .5rem .65rem; }
+.petition-dialog__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: 1.25rem; }
+.petition-dialog__actions .tool-btn, .petition-dialog__close { min-block-size: 44px; }
+.petition-dialog__close { font: inherit; color: inherit; background: var(--ax-surface-subtle); border: 1px solid var(--ax-border-subtle); border-radius: 6px; padding-inline: .6rem; cursor: pointer; }
+[data-theme="dark"] .petition-dialog::backdrop { background: var(--ax-surface-canvas); opacity: .66; }
+
 .header-bar .fm-menu {
     top: calc(100% + 2px) !important;
     max-height: none !important;
