@@ -334,10 +334,10 @@
     }
 
     function init() {
-        const brand = document.querySelector('.header-bar .brand');
-        if (!brand || document.getElementById('btn-file-menu')) return;
+        const menuStrip = document.querySelector('.editor-menu-strip');
+        if (!menuStrip || document.getElementById('btn-file-menu')) return;
         build();
-        brand.insertAdjacentElement('afterend', root);
+        menuStrip.prepend(root);
         document.addEventListener('uki-menu-open', (e) => { if (e.detail !== 'file') close(); });
         const ed = $('editor');
         if (ed) ed.addEventListener('input', scheduleBackup);

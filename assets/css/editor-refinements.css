@@ -1566,6 +1566,8 @@ body.zen-mode-active:hover .zen-mode-top-bar,
     z-index: 1000 !important;
 }
 
+.editor-menu-strip { display: contents; }
+
 .header-bar .fm-menu {
     top: calc(100% + 2px) !important;
     max-height: none !important;
@@ -1594,6 +1596,41 @@ body:not([data-ui-theme="uyap-classic"]) .grafik-sub-grid { height: auto !import
 body:not([data-ui-theme="uyap-classic"]) #group-harf-denetimi { height: 28px !important; min-height: 0 !important; flex-direction: row !important; align-items: center !important; gap: 2px !important; }
 body:not([data-ui-theme="uyap-classic"]) #group-harf-denetimi .group-label-bottom { display: none !important; }
 body:not([data-ui-theme="uyap-classic"]) .toolbar .quick-styles-group { height: 28px !important; }
+
+@media (max-width: 768px) {
+    .header-bar {
+        display: grid !important;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-rows: 42px 36px;
+        height: auto !important;
+        gap: 0 6px !important;
+    }
+    .header-bar .brand { grid-area: 1 / 1; }
+    .header-bar .doc-info { grid-area: 1 / 2; min-width: 0 !important; max-width: none !important; }
+    .header-bar .header-actions { grid-area: 1 / 3; }
+    .editor-menu-strip {
+        display: flex;
+        grid-area: 2 / 1 / 3 / -1;
+        align-items: center;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .editor-menu-strip > .fm-root { flex: 0 0 auto; }
+    .header-bar .editor-menu-strip .fm-menu {
+        top: 78px !important;
+        max-height: min(70dvh, 32rem) !important;
+        overflow-y: auto !important;
+    }
+    body:not([data-ui-theme="uyap-classic"]) .toolbar {
+        flex-wrap: nowrap !important;
+        height: 42px !important;
+        overflow-x: auto !important;
+        padding-inline: 6px !important;
+    }
+    body:not(.mobile-a4-mode) :is(#editor, .a4-page) :is(p, li, td, th) { overflow-wrap: anywhere !important; }
+    body:not(.mobile-a4-mode) :is(#editor, .a4-page) :is(img, table) { max-inline-size: 100%; }
+}
 
 /* Cetvel: kaydırmada belge metninin üstünde asılı kalmasın; çalışma alanı kenarına yapışsın */
 .workspace-container .horizontal-ruler {

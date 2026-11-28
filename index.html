@@ -2,8 +2,17 @@
 <html lang="tr" data-theme="light">
 <head>
     <script>
-        // /linkac=... yollarında varlıklar kökten; file:// altında dosyanın kendi dizininden yüklenir.
+        // GitHub Pages eski bağlantı yolunu 404 kabuğunda açar. Belgeyi ana sayfaya taşı.
         if (location.protocol !== 'file:') {
+            const legacy = location.pathname.match(/^\/linkac[=:](.+)$/i);
+            if (legacy) {
+                let documentUrl = legacy[1];
+                try { documentUrl = decodeURIComponent(documentUrl); } catch { /* Ham değeri kullan. */ }
+                const destination = new URL('/', location.origin);
+                destination.searchParams.set('linkac', documentUrl + location.search);
+                destination.hash = location.hash;
+                location.replace(destination.href);
+            }
             const base = document.createElement('base');
             base.href = '/';
             document.head.appendChild(base);
@@ -180,6 +189,7 @@
                 <span class="developer-credit-badge" title="Geliştirici: Gökhan TAŞÇI - Sakarya Yazı İşleri Müdürü (Sicil: 139329)">Geliştirici: Gökhan TAŞÇI (139329)</span>
             </div>
 
+            <nav class="editor-menu-strip" aria-label="Belge menüleri"></nav>
             <div class="doc-info">
                 <input type="text" id="doc-title" value="Yeni Belge" title="Belge Başlığı (UDF Dosya Adı)" placeholder="Belge başlığını girin...">
                 <button id="signature-badge" class="signature-badge" style="display: none; cursor: pointer; border: none;" title="Elektronik İmza Detaylarını Görüntüle">

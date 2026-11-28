@@ -304,15 +304,11 @@
 
     // ---------------- Kurulum ----------------
     function init() {
-        const header = document.querySelector('.header-bar');
-        if (!header || document.documentElement.hasAttribute('data-topbar-ready')) return;
+        const menuStrip = document.querySelector('.editor-menu-strip');
+        if (!menuStrip || document.documentElement.hasAttribute('data-topbar-ready')) return;
         document.documentElement.setAttribute('data-topbar-ready', '1');
 
-        const fileRoot = document.querySelector('.fm-root');
-        const menus = buildMenus();
-        let anchor = fileRoot;
-        if (!anchor) { anchor = document.querySelector('.header-bar .brand'); }
-        menus.forEach((m) => { anchor.insertAdjacentElement('afterend', m); anchor = m; });
+        menuStrip.append(...buildMenus());
 
         buildToolbar();
 
