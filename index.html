@@ -753,7 +753,12 @@
                     <option value="tahliye_dava">🏠 Kiralananın Tahliyesi Dava Dilekçesi (Sihirbazlı)</option>
                     <option value="isci_alacak">⚖️ İşçilik Alacağı Dava Dilekçesi (Sihirbazlı)</option>
                     <option value="ornek_karar">📄 Örnek Gerekçeli Karar (Test UDF)</option>
-                    <option value="bilirkisi">📋 Bilirkişi Raporu Şablonu</option>
+                    <optgroup label="Adalet Bakanlığı bilirkişi rapor şablonları">
+                        <option value="bilirkisi">Hukuk ve idare/vergi mahkemeleri</option>
+                        <option value="bilirkisi-ceza">Ceza mahkemeleri</option>
+                        <option value="bilirkisi-bassavcilik">Cumhuriyet başsavcılığı</option>
+                        <option value="bilirkisi-icra">İcra müdürlüğü</option>
+                    </optgroup>
                     <option value="neler_yeni_doc">📢 UYAP Web Editör Sürüm Notları Belgesi</option>
                     <optgroup id="template-custom-optgroup" label="⭐ Özel &amp; Paylaşılan Şablonlar"></optgroup>
                     <option value="__action_share__">🔗 Mevcut Belgeyi Şablon Olarak Paylaş...</option>
@@ -2807,10 +2812,9 @@
             <div class="ax-modal-body" style="padding: 14px 16px;">
                 <fieldset class="ax-fieldset" style="margin-bottom: 12px;">
                     <legend>🔗 Paylaşılan Şablon Bağlantısını İçe Aktar</legend>
-                    <div style="display: flex; gap: 8px;">
-                        <input type="text" id="input-import-tpl-url" class="ax-input" placeholder="https://...#template=... veya #template=... kodunu yapıştırın" style="flex: 1; font-size: 11px;">
-                        <button type="button" id="btn-import-tpl-url" class="tool-btn-primary" style="font-size: 11px; white-space: nowrap;">📥 İçe Aktar</button>
-                    </div>
+                    <label for="input-import-tpl-url">Şablon bağlantısı veya paylaşım kodu</label>
+                    <input type="text" id="input-import-tpl-url" class="ax-input" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…#template=… veya #template=…" style="display: block; inline-size: 100%; min-block-size: 48px; box-sizing: border-box; margin-block: 6px 8px; font-size: 1rem;">
+                    <button type="button" id="btn-import-tpl-url" class="tool-btn-primary">İçe aktar</button>
                 </fieldset>
 
                 <fieldset class="ax-fieldset">

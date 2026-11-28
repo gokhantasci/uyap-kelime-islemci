@@ -2253,14 +2253,30 @@ Sakarya Yazı İşleri Müdürü – 139329
     // ŞABLONLAR VE DİNAMİK ŞABLON SİHİRBAZI
     // ----------------------------------------------------
     const templateSelect = document.getElementById('template-select');
+    const resmiBilirkisiSablonlari = [
+        ['bilirkisi', 'hukuk-idare-vergi', 'hukuk-mahkemeleri-idare-vergi-mahkemeleri-bilirkisi-rapor-sablonu22-06-20222-55-am.udf'],
+        ['bilirkisi-ceza', 'ceza', 'ceza-mahkemeleri-bilirkisi-rapor-sablonu22-06-20222-55-am.udf'],
+        ['bilirkisi-bassavcilik', 'bassavcilik', 'cumhuriyet-bassavciligi-bilirkisi-rapor-sablonu15-03-20228-48-am.udf'],
+        ['bilirkisi-icra', 'icra', 'icra-mudurlugu-bilirkisi-rapor-sablonu22-06-20222-55-am.udf'],
+    ];
+    const bilirkisiSablonYolu = (id) => 'assets/data/bilirkisi/' + id + '.udf';
     let currentWizardTemplate = null;
 
     if (templateSelect) {
         templateSelect.addEventListener('change', async () => {
             const val = templateSelect.value;
             if (!val) return;
+            const resmiSablon = resmiBilirkisiSablonlari.find(([option]) => option === val);
 
-            if (val === '__action_share__') {
+            if (resmiSablon) {
+                try {
+                    const [, id] = resmiSablon;
+                    const blob = await fetchRemoteDocumentWithFallbacks(bilirkisiSablonYolu(id));
+                    await loadUdfFile(new File([blob], 'bilirkisi-' + id + '.udf'));
+                } catch (e) {
+                    showToast('Bilirkişi rapor şablonu açılamadı: ' + e.message, 'error');
+                }
+            } else if (val === '__action_share__') {
                 window.openTemplateShareModal && window.openTemplateShareModal();
             } else if (val === '__action_manage__') {
                 window.openTemplatesManagerModal && window.openTemplatesManagerModal();
@@ -4934,6 +4950,10 @@ function openColorPicker(pickerId, ev) {
     }
 
     async function fetchRemoteDocumentWithFallbacks(remoteUrl) {
+        const resmiSablon = resmiBilirkisiSablonlari.find(([, , file]) =>
+            remoteUrl === 'https://rayp.adalet.gov.tr/resimler/522/dosya/' + file
+        );
+        if (resmiSablon) remoteUrl = bilirkisiSablonYolu(resmiSablon[1]);
         // 1. Doğrudan fetch denemesi
         try {
             setStatus('Uzak döküman kaynaktan indiriliyor...');

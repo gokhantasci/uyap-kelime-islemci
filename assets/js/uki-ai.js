@@ -27,6 +27,10 @@
     };
 
     let chromeSession = null;
+    const turkcePromptAyarlari = {
+        expectedInputs: [{ type: 'text', languages: ['tr'] }],
+        expectedOutputs: [{ type: 'text', languages: ['tr'] }]
+    };
     let gpuEngine = null;
     let isAnalyzing = false;
     let chatHistory = [];
@@ -50,24 +54,14 @@
         // 1. Chrome Built-in AI (Prompt API / Gemini Nano) Denetimi
         try {
             if (window.LanguageModel) {
-                const state = await window.LanguageModel.availability();
-                aiStatus.hasChromeAi = state !== 'unavailable';
+                const state = await window.LanguageModel.availability(turkcePromptAyarlari);
+                aiStatus.hasChromeAi = ['available', 'downloadable', 'downloading'].includes(state);
                 aiStatus.chromeAiState = state === 'available' ? 'readily' : state;
                 if (state === 'available') aiStatus.activeBackend = 'chrome-ai';
-            } else if (window.ai && window.ai.languageModel) {
-                const caps = await window.ai.languageModel.capabilities();
-                aiStatus.hasChromeAi = (caps && caps.available !== 'no');
-                aiStatus.chromeAiState = caps ? caps.available : 'no';
-                if (aiStatus.hasChromeAi && aiStatus.chromeAiState === 'readily') {
-                    aiStatus.activeBackend = 'chrome-ai';
-                }
-            } else if (window.model && window.model.languageModel) {
-                aiStatus.hasChromeAi = true;
-                aiStatus.chromeAiState = 'readily';
-                aiStatus.activeBackend = 'chrome-ai';
             }
         } catch (e) {
-            console.warn('[UkiAI] Chrome AI tespiti sırasında hata:', e);
+            aiStatus.hasChromeAi = false;
+            aiStatus.chromeAiState = 'unavailable';
         }
 
         // 2. WebGPU Donanım Hızlandırma Tespiti
@@ -98,13 +92,11 @@
             if (savedBackend) aiStatus.activeBackend = savedBackend;
         } catch (e) {}
 
-        // 4. Sessizce Ollama Testi (localhost:11434)
-        testOllamaConnection().catch(() => {});
-
         updateTopbarBadge();
     }
 
     async function testOllamaConnection() {
+        aiStatus.hasOllama = false;
         try {
             const res = await fetch('http://localhost:11434/api/tags', { method: 'GET', signal: AbortSignal.timeout(1500) });
             if (res.ok) {
@@ -114,9 +106,7 @@
                     aiStatus.ollamaModel = data.models[0].name || 'llama3.2';
                 }
             }
-        } catch (e) {
-            aiStatus.hasOllama = false;
-        }
+        } catch (e) {}
     }
 
     function updateTopbarBadge() {
@@ -560,10 +550,10 @@ TEMEL YARGISAL KURALLAR:
      * Chrome Built-in AI (Prompt API) ile çalıştırma
      */
     async function promptChromeAi(systemPrompt, userPrompt) {
-        const model = window.LanguageModel || (window.ai && window.ai.languageModel) || (window.model && window.model.languageModel);
-        if (!model) throw new Error('Tarayıcı yerleşik dil modelini desteklemiyor.');
+        const model = window.LanguageModel;
+        if (!model || !aiStatus.hasChromeAi) throw new Error('Tarayıcı yerleşik Türkçe dil modelini desteklemiyor.');
         if (!chromeSession) {
-            chromeSession = await model.create(window.LanguageModel ? {initialPrompts:[{role:'system',content:systemPrompt}]} : {systemPrompt});
+            chromeSession = await model.create({ ...turkcePromptAyarlari, initialPrompts: [{ role: 'system', content: systemPrompt }] });
         }
         return await chromeSession.prompt(userPrompt);
     }
@@ -874,12 +864,18 @@ TEMEL YARGISAL KURALLAR:
                         </div>
                         <div class="ai-status-row">
                             <span>Yerel Ollama (localhost:11434):</span>
-                            <strong id="stat-ollama">Denetleniyor...</strong>
+                            <strong id="stat-ollama" role="status">Bağlı değil</strong>
                         </div>
                         <div class="ai-status-row">
                             <span>Aktif Motor:</span>
                             <strong id="stat-active-engine" style="color: var(--ax-color-primary);">Otomatik</strong>
                         </div>
+                    </div>
+
+                    <div class="ai-card" style="margin-top: 14px;">
+                        <h4>Yerel Ollama</h4>
+                        <p>Ollama çalışıyorsa bağlantıyı başlatın. Ollama sunucusunda <code>OLLAMA_ORIGINS</code> değişkenine <code>https://udf.657.com.tr</code> adresini ekleyin.</p>
+                        <button type="button" class="tool-btn-primary" id="btn-connect-ollama">Ollama bağlantısını dene</button>
                     </div>
 
                     <div class="ai-card" style="margin-top: 14px;">
@@ -960,6 +956,16 @@ TEMEL YARGISAL KURALLAR:
                 const q = chip.dataset.q;
                 if (q) handleUserQuestion(q);
             });
+        });
+
+        document.getElementById('btn-connect-ollama').addEventListener('click', async (event) => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            document.getElementById('stat-ollama').textContent = 'Bağlantı deneniyor…';
+            await testOllamaConnection();
+            updateSettingsTab();
+            updateTopbarBadge();
+            button.disabled = false;
         });
 
         // API Key Kaydetme
