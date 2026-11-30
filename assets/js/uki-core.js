@@ -938,6 +938,38 @@
         });
     }
 
+    function hexRgbParcala(hex) {
+        if (typeof hex !== 'string') return null;
+        const temiz = hex.trim().replace(/^#/, '');
+        if (/^[0-9a-f]{3}$/i.test(temiz)) {
+            return [
+                parseInt(temiz[0] + temiz[0], 16),
+                parseInt(temiz[1] + temiz[1], 16),
+                parseInt(temiz[2] + temiz[2], 16),
+            ];
+        }
+        if (/^[0-9a-f]{6}$/i.test(temiz)) {
+            return [
+                parseInt(temiz.slice(0, 2), 16),
+                parseInt(temiz.slice(2, 4), 16),
+                parseInt(temiz.slice(4, 6), 16),
+            ];
+        }
+        return null;
+    }
+
+    function isDarkColorHex(hex) {
+        const rgb = hexRgbParcala(hex);
+        if (!rgb) return false;
+        return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] < 110;
+    }
+
+    function isNearWhiteHex(hex) {
+        const rgb = hexRgbParcala(hex);
+        if (!rgb) return false;
+        return rgb[0] > 235 && rgb[1] > 235 && rgb[2] > 235;
+    }
+
     function createRunSpan(run, isLast = false) {
         const span = document.createElement('span');
         let txt = run.text || '';
@@ -964,8 +996,18 @@
             span.style.fontSize = `${effPt}pt`;
         }
         if (run.family) span.style.fontFamily = `"${run.family}", Times New Roman, serif`;
-        if (run.foreground) span.style.color = run.foreground;
-        if (run.background) span.style.backgroundColor = run.background;
+        if (run.foreground) {
+            span.style.color = run.foreground;
+            if (isDarkColorHex(run.foreground)) {
+                span.setAttribute('data-udf-dark-text', '1');
+            }
+        }
+        if (run.background) {
+            span.style.backgroundColor = run.background;
+            if (isNearWhiteHex(run.background)) {
+                span.setAttribute('data-udf-light-bg', '1');
+            }
+        }
 
         return span;
     }

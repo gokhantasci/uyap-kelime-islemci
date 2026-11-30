@@ -320,93 +320,96 @@
 /* ==========================================================================
    Göz Yormayan Gece & Koyu Tema Metin Editörü Modu (.a4-page / #editor)
    ========================================================================== */
-[data-theme="dark"]:not([data-doc-theme="light"]) .a4-page,
-[data-doc-theme="dark"] .a4-page,
-[data-theme="dark"]:not([data-doc-theme="light"]) .udf-page,
-[data-doc-theme="dark"] .udf-page {
-    background-color: #171d2b !important;
-    color: #f1f5f9 !important;
-    box-shadow: 0 4px 28px rgba(0, 0, 0, 0.75) !important;
-    border: none !important;
-    outline: 1px solid rgba(255, 255, 255, 0.08) !important;
-}
+@media screen {
+    [data-theme="dark"]:not([data-doc-theme="light"]) .a4-page,
+    [data-doc-theme="dark"] .a4-page,
+    [data-theme="dark"]:not([data-doc-theme="light"]) .udf-page,
+    [data-doc-theme="dark"] .udf-page {
+        background-color: #171d2b !important;
+        color: #f1f5f9 !important;
+        caret-color: #60a5fa !important;
+        box-shadow: 0 4px 28px rgba(0, 0, 0, 0.75) !important;
+        border: none !important;
+        outline: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
 
-[data-theme="dark"]:not([data-doc-theme="light"]) .a4-page p,
-[data-theme="dark"]:not([data-doc-theme="light"]) .a4-page span,
-[data-theme="dark"]:not([data-doc-theme="light"]) .a4-page td,
-[data-theme="dark"]:not([data-doc-theme="light"]) .a4-page th,
-[data-theme="dark"]:not([data-doc-theme="light"]) .a4-page div,
-[data-theme="dark"]:not([data-doc-theme="light"]) .a4-page li,
-[data-doc-theme="dark"] .a4-page p,
-[data-doc-theme="dark"] .a4-page span,
-[data-doc-theme="dark"] .a4-page td,
-[data-doc-theme="dark"] .a4-page th,
-[data-doc-theme="dark"] .a4-page div,
-[data-doc-theme="dark"] .a4-page li {
-    color: #f1f5f9;
-}
+    [data-theme="dark"]:not([data-doc-theme="light"]) .a4-page :is(p, span, td, th, div, li, b, strong, i, em, u, font),
+    [data-doc-theme="dark"] .a4-page :is(p, span, td, th, div, li, b, strong, i, em, u, font) {
+        color: #f1f5f9;
+    }
 
-/* Tablolar */
-[data-theme="dark"]:not([data-doc-theme="light"]) .a4-page table,
-[data-theme="dark"]:not([data-doc-theme="light"]) .a4-page td,
-[data-theme="dark"]:not([data-doc-theme="light"]) .a4-page th,
-[data-doc-theme="dark"] .a4-page table,
-[data-doc-theme="dark"] .a4-page td,
-[data-doc-theme="dark"] .a4-page th {
-    border-color: rgba(255, 255, 255, 0.22) !important;
-}
+    [data-theme="dark"]:not([data-doc-theme="light"]) .a4-page :is([data-udf-dark-text="1"], [style*="color: rgb(0, 0, 0)"], [style*="color:rgb(0,0,0)"], [style*="color: #000"], [style*="color:#000"], [style*="color: black"], [style*="color:black"], [style*="color: rgb(15,"], [style*="color: rgb(17,"], [style*="color: rgb(30,"], [style*="color: rgb(31,"], [style*="color: rgb(34,"], [style*="color: rgb(51,"]),
+    [data-doc-theme="dark"] .a4-page :is([data-udf-dark-text="1"], [style*="color: rgb(0, 0, 0)"], [style*="color:rgb(0,0,0)"], [style*="color: #000"], [style*="color:#000"], [style*="color: black"], [style*="color:black"], [style*="color: rgb(15,"], [style*="color: rgb(17,"], [style*="color: rgb(30,"], [style*="color: rgb(31,"], [style*="color: rgb(34,"], [style*="color: rgb(51,"]) {
+        color: #f1f5f9 !important;
+    }
 
-/* Sayfa Ayraçları ve Sayfalama Öğeleri */
-[data-theme="dark"]:not([data-doc-theme="light"]) .page-break-divider,
-[data-doc-theme="dark"] .page-break-divider {
-    border-top-color: #334155 !important;
-}
+    [data-theme="dark"]:not([data-doc-theme="light"]) .a4-page :is([data-udf-light-bg="1"], [style*="background-color: rgb(255, 255, 255)"], [style*="background-color: #fff"], [style*="background-color:#fff"]),
+    [data-doc-theme="dark"] .a4-page :is([data-udf-light-bg="1"], [style*="background-color: rgb(255, 255, 255)"], [style*="background-color: #fff"], [style*="background-color:#fff"]) {
+        background-color: transparent !important;
+    }
 
-[data-theme="dark"]:not([data-doc-theme="light"]) .page-break-divider::after,
-[data-doc-theme="dark"] .page-break-divider::after {
-    background: #1e293b !important;
-    color: #94a3b8 !important;
-    border-color: #475569 !important;
-}
+    /* Tablolar */
+    [data-theme="dark"]:not([data-doc-theme="light"]) .a4-page table,
+    [data-theme="dark"]:not([data-doc-theme="light"]) .a4-page td,
+    [data-theme="dark"]:not([data-doc-theme="light"]) .a4-page th,
+    [data-doc-theme="dark"] .a4-page table,
+    [data-doc-theme="dark"] .a4-page td,
+    [data-doc-theme="dark"] .a4-page th {
+        border-color: rgba(255, 255, 255, 0.22) !important;
+    }
 
-[data-theme="dark"]:not([data-doc-theme="light"]) .pb-header,
-[data-theme="dark"]:not([data-doc-theme="light"]) .pb-footer,
-[data-theme="dark"]:not([data-doc-theme="light"]) .pb-pagenum,
-[data-doc-theme="dark"] .pb-header,
-[data-doc-theme="dark"] .pb-footer,
-[data-doc-theme="dark"] .pb-pagenum {
-    color: #94a3b8 !important;
-}
+    /* Sayfa Ayraçları ve Sayfalama Öğeleri */
+    [data-theme="dark"]:not([data-doc-theme="light"]) .page-break-divider,
+    [data-doc-theme="dark"] .page-break-divider {
+        border-top-color: #334155 !important;
+    }
 
-[data-theme="dark"]:not([data-doc-theme="light"]) .pb-notice,
-[data-doc-theme="dark"] .pb-notice {
-    color: #94a3b8 !important;
-    border-top-color: #475569 !important;
-}
+    [data-theme="dark"]:not([data-doc-theme="light"]) .page-break-divider::after,
+    [data-doc-theme="dark"] .page-break-divider::after {
+        background: #1e293b !important;
+        color: #94a3b8 !important;
+        border-color: #475569 !important;
+    }
 
-[data-theme="dark"] .watermark-text,
-[data-doc-theme="dark"] .watermark-text,
-[data-theme="dark"] .udf-watermark,
-[data-doc-theme="dark"] .udf-watermark {
-    color: rgba(255, 255, 255, 0.05) !important;
-}
+    [data-theme="dark"]:not([data-doc-theme="light"]) .pb-header,
+    [data-theme="dark"]:not([data-doc-theme="light"]) .pb-footer,
+    [data-theme="dark"]:not([data-doc-theme="light"]) .pb-pagenum,
+    [data-doc-theme="dark"] .pb-header,
+    [data-doc-theme="dark"] .pb-footer,
+    [data-doc-theme="dark"] .pb-pagenum {
+        color: #94a3b8 !important;
+    }
 
-/* Küçük Önizlemeler (Thumbnails) Koyu Mod */
-[data-theme="dark"]:not([data-doc-theme="light"]) .thumbnail-preview-frame,
-[data-doc-theme="dark"] .thumbnail-preview-frame {
-    background: #171d2b !important;
-    border-color: #334155 !important;
-}
+    [data-theme="dark"]:not([data-doc-theme="light"]) .pb-notice,
+    [data-doc-theme="dark"] .pb-notice {
+        color: #94a3b8 !important;
+        border-top-color: #475569 !important;
+    }
 
-[data-theme="dark"]:not([data-doc-theme="light"]) .thumb-snapshot,
-[data-doc-theme="dark"] .thumb-snapshot {
-    background: #171d2b !important;
-    color: #f1f5f9 !important;
-}
+    [data-theme="dark"] .watermark-text,
+    [data-doc-theme="dark"] .watermark-text,
+    [data-theme="dark"] .udf-watermark,
+    [data-doc-theme="dark"] .udf-watermark {
+        color: rgba(255, 255, 255, 0.05) !important;
+    }
 
-[data-theme="dark"]:not([data-doc-theme="light"]) .thumb-snapshot *,
-[data-doc-theme="dark"] .thumb-snapshot * {
-    color: #f1f5f9 !important;
+    /* Küçük Önizlemeler (Thumbnails) Koyu Mod */
+    [data-theme="dark"]:not([data-doc-theme="light"]) .thumbnail-preview-frame,
+    [data-doc-theme="dark"] .thumbnail-preview-frame {
+        background: #171d2b !important;
+        border-color: #334155 !important;
+    }
+
+    [data-theme="dark"]:not([data-doc-theme="light"]) .thumb-snapshot,
+    [data-doc-theme="dark"] .thumb-snapshot {
+        background: #171d2b !important;
+        color: #f1f5f9 !important;
+    }
+
+    [data-theme="dark"]:not([data-doc-theme="light"]) .thumb-snapshot *,
+    [data-doc-theme="dark"] .thumb-snapshot * {
+        color: #f1f5f9 !important;
+    }
 }
 
 /* Kullanıcı koyu temada olsa bile özellikle beyaz kağıt isterse */
@@ -6076,6 +6079,9 @@ mark.find-hit.current {
     background: var(--ax-surface-canvas) !important;
     border-color: var(--ax-border-subtle) !important;
 }
+[data-theme="dark"] .ai-tab-btn {
+    color: #cbd5e1 !important;
+}
 [data-theme="dark"] .ai-tab-btn:hover {
     background: var(--ax-surface-hover) !important;
     color: #ffffff !important;
@@ -6096,11 +6102,16 @@ mark.find-hit.current {
 [data-theme="dark"] .ai-card-title {
     color: var(--ax-color-neutral-900) !important;
 }
+[data-theme="dark"] .ai-card p,
+[data-theme="dark"] .ai-card li,
+[data-theme="dark"] .ai-summary-text {
+    color: #e2e8f0 !important;
+}
 [data-theme="dark"] .ai-fact-label {
-    color: var(--ax-color-neutral-400) !important;
+    color: #cbd5e1 !important;
 }
 [data-theme="dark"] .ai-fact-val {
-    color: var(--ax-color-neutral-900) !important;
+    color: #f8fafc !important;
 }
 [data-theme="dark"] .ai-verdict-box,
 [data-theme="dark"] .ai-remedy-box {
@@ -6115,7 +6126,7 @@ mark.find-hit.current {
 [data-theme="dark"] .ai-chip {
     background: var(--ax-surface-subtle) !important;
     border-color: var(--ax-border-default) !important;
-    color: var(--ax-color-neutral-700) !important;
+    color: #e2e8f0 !important;
 }
 [data-theme="dark"] .ai-chip:hover {
     background: rgba(59, 130, 246, 0.2) !important;
