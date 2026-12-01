@@ -42,7 +42,7 @@
             const inputs = [];
             (opts.fields || []).forEach((f, i) => {
                 const row = el('label', 'uki-dialog-field');
-                row.appendChild(el('span', 'uki-dialog-label', f.label || ''));
+                if (f.label) row.appendChild(el('span', 'uki-dialog-label', f.label));
                 const input = document.createElement('input');
                 input.className = 'ax-input uki-dialog-input';
                 input.type = f.type || 'text';

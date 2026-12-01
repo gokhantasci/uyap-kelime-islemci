@@ -4859,8 +4859,8 @@ mark.find-hit.current {
 }
 
 .uki-dialog {
-    width: min(440px, calc(100vw - 32px));
-    max-width: 440px;
+    width: min(520px, calc(100vw - 32px));
+    max-width: 520px;
 }
 
 .uki-dialog-body {
@@ -4882,6 +4882,7 @@ mark.find-hit.current {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    width: 100%;
 }
 
 .uki-dialog-label {
@@ -4890,6 +4891,9 @@ mark.find-hit.current {
 }
 
 .uki-dialog-input {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
     height: 36px;
     padding: 0 10px;
     border: 1px solid var(--ax-border-default, #cbd5e1);
@@ -4897,6 +4901,11 @@ mark.find-hit.current {
     background: var(--ax-surface-default);
     color: var(--ax-color-neutral-900);
     font: 14px var(--ax-font-sans);
+    text-align: left;
+}
+
+.uki-dialog-input[type="number"] {
+    text-align: right;
 }
 
 .uki-dialog-input:focus {
