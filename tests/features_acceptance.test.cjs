@@ -861,7 +861,7 @@ test('Avukat Antet Temaları & 657.com.tr Kurumsal Antet Paritesi: 8 adet presti
     };
 
     for (const m of html.matchAll(/<script src="(assets\/js\/[^"]+)"/g)) {
-        w.eval(fs.readFileSync(m[1], 'utf8'));
+        w.eval(fs.readFileSync(m[1].split(/[?#]/)[0], 'utf8'));
     }
     await new Promise(r => setTimeout(r, 120));
 
@@ -961,7 +961,7 @@ test('Mobil Uyumluluk & Duyarlı Arayüz (Mobile Suite): Akıcı okuma modu, A4 
     assert.ok(metaMobileApp && metaMobileApp.content === 'yes', 'Mobile web app meta etiketi bulunmalı');
 
     for (const m of html.matchAll(/<script src="(assets\/js\/[^"]+)"/g)) {
-        w.eval(fs.readFileSync(m[1], 'utf8'));
+        w.eval(fs.readFileSync(m[1].split(/[?#]/)[0], 'utf8'));
     }
     await new Promise(r => setTimeout(r, 120));
 
@@ -1164,6 +1164,8 @@ test('UkiShare: UDF Yükle ve 30 Dakikalık Geçici Kod ile Paylaş (Zero Hetzne
     // 2. JSZip ve UkiShare Kodunu Yükle
     const jszipCode = fs.readFileSync(path.join(__dirname, '../assets/vendor/jszip.min.js'), 'utf-8');
     const ukiShareCode = fs.readFileSync(path.join(__dirname, '../assets/js/uki-share.js'), 'utf-8');
+    Object.assign(dom.window, { TextEncoder, TextDecoder });
+    Object.defineProperty(dom.window, 'crypto', { value: require('node:crypto').webcrypto });
     dom.window.eval(jszipCode);
     dom.window.eval(ukiShareCode);
 
@@ -1202,20 +1204,12 @@ test('UkiShare: UDF Yükle ve 30 Dakikalık Geçici Kod ile Paylaş (Zero Hetzne
     assert.equal(decBytes[0], 0x50, 'Çözülen dosya PK ZIP başlığına sahip olmalı');
     assert.equal(decBytes[1], 0x4B);
 
-    // 6. 30 Dakika Sonra Süre Aşımı (TTL) Kuralı
-    const expiredPayload = {
-        v: 1,
-        fn: 'eski-karar.udf',
-        sz: 100,
-        exp: Date.now() - 60000, // 1 dakika önce süresi dolmuş
-        d: 'AAAA'
-    };
-    const expiredLink = `http://localhost/#udfpaylas=${encodeURIComponent(JSON.stringify(expiredPayload))}&kod=123456`;
-    await assert.rejects(
-        async () => await UkiShare.resolveShare(expiredLink),
-        /30 dakikalık süresi.*dolmuştur/
-    );
-
+    assert.deepEqual(Buffer.from(resolved.buffer), sampleUdfBuffer);
+    assert.equal((await UkiShare.resolveShare(shareData.code)).fileName, 'ornek-metin.udf');
+    await assert.rejects(UkiShare.resolveShare(shareData.link.slice(0, -8)), /geçersiz/);
+    await assert.rejects(UkiShare.resolveShare(shareData.link.replace('localhost', 'example.org')), /geçersiz/);
+    dom.window.Date.now = () => shareData.expiresAt + 1;
+    await assert.rejects(UkiShare.resolveShare(shareData.link), /30 dakikalık süresi.*dolmuştur/);
     dom.window.close();
 });
 

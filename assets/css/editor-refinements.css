@@ -833,8 +833,17 @@ input, select, textarea { accent-color: var(--ude-primary); }
 @media (max-width: 768px) {
     .ude-top-viewer-toolbar {
         padding: 4px 8px;
+        height: auto;
+        flex-wrap: wrap;
         min-height: 44px;
+        max-width: 100vw;
     }
+    .ude-toolbar-actions-left {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+    #ude-pill-share { order: -2; }
+    .ude-more-wrap { order: -1; }
     .ude-viewer-btn {
         min-width: 42px;
         height: 38px;
@@ -856,7 +865,7 @@ input, select, textarea { accent-color: var(--ude-primary); }
 }
 
 /* ==========================================================================
-   7. UDF Yükle & Geçici Paylaşım (30 Dakika • Sıfır Hetzner Yükleme)
+   7. UDF paylaşımı ve isteğe bağlı geçici aktarım
    ========================================================================== */
 .ude-pill-share {
     background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
@@ -870,7 +879,27 @@ input, select, textarea { accent-color: var(--ude-primary); }
     color: #065f46;
 }
 
+#modal-udf-share .ax-modal-body {
+    overflow-y: auto;
+    min-height: 0;
+}
+#ude-share-link-input { min-width: 0; }
+#ude-share-qr-container svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    background: white;
+    shape-rendering: crispEdges;
+}
+#ude-share-files { margin-top: 14px; }
+#ude-relay-choice { padding: 12px; margin-bottom: 12px; border: 1px solid #93b8eb; border-radius: 8px; line-height: 1.45; }
+#ude-relay-choice p { margin: 6px 0 10px; font-size: 13px; }
+#ude-btn-relay { white-space: normal; height: auto; }
+#ude-share-files[hidden], #ude-btn-send-file[hidden] { display: none; }
+.ude-share-privacy { font-size: 13px; line-height: 1.5; }
 .ude-share-dialog {
+    max-height: 92dvh;
+    width: min(580px, 96vw);
     max-width: 580px !important;
     border-radius: 12px !important;
 }

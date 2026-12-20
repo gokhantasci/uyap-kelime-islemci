@@ -1872,7 +1872,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 80);
 
             window.UkiApp.markSaved();
-            if (window.UkiStats) {
+            if (!shared && window.UkiStats) {
                 const plainText = window.UkiApp.text();
                 window.UkiStats.recordDocumentOpened({
                     text: plainText,
@@ -1921,11 +1921,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (b) b.addEventListener('click', enableEditingFromSigned);
     });
 
-    async function loadUdfFile(file) {
+    async function loadUdfFile(file, shared = false) {
         try {
             setStatus('Dosya açılıyor...');
             const buffer = await file.arrayBuffer();
             const udfModel = await UkiCore.parseUdf(buffer);
+            if (shared && documentDirty && !await UkiDialog.confirm('Kaydedilmemiş değişiklikleriniz kaybolacak. Paylaşılan belge açılsın mı?', { title: 'Paylaşılan UDF', okText: 'Belgeyi aç' })) {
+                setStatus('Hazır');
+                return false;
+            }
             currentDocModel = udfModel;
 
             currentFileName = file.name;
@@ -1974,7 +1978,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Kullanım İstatistikleri ve 657astro Sayacı Kaydı
             window.UkiApp.markSaved();
-            if (window.UkiStats) {
+            if (!shared && window.UkiStats) {
                 const plainText = window.UkiApp.text();
                 window.UkiStats.recordDocumentOpened({
                     text: plainText,
@@ -1988,7 +1992,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (window.UkiAI && document.getElementById('ai-assistant-drawer')?.classList.contains('open')) {
                 window.UkiAI.runAnalysis();
             }
+            return true;
         } catch (err) {
+            if (shared) {
+                setStatus('Belge açılamadı');
+                throw new Error('Paylaşılan UDF belgesi açılamadı. Dosyanın geçerli olduğunu kontrol edin.');
+            }
             console.error('UDF Açma Hatası:', err);
             setStatus('Hata');
             showToast('Dosya açılırken hata oluştu: ' + err.message, 'error');
@@ -4646,6 +4655,8 @@ function openColorPicker(pickerId, ev) {
         if (docTitleInput) docTitleInput.setAttribute('data-unsaved', 'true');
     }
     window.UkiApp = {
+        openSharedUdf: file => loadUdfFile(file, true),
+        isSigned: () => !!currentDocModel?.isSigned,
         refresh: recalculatePagesAndThumbnails,
         markChanged,
         markSaved() {
@@ -5442,6 +5453,8 @@ function openColorPicker(pickerId, ev) {
             window.UkiTyping.init(document.getElementById('editor'));
         }
 
+        if (await window.UkiShare?.checkIncomingHash()) return;
+
         // 0. Paylaşılan şablon bağlantısı (#template=... veya ?template=...)
         const hashTemplate = window.UkiTemplates && window.UkiTemplates.parseHashTemplate && window.UkiTemplates.parseHashTemplate();
         if (hashTemplate) {
@@ -5512,8 +5525,8 @@ function openColorPicker(pickerId, ev) {
                                 <div class="ai-summary-row" style="margin-bottom:4px;font-size:12px;"><b>Belge Türü:</b> Resmî Duyuru / Sürüm Raporu</div>
                                 <div class="ai-summary-row" style="margin-bottom:4px;font-size:12px;"><b>Geliştirici:</b> Gökhan TAŞÇI (Sakarya Yazı İşleri Müdürü - Sicil: 139329)</div>
                                 <div class="ai-summary-row" style="margin-bottom:4px;font-size:12px;"><b>Sürüm:</b> v2.6.0 (UDF 1.8 Paritesi)</div>
-                                <div class="ai-summary-row" style="margin-bottom:4px;font-size:12px;"><b>Özet:</b> %100 İstemci taraflı (Zero-Server) çalışan sistem; Diff karşılaştırma, sürüm geçmişi zaman makinesi, slash komut menüsü ve KVKK anonimleştirme motoru içermektedir.</div>
-                                <div class="ai-summary-badge" style="background:#ecfdf5;color:#059669;padding:6px 10px;border-radius:4px;font-weight:600;margin-top:10px;font-size:11.5px;display:inline-block;">✅ Gizlilik Güvencesi: Sıfır Sunucu (Zero-Server)</div>
+                                <div class="ai-summary-row" style="margin-bottom:4px;font-size:12px;"><b>Özet:</b> Yerel çalışan editör, Diff karşılaştırma, sürüm geçmişi zaman makinesi, slash komut menüsü ve KVKK anonimleştirme motoru içermektedir.</div>
+                                <div class="ai-summary-badge" style="background:#ecfdf5;color:#059669;padding:6px 10px;border-radius:4px;font-weight:600;margin-top:10px;font-size:11.5px;display:inline-block;">✅ Yerel düzenleme ve isteğe bağlı şifreli paylaşım</div>
                             `;
                         }
                     }
@@ -5908,14 +5921,14 @@ function openColorPicker(pickerId, ev) {
         },
         {
             id: 'udf-share',
-            title: 'UDF Yükle ve Paylaş (30 Dk Geçici Kod)',
+            title: 'UDF paylaş (30 dakikalık bağlantı)',
             path: 'Dosya >',
             icon: '📤',
             action: () => window.UkiShare && window.UkiShare.openShareModal()
         },
         {
             id: 'udf-code-open',
-            title: 'Erişim Kodu ile Belge Aç',
+            title: 'Paylaşım bağlantısını aç',
             path: 'Dosya >',
             icon: '🔑',
             action: () => window.UkiShare && window.UkiShare.openAccessCodeModal()

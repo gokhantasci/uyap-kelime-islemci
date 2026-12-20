@@ -18,7 +18,7 @@ test('Tam uygulama Markdown duyurusuyla açılır; OCR/Markdown yükleme, kaydet
     if(!fs.existsSync(name))throw Error('Unknown local resource '+name);
     const data=fs.readFileSync(name);return {ok:true,text:async()=>data.toString(),json:async()=>JSON.parse(data),arrayBuffer:async()=>data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength)};
   };
-  for(const m of html.matchAll(/<script src="(assets\/js\/[^"]+)"/g))w.eval(fs.readFileSync(m[1],'utf8'));
+  for(const m of html.matchAll(/<script src="(assets\/js\/[^"]+)"/g))w.eval(fs.readFileSync(m[1].split(/[?#]/)[0],'utf8'));
   await new Promise(r=>setTimeout(r,150));
   assert.deepEqual(errors.map(e=>String(e)),[]);
   assert.ok(w.UkiApp,'Shared document pipeline');

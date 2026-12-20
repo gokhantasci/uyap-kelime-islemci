@@ -1437,7 +1437,8 @@
                     if (node.getAttribute('data-is-list')) style.isList = node.getAttribute('data-is-list');
                     if (node.getAttribute('data-resolver')) style.resolver = node.getAttribute('data-resolver');
                 }
-                if (tag === 'b' || tag === 'strong' || node.style.fontWeight === 'bold') style.bold = true;
+                if (tag === 'b' || tag === 'strong' || node.style.fontWeight === 'bold' || Number(node.style.fontWeight) >= 600) style.bold = true;
+                if (node.style.fontWeight === 'normal' || (node.style.fontWeight && Number(node.style.fontWeight) < 600)) style.bold = false;
                 if (tag === 'i' || tag === 'em' || node.style.fontStyle === 'italic') style.italic = true;
                 if (tag === 'u' || (node.style.textDecoration && node.style.textDecoration.includes('underline'))) style.underline = true;
                 if (tag === 's' || (node.style.textDecoration && node.style.textDecoration.includes('line-through'))) style.strikethrough = true;

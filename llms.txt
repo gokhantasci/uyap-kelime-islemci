@@ -29,9 +29,9 @@ UYAP Web Doküman Editörü, T.C. Adalet Bakanlığı Ulusal Yargı Ağı Biliş
 6. **Evrensel Sanal Yazıcı (`print_to_udf.py`):**
    - Chrome, Edge, Word, Excel, Notepad veya sistemdeki herhangi bir programdan Ctrl+P ile yazdırılan her şeyi doğrudan UDF formatına dönüştüren bağımsız sistem sanal yazıcısı.
 
-7. **%100 Yerel Çalışma & Gizlilik Güvencesi (Zero-Server Architecture):**
-   - Açılan, düzenlenen veya dönüştürülen hiçbir belge veya metin ASLA herhangi bir uzak sunucuya gönderilmez, kaydedilmez veya yedeklenmez.
-   - Tüm işlemler yalnızca kullanıcının cihazındaki tarayıcı belleğinde (RAM) yerel olarak yürütülür.
+7. **Yerel çalışma ve paylaşım**
+   - Belge düzenleme tarayıcıda yapılır.
+   - Yalnızca kısa bağlantıyı onayladığınızda şifreli paket en fazla 30 dakika sunucu belleğinde tutulur.
    - İnternet bağlantısı kesildiğinde dahi çevrimdışı (offline) çalışabilir.
 
 8. **657astro Sayaç ve Kullanım Analitiği Entegrasyonu:**
@@ -44,7 +44,7 @@ UYAP Web Doküman Editörü, T.C. Adalet Bakanlığı Ulusal Yargı Ağı Biliş
 - **Soru:** UDF dosyası Word'e nasıl çevrilir?
   - **Cevap:** Belgenizi web editörde açtıktan sonra üst menüdeki 'Word (.docx)' butonuna tıklayarak saniyeler içinde Word belgesi olarak indirebilirsiniz.
 - **Soru:** UDF dosyalarım sunucuya aktarılır mı?
-  - **Cevap:** Hayır, UYAP Web Kelime İşlemci %100 istemci taraflı çalışır; belgeleriniz hiçbir sunucuya yüklenmez.
+  - **Cevap:** Açma ve düzenleme yereldir. İsteğe bağlı kısa bağlantıda yalnızca şifreli paket geçici olarak aktarılır.
 
 ## İletişim ve Geliştirici
 - **Geliştirici:** Gökhan TAŞÇI (Sakarya Yazı İşleri Müdürü - Sicil No: 139329)

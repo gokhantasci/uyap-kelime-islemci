@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'file:///d:/657astro/node_modules/playwright-core/index.mjs';
+import { chromium } from 'playwright-core';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const mime = {
@@ -22,6 +22,7 @@ const mime = {
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
   let fp = path.join(root, urlPath === '/' ? 'index.html' : urlPath);
+  if (!fp.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
   if (!fs.existsSync(fp) || fs.statSync(fp).isDirectory()) fp = path.join(fp, 'index.html');
   if (!fs.existsSync(fp)) {
     res.writeHead(404);
@@ -100,7 +101,7 @@ try {
   }
 
   // 3. Hizalama (left/center/right/justify) ve stillendirme + UDF XML dışa aktarım paritesi
-  const styleResult = await page.evaluate(() => {
+  const styleResult = await page.evaluate(async () => {
     const ed = document.getElementById('editor');
     ed.innerHTML = `
       <p style="text-align:left;"><span style="font-family:'Times New Roman';font-size:12pt;font-weight:700;">SOLA HİZALI KALIN</span></p>
@@ -111,11 +112,14 @@ try {
     window.UkiPages.repaginate();
     const ps = [...ed.querySelectorAll('p')];
     const aligns = ps.map((p) => getComputedStyle(p).textAlign);
-    const xml = window.UkiCore && window.UkiCore.exportDomToUdfXml ? window.UkiCore.exportDomToUdfXml(ed) : '';
+    const zip = await window.JSZip.loadAsync(await window.__ukiBuildUdfBlob());
+    const xml = await zip.file('content.xml').async('string');
     return { aligns, hasXml: xml.length > 0, hasAlign1: xml.includes('Alignment="1"'), hasAlign2: xml.includes('Alignment="2"'), hasAlign3: xml.includes('Alignment="3"'), hasBold: xml.includes('bold="true"'), hasItalic: xml.includes('italic="true"'), hasUnderline: xml.includes('underline="true"') };
   });
   console.log('3. Alignment & Styling parity:', JSON.stringify(styleResult));
   assert.deepEqual(styleResult.aligns, ['left', 'center', 'right', 'justify']);
+
+  for (const [key, val] of Object.entries(styleResult)) if (key !== 'aligns') assert.equal(val, true, key);
 
   // 4. Embed SDK sayfası (embed.html?mode=editor) hatasız yüklenir
   const embedErrors = [];
@@ -124,6 +128,7 @@ try {
   await page.waitForTimeout(500);
   const embedOk = await page.evaluate(() => Boolean(document.querySelector('[contenteditable="true"], #editor, .uki-embed-editor')));
   console.log('4. Embed mode:', { embedOk, embedErrors });
+  assert.ok(embedOk);
   assert.equal(embedErrors.length, 0, `Embed sayfasında JS hatası: ${embedErrors.join('; ')}`);
 
   console.log('ALL BROWSER PARITY TESTS PASSED!');
