@@ -506,6 +506,7 @@
         return {
             type,
             startPage,
+            hasPageNumber: node.hasAttribute('pageNumber-spec') || node.hasAttribute('pageNumber-seperator') || node.hasAttribute('pageNumber-fontSize') || node.hasAttribute('pageNumber-pageStartNumStr'),
             pageNumberSep: node.getAttribute('pageNumber-seperator') || '/',
             pageNumberForeStr: node.getAttribute('pageNumber-foreStr') || '',
             pageNumberStartNum: parseInt(node.getAttribute('pageNumber-pageStartNumStr') || '1', 10),
@@ -816,7 +817,9 @@
                 return;
             }
             let txt = run.text || '';
-            if (rIdx === lastRunIdx) txt = txt.replace(/[\r\n]+$/, '');
+            // UYAP/Java Swing ParagraphView'da her satır ayrı <paragraph> öğesidir;
+            // paragraf içi veya sonu gömülü \r/\n karakterleri görsel boş satır oluşturmaz.
+            txt = txt.replace(/[\r\n]+/g, '');
             if (txt === '' && run.type !== 'tab') return;
             const parts = txt.split('\t');
             parts.forEach((part, i) => {
@@ -1037,7 +1040,7 @@
             r.cells.forEach((c, idx) => {
                 const td = document.createElement('td');
                 td.style.border = isBorderNone ? 'none' : '1px solid #777';
-                td.style.padding = '0 6pt';
+                td.style.padding = isBorderNone ? '0' : '0 6pt';
                 td.style.verticalAlign = 'top';
 
                 td.style.width = (spans[idx] / spanSum * 100) + '%';
@@ -2384,6 +2387,7 @@
         parseUdf,
         parseDocx,
         udfModelToHtml,
+        paragraphToDom,
         layoutTabs,
         exportUdfBlob,
         exportDocxBlob,

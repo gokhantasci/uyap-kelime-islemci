@@ -12,7 +12,7 @@
 
     const GAP = 28; // iki sayfa arasındaki görsel boşluk (px)
     const SKIP_CLASSES = ['page-boundaries-layer', 'a4-antet-layer', 'a4-watermark-layer',
-        'e-sign-seal-badge', 'udf-seal-stamp', 'pb-spacer', 'uki-img-overlay', 'uki-img-toolbar'];
+        'e-sign-seal-badge', 'udf-seal-stamp', 'ude-page-seal-ribbon', 'pb-spacer', 'uki-img-overlay', 'uki-img-toolbar'];
 
     let ed = null;
     let layer = null;
@@ -849,12 +849,12 @@
                 layer.appendChild(num);
             }
 
-            // Özel Belge Alt Yazısı (Alt yazı)
+            // Özel Belge Alt Yazısı (Alt yazı) — paragrafları, renk, boyut, hizalama ve sekmeleriyle birebir çiz
             if (cfg.showFooter !== false && cfg.footerParas && cfg.footerParas.length > 0) {
-                const fText = cfg.footerParas.map(p => (p.runs || []).map(r => r.text || '').join('')).join(' ').trim();
+                const fText = cfg.footerParas.map(p => (p.runs || []).map(r => r.text || '').join('')).join(' ').replace(/[\r\n]+/g, ' ').trim();
                 if (fText) {
                     const fDiv = document.createElement('div');
-                    fDiv.className = 'pb-footer pb-footer-text';
+                    fDiv.className = 'pb-footer pb-footer-text pb-footer-rich';
                     fDiv.title = 'Alt Yazı (Düzenlemek için çift tıklayın)';
                     fDiv.addEventListener('dblclick', (ev) => {
                         ev.stopPropagation();
@@ -862,10 +862,31 @@
                     });
                     const baseH = g.H > 0 ? g.H : 1123;
                     const footOffPt = cfg.footerOffsetPt > 0 ? cfg.footerOffsetPt : 20;
-                    const fTopPx = pageTop + baseH - Math.round((footOffPt + 24) * 96 / 72);
-                    fDiv.style.cssText = `top:${fTopPx}px;left:${g.Ml}px;text-align:left;font-family:'Times New Roman',serif;font-size:11pt;color:#333;`;
-                    fDiv.textContent = fText;
+                    const bottomAnchorPx = cfg.webId
+                        ? (pageTop + Math.round(807.00 * 96 / 72) - 4)
+                        : (pageTop + baseH - Math.round(footOffPt * 96 / 72));
+                    fDiv.style.cssText = `top:${bottomAnchorPx}px;left:${g.Ml}px;right:${g.Mr}px;`;
+                    if (window.UkiCore && UkiCore.paragraphToDom) {
+                        cfg.footerParas.forEach((p, idx) => {
+                            const pEl = UkiCore.paragraphToDom(p, idx, {});
+                            pEl.style.padding = '0';
+                            const runs = p.runs || [];
+                            const minSz = runs.reduce((m, r) => (r.size && r.size < m ? r.size : m), 12);
+                            if (minSz < 12) pEl.style.fontSize = +(minSz * 0.98).toFixed(2) + 'pt';
+                            const rawLine = runs.map(r => r.text || '').join('').replace(/[\r\n]+/g, '');
+                            if (/^_{10,}$/.test(rawLine.trim())) {
+                                pEl.classList.add('pb-footer-rule');
+                            }
+                            fDiv.appendChild(pEl);
+                        });
+                    } else {
+                        fDiv.className = 'pb-footer pb-footer-text';
+                        fDiv.textContent = fText;
+                    }
                     layer.appendChild(fDiv);
+                    if (window.UkiCore && UkiCore.layoutTabs) UkiCore.layoutTabs(fDiv);
+                    const fH = fDiv.offsetHeight || 0;
+                    fDiv.style.top = (bottomAnchorPx - fH) + 'px';
                 }
             }
 
@@ -1060,7 +1081,7 @@
             if (saved.pageNumberForeStr !== undefined) cfg.pageNumberForeStr = String(saved.pageNumberForeStr);
             cfg.reserve = !!cfg.webId || cfg.footerEl;
             cfg.showFooter = saved.showFooter !== false;
-            cfg.showPageNumber = saved.showPageNumber !== undefined ? saved.showPageNumber : !!cfg.footerEl;
+            cfg.showPageNumber = saved.showPageNumber !== undefined ? saved.showPageNumber : !!(fe && (fe.hasPageNumber === undefined ? true : fe.hasPageNumber));
             cfg.pageNumberFormat = saved.pageNumberFormat || 'slash';
             cfg.pageNumberAlign = saved.pageNumberAlign || 'right';
             cfg.showPageNumberOnFirstPage = saved.showPageNumberOnFirstPage !== false;
