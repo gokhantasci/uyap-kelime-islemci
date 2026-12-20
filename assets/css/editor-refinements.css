@@ -450,7 +450,8 @@ body:not([data-ui-theme="uyap-classic"]) .toolbar #zoom-select {
 .ude-page-seal-ribbon {
     position: absolute;
     top: 14px;
-    left: 18px;
+    right: 18px;
+    left: auto;
     z-index: 25;
     cursor: pointer;
     user-select: none;

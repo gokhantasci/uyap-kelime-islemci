@@ -117,3 +117,73 @@ test('UDF paragraf içi gömülü satır sonları boş satır üretmez; borderNo
 
   env.close();
 });
+
+test('Swing sekme paritesi, sağ üst mühür rozeti ve tek sayfada 1/1 gizleme', async () => {
+  const env = createEnv('<div id="editor" class="a4-page"><div class="page-boundaries-layer"></div></div>');
+  env.load('uki-core');
+  env.load('uki-pages');
+
+  // 1. TabSet varken son duraktan sonraki her sekme yalnız +5pt (=6.67px) ilerler; TabSet yoksa 72pt (=96px) ızgara kullanılır
+  const ed = env.w.document.getElementById('editor');
+  const layer = ed.querySelector('.page-boundaries-layer');
+  ed.insertAdjacentHTML('beforeend',
+    '<p id="p-with-stops" data-tabset="34.0:0:0" data-li="0">Etiket<span class="udf-tab"></span><span class="udf-tab"></span><span class="udf-tab"></span>Sağ</p>' +
+    '<p id="p-no-stops" data-li="0"><span class="udf-tab"></span><span class="udf-tab"></span>İmza</p>'
+  );
+  // jsdom layout rect stub (0px -> x=0 + sequential widths)
+  const pWith = ed.querySelector('#p-with-stops');
+  const pNo = ed.querySelector('#p-no-stops');
+  pWith.getBoundingClientRect = () => ({ left: 0, width: 678, top: 0, height: 20 });
+  pNo.getBoundingClientRect = () => ({ left: 0, width: 678, top: 20, height: 20 });
+  let curWith = 50;
+  pWith.querySelectorAll('.udf-tab').forEach((t) => {
+    t.getBoundingClientRect = () => ({ left: curWith, width: 0, top: 0, height: 10 });
+    const origSet = t.style;
+    Object.defineProperty(t, 'style', {
+      value: new Proxy(origSet, {
+        set(obj, prop, val) {
+          obj[prop] = val;
+          if (prop === 'minWidth' && val.endsWith('px')) curWith += parseFloat(val);
+          return true;
+        }
+      }),
+      configurable: true
+    });
+  });
+  let curNo = 0;
+  pNo.querySelectorAll('.udf-tab').forEach((t) => {
+    t.getBoundingClientRect = () => ({ left: curNo, width: 0, top: 20, height: 10 });
+    const origSet = t.style;
+    Object.defineProperty(t, 'style', {
+      value: new Proxy(origSet, {
+        set(obj, prop, val) {
+          obj[prop] = val;
+          if (prop === 'minWidth' && val.endsWith('px')) curNo += parseFloat(val);
+          return true;
+        }
+      }),
+      configurable: true
+    });
+  });
+  env.w.UkiCore.layoutTabs(ed);
+  const wTabs = [...pWith.querySelectorAll('.udf-tab')].map(t => parseFloat(t.style.width));
+  assert.ok(wTabs.every(w => w > 5 && w < 8), `TabSet sonrası sekmeler +5pt (~6.67px) olmalı: ${wTabs}`);
+  const nTabs = [...pNo.querySelectorAll('.udf-tab')].map(t => parseFloat(t.style.width));
+  assert.ok(Math.abs(nTabs[0] - 96) < 1 && Math.abs(nTabs[1] - 96) < 1, `TabSet yokken 72pt (96px) olmalı: ${nTabs}`);
+
+  // 2. Tek sayfalık belgede pageNumber-spec olsa bile boş pageNumber-foreStr ile 1/1 gizlenir
+  env.w.UkiPages.init(ed, layer);
+  env.w.UkiPages.configure({
+    footerElement: { hasPageNumber: true, pageNumberForeStr: '', pageNumberStartNum: 1, paragraphs: [] },
+    webId: 'TEST-123'
+  });
+  env.w.UkiPages.repaginate();
+  assert.equal(layer.querySelector('.pb-pagenum'), null);
+
+  // 3. Mühür rozeti sağ üstte (sol üst logoyu kapatmaz)
+  const refCss = fs.readFileSync(path.resolve(__dirname, '../assets/css/editor-refinements.css'), 'utf8');
+  const m = refCss.match(/\.ude-page-seal-ribbon\s*\{[^}]*\}/);
+  assert.ok(m && m[0].includes('right: 18px') && m[0].includes('left: auto'));
+
+  env.close();
+});

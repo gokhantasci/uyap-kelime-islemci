@@ -770,7 +770,9 @@
                 layer.appendChild(h);
             }
             // Sayfa Numarası (UYAP PDF standardı: Y0=753.2pt -> 1004.3px, X=right margin)
-            if (cfg.showPageNumber !== false && (k > 0 || cfg.showPageNumberOnFirstPage)) {
+            // Tek sayfalık belgelerde özel önek veya açık kullanıcı ayarı yoksa "1/1" çizilmez (UYAP Editör paritesi).
+            const showPnForCount = n > 1 || !!cfg.pageNumberForeStr || !!cfg.showPageNumberExplicit;
+            if (cfg.showPageNumber !== false && showPnForCount && (k > 0 || cfg.showPageNumberOnFirstPage)) {
                 const num = document.createElement('div');
                 num.className = 'pb-footer pb-pagenum';
                 
@@ -1082,6 +1084,7 @@
             cfg.reserve = !!cfg.webId || cfg.footerEl;
             cfg.showFooter = saved.showFooter !== false;
             cfg.showPageNumber = saved.showPageNumber !== undefined ? saved.showPageNumber : !!(fe && (fe.hasPageNumber === undefined ? true : fe.hasPageNumber));
+            cfg.showPageNumberExplicit = saved.showPageNumber === true || saved.showPageNumberOnFirstPage === true;
             cfg.pageNumberFormat = saved.pageNumberFormat || 'slash';
             cfg.pageNumberAlign = saved.pageNumberAlign || 'right';
             cfg.showPageNumberOnFirstPage = saved.showPageNumberOnFirstPage !== false;

@@ -900,7 +900,12 @@
                 let stop = stops.find(s => s.pos > x + 3.0);
                 let width = 0;
                 if (!stop) {
-                    const next = (Math.floor((x + 3.0) / 36) + 1) * 36;
+                    // Java Swing ParagraphView.nextTabStop paritesi:
+                    // TabSet tanımlıysa son duraktan sonraki her sekme yalnız +5pt ilerler;
+                    // TabSet yoksa varsayılan sekme aralığı 72pt (1 inç) olarak kullanılır.
+                    const next = stops.length > 0
+                        ? (x + 5.0)
+                        : ((Math.floor((x + 3.0) / 72) + 1) * 72);
                     stop = { pos: next, align: 0 };
                 }
                 let segW = 0;
