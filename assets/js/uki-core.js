@@ -1056,17 +1056,16 @@
         pEl.style.textAlign = p.alignment || 'left';
         pEl.style.margin = `0 ${effRi}pt 0 ${effLi}pt`;
         pEl.style.padding = `${p.spaceAbove !== undefined ? p.spaceAbove : 1.0}pt 0 ${p.spaceBelow !== undefined ? p.spaceBelow : 1.0}pt 0`;
-        pEl.style.lineHeight = String(1.15 + (p.lineSpacing || 0.0));
+        // UYAP'ın standart 12 punto metninde satır adımı 14 puntodur.
+        const baseHeight = effFirstSize === 12 && !p.lineSpacing ? 14 / 12 : 1.15;
+        pEl.style.lineHeight = String(baseHeight + (p.lineSpacing || 0.0));
         pEl.style.fontSize = `${effFirstSize}pt`;
 
         const hanging = p.hanging || 0;
         if (hanging > 0) {
-            // UYAP standardı: Eğer paragrafın TabSet'i varsa (örn: 183pt), asılı girinti (hanging)
-            // sonraki satırların iki nokta sonrasındaki metinle tam hizalanması için
-            // tab durağı + iki nokta genişliği (183pt + 3.12pt = 186.12pt) ile hizalanır.
-            const effHang = p.primaryTabStop && Math.abs(p.primaryTabStop - hanging) <= 15 ? (p.primaryTabStop + 3.12) : hanging;
-            pEl.style.paddingLeft = effHang + 'pt';
-            pEl.style.textIndent = (-effHang + effFli) + 'pt';
+            // Devam satırları belgede yazılı asılı girintiyi izler.
+            pEl.style.paddingLeft = hanging + 'pt';
+            pEl.style.textIndent = (-hanging + effFli) + 'pt';
         } else if (p.firstLineIndent) {
             pEl.style.textIndent = effFli + 'pt';
         }
@@ -1092,6 +1091,8 @@
             marker.setAttribute('contenteditable', 'false');
             marker.style.cssText = 'user-select:none;display:inline-block;width:18pt;font-weight:' + (markerBold ? 'bold' : 'normal') + ';'
                 + (p.listColor ? 'color:' + p.listColor + ';' : '');
+            // Numara, metnin sol girintisi içinde kalmalı.
+            if (!hanging && !effFli && effLi >= 18) marker.style.marginLeft = '-18pt';
             marker.textContent = numText + ' ';
             pEl.appendChild(marker);
         }

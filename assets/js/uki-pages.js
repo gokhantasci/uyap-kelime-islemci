@@ -135,7 +135,26 @@
         }
     }
 
-    function measureHeaderAndFooter(g) {
+    // Ölçüm ve çizim aynı alt bilgi koordinatlarını kullanır.
+    function footerGeometry(g, hasRealFooter) {
+        const pt = n => Math.round(n * 96 / 72);
+        if (!cfg.webId || !cfg.qrCode || g.H <= g.W || hasRealFooter || cfg.showFooter === false) {
+            // Zengin alt bilgi ve standart PDF yerleşimi.
+            return { bottom: pt(753.2), page: pt(753.2), line: pt(807), qr: pt(774),
+                size: 66.72, right: 12, left: 87.84, width: 636.48 };
+        }
+        // Dikey A4'te doğrulama şeridi. Sayfa numarasından önce bir satır boşluk bırak.
+        const line = g.H - pt(14);
+        const size = pt(30);
+        const font = Number(cfg.pageNumberFontSize) || 11;
+        const offset = Number(cfg.footerOffsetPt) || 60;
+        return {
+            page: g.H - pt(offset + font), bottom: g.H - pt(offset + 2 * font),
+            line, qr: line - size + 2, size, right: pt(21), left: pt(54), width: g.W - pt(117)
+        };
+    }
+
+    function measureHeaderAndFooter(g, hasRich) {
         let headerReservePx = 0;
         let footerReservePx = 0;
         if (!ed) return { headerReservePx, footerReservePx };
@@ -175,18 +194,15 @@
 
             // 2) Alt bilgi yüksekliği (zengin çok satırlı footer + webID + QR + sayfa numarası)
             let bottomFromEdge = 0;
-            const hasRich = cfg.showFooter !== false && cfg.footerParas && cfg.footerParas.length > 0 && cfg.footerParas.some(p =>
-                (p.runs || []).some(r => (r.text || '').replace(/[\r\n]+/g, '').trim() || r.imageData || r.barcodeData || r.type === 'barcode')
-            );
             const footOffPt = cfg.footerOffsetPt > 0 ? cfg.footerOffsetPt : 20;
             const baseAnchorFromBottom = cfg.webId
-                ? (g.H - (Math.round(807.00 * 96 / 72) - 4))
+                ? (g.H - (g.footer.line - 4))
                 : Math.round(footOffPt * 96 / 72);
 
             if (cfg.showFooter !== false && cfg.webId) {
-                bottomFromEdge = Math.max(bottomFromEdge, g.H - Math.round(807.00 * 96 / 72) + 18);
+                bottomFromEdge = Math.max(bottomFromEdge, g.H - g.footer.line + 18);
                 if (cfg.qrCode) {
-                    bottomFromEdge = Math.max(bottomFromEdge, g.H - Math.round(774.00 * 96 / 72) + 6);
+                    bottomFromEdge = Math.max(bottomFromEdge, g.H - g.footer.qr + 6);
                 }
             }
 
@@ -210,11 +226,11 @@
                 const fH = fDiv.offsetHeight || 0;
                 bottomFromEdge = Math.max(bottomFromEdge, baseAnchorFromBottom + fH + 6);
                 if (cfg.showPageNumber !== false) {
-                    bottomFromEdge = Math.max(bottomFromEdge, g.H - Math.round(753.20 * 96 / 72), baseAnchorFromBottom + fH + 22);
+                    bottomFromEdge = Math.max(bottomFromEdge, g.H - g.footer.bottom, baseAnchorFromBottom + fH + 22);
                 }
                 probeHost.innerHTML = '';
             } else if (cfg.showPageNumber !== false && cfg.reserve) {
-                bottomFromEdge = Math.max(bottomFromEdge, g.H - Math.round(753.20 * 96 / 72));
+                bottomFromEdge = Math.max(bottomFromEdge, g.H - g.footer.bottom);
             }
             footerReservePx = bottomFromEdge;
         } finally {
@@ -241,7 +257,8 @@
             MbEff: Math.max(px(cs.paddingBottom), cfg.antetBottom || 0),
             Ml: px(cs.paddingLeft), Mr: px(cs.paddingRight)
         };
-        const hf = measureHeaderAndFooter(g);
+        g.footer = footerGeometry(g, hasRealFooter);
+        const hf = measureHeaderAndFooter(g, hasRealFooter);
         g.MtHeader = Math.max(g.Mt, hf.headerReservePx || 0);
         if (cfg.reserve || hasRealFooter) {
             const fallbackFtrPx = (cfg.footerOffsetPt + (hasRealFooter ? 36 : 12)) * 96 / 72;
@@ -900,7 +917,7 @@
                 h.appendChild(rightEl);
                 layer.appendChild(h);
             }
-            // Sayfa Numarası (UYAP PDF standardı: Y0=753.2pt -> 1004.3px, X=right margin)
+            // Sayfa numarası
             // Tek sayfalık belgelerde özel önek veya açık kullanıcı ayarı yoksa "1/1" çizilmez (UYAP Editör paritesi).
             const showPnForCount = n > 1 || !!cfg.pageNumberForeStr || !!cfg.pageNumberAfterStr || !!cfg.showPageNumberExplicit;
             const footerInRange = (!cfg.footerStartPage || (k + 1) >= cfg.footerStartPage) && (!cfg.footerStopPage || (k + 1) <= cfg.footerStopPage);
@@ -981,7 +998,7 @@
                 } else if (align === 'left') {
                     alignCss = `left:${g.Ml}px; text-align: left;`;
                 }
-                const numTopPx = pageTop + Math.round(753.20 * 96 / 72);
+                const numTopPx = pageTop + g.footer.page;
                 num.style.cssText = `top:${numTopPx}px; ${alignCss}`;
                 if (cfg.pageNumberFontBold) num.style.fontWeight = '700';
                 if (cfg.pageNumberFontItalic) num.style.fontStyle = 'italic';
@@ -1010,7 +1027,7 @@
                     const baseH = g.H > 0 ? g.H : 1123;
                     const footOffPt = cfg.footerOffsetPt > 0 ? cfg.footerOffsetPt : 20;
                     const bottomAnchorPx = cfg.webId
-                        ? (pageTop + Math.round(807.00 * 96 / 72) - 4)
+                        ? (pageTop + g.footer.line - 4)
                         : (pageTop + baseH - Math.round(footOffPt * 96 / 72));
                     fDiv.style.cssText = `top:${bottomAnchorPx}px;left:${g.Ml}px;right:${g.Mr}px;`;
                     if (window.UkiCore && UkiCore.paragraphToDom) {
@@ -1047,7 +1064,7 @@
                 }
             }
 
-            // Alt Bilgi Notu ve Doğrulama (UYAP PDF standardı: Y0=811.20pt -> 1081.6px, X0=65.88pt -> 87.84px, W=477.36pt -> 636.48px)
+            // Alt bilgi ve doğrulama
             if (cfg.showFooter !== false && cfg.webId) {
                 const line = document.createElement('div');
                 line.className = 'pb-footer pb-notice';
@@ -1056,15 +1073,15 @@
                     ev.stopPropagation();
                     if (window.openFooterSetupModal) window.openFooterSetupModal();
                 });
-                const lineTopPx = pageTop + Math.round(807.00 * 96 / 72); // masaüstü PDF taban çizgisi ölçümüne göre (811.2pt kutu üstü -> 4.2pt yukarı)
-                line.style.cssText = `top:${lineTopPx}px;left:87.84px;width:636.48px;`;
+                const lineTopPx = pageTop + g.footer.line;
+                line.style.cssText = `top:${lineTopPx}px;left:${g.footer.left}px;width:${g.footer.width}px;`;
                 if (cfg.qrCode) {
                     const qr = document.createElement('div');
                     qr.className = 'pb-qr pb-footer';
-                    // UYAP PDF standardı: width=50.04pt (66.72px), height=50.04pt (66.72px), right=9.00pt (12px), Y0=774.00pt (1032px from pageTop)
-                    const qrTopPx = pageTop + Math.round(774.00 * 96 / 72);
-                    qr.style.cssText = `top:${qrTopPx}px;right:12px;width:66.72px;height:66.72px;`;
-                    qr.innerHTML = qrSvg('https://evrakdogrula.uyap.gov.tr/' + cfg.qrCode, 66.72, true);
+                    const {qr: qrY, size, right} = g.footer;
+                    const qrTopPx = pageTop + qrY;
+                    qr.style.cssText = `top:${qrTopPx}px;right:${right}px;width:${size}px;height:${size}px;`;
+                    qr.innerHTML = qrSvg('https://evrakdogrula.uyap.gov.tr/' + cfg.qrCode, size, true);
                     layer.appendChild(qr);
                 }
                 line.appendChild(document.createTextNode('UYAP Bilişim Sistemindeki bu dokümana http://vatandas.uyap.gov.tr adresinden  '));
