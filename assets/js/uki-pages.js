@@ -829,7 +829,22 @@
                 gap.style.cssText = `top:${pageTop + g.H}px;height:${GAP}px;`;
                 layer.appendChild(gap);
             }
-            if (cfg.header && (k + 1) >= cfg.startPage) {
+            if (cfg.bgImage && cfg.bgImage.data && cfg.bgImage.mime) {
+                const bg = document.createElement('img');
+                bg.className = 'pb-bg-image';
+                bg.alt = '';
+                bg.setAttribute('aria-hidden', 'true');
+                bg.src = `data:${cfg.bgImage.mime};base64,${cfg.bgImage.data}`;
+                const bLeft = Math.round((cfg.bgImage.leftMargin || 0) * 96 / 72);
+                const bRight = Math.round((cfg.bgImage.rightMargin || 0) * 96 / 72);
+                const bTop = Math.round((cfg.bgImage.upMargin || 0) * 96 / 72);
+                const bBot = Math.round((cfg.bgImage.bottomMargin || 0) * 96 / 72);
+                const bw = Math.max(20, (g.W || 794) - bLeft - bRight);
+                const bh = Math.max(20, (g.H || 1123) - bTop - bBot);
+                bg.style.cssText = `position:absolute;top:${pageTop + bTop}px;left:${bLeft}px;width:${bw}px;height:${bh}px;object-fit:contain;opacity:0.22;pointer-events:none;z-index:-1;`;
+                layer.appendChild(bg);
+            }
+            if (cfg.header && (k + 1) >= cfg.startPage && (!cfg.headerStopPage || (k + 1) <= cfg.headerStopPage)) {
                 const h = document.createElement('div');
                 h.className = 'pb-header';
                 h.title = 'Üst Yazı (Düzenlemek için çift tıklayın)';
@@ -887,8 +902,9 @@
             }
             // Sayfa Numarası (UYAP PDF standardı: Y0=753.2pt -> 1004.3px, X=right margin)
             // Tek sayfalık belgelerde özel önek veya açık kullanıcı ayarı yoksa "1/1" çizilmez (UYAP Editör paritesi).
-            const showPnForCount = n > 1 || !!cfg.pageNumberForeStr || !!cfg.showPageNumberExplicit;
-            if (cfg.showPageNumber !== false && showPnForCount && (k > 0 || cfg.showPageNumberOnFirstPage)) {
+            const showPnForCount = n > 1 || !!cfg.pageNumberForeStr || !!cfg.pageNumberAfterStr || !!cfg.showPageNumberExplicit;
+            const footerInRange = (!cfg.footerStartPage || (k + 1) >= cfg.footerStartPage) && (!cfg.footerStopPage || (k + 1) <= cfg.footerStopPage);
+            if (cfg.showPageNumber !== false && showPnForCount && footerInRange && (k > 0 || cfg.showPageNumberOnFirstPage)) {
                 const num = document.createElement('div');
                 num.className = 'pb-footer pb-pagenum';
                 
@@ -948,6 +964,9 @@
                         numStr = cfg.pageNumberForeStr + baseFormatted;
                     }
                 }
+                if (cfg.pageNumberAfterStr) {
+                    numStr += cfg.pageNumberAfterStr;
+                }
                 num.textContent = numStr;
                 num.title = 'Sayfa Numarası (Biçimlendirmek için çift tıklayın)';
                 num.addEventListener('dblclick', (ev) => {
@@ -964,12 +983,19 @@
                 }
                 const numTopPx = pageTop + Math.round(753.20 * 96 / 72);
                 num.style.cssText = `top:${numTopPx}px; ${alignCss}`;
+                if (cfg.pageNumberFontBold) num.style.fontWeight = '700';
+                if (cfg.pageNumberFontItalic) num.style.fontStyle = 'italic';
+                if (cfg.pageNumberFontUnderline) num.style.textDecoration = 'underline';
+                if (cfg.pageNumberColor) num.style.color = cfg.pageNumberColor;
+                if (cfg.pageNumberFontSize > 0) num.style.fontSize = cfg.pageNumberFontSize + 'pt';
+                if (cfg.pageNumberFontFace) num.style.fontFamily = cfg.pageNumberFontFace;
                 layer.appendChild(num);
             }
 
             // Özel Belge Alt Yazısı (Alt yazı) — paragrafları, renk, boyut, hizalama, görseller ve sekmeleriyle birebir çiz
             let richFooterTopPx = null;
-            if (cfg.showFooter !== false && cfg.footerParas && cfg.footerParas.length > 0) {
+            const footerAllow = (!cfg.footerStartPage || (k + 1) >= cfg.footerStartPage) && (!cfg.footerStopPage || (k + 1) <= cfg.footerStopPage);
+            if (cfg.showFooter !== false && footerAllow && cfg.footerParas && cfg.footerParas.length > 0) {
                 const fHasContent = cfg.footerParas.some(p => (p.runs || []).some(r =>
                     (r.text || '').replace(/[\r\n]+/g, '').trim() || r.imageData || r.barcodeData || r.type === 'barcode'
                 ));
@@ -1194,8 +1220,10 @@
             const h = headerTexts(model);
             cfg.header = h;
             cfg.startPage = h ? h.startPage : 2;
+            cfg.headerStopPage = (model && model.headerElement && model.headerElement.stopPage) || 0;
             cfg.webId = (model && model.webId) || '';
             const pp = (model && model.pageProperties) || {};
+            cfg.bgImage = pp.bgImage || null;
             cfg.headerOffsetPt = pp.headerFOffset > 0 ? pp.headerFOffset : 15;
             cfg.footerOffsetPt = pp.footerFOffset > 0 ? pp.footerFOffset : 60;
             cfg.signed = !!(model && model.isSigned);
@@ -1205,7 +1233,16 @@
             const saved = model && model.editorSettings || {};
             cfg.footerParas = (fe && fe.paragraphs) || [];
             cfg.pageNumberForeStr = (fe && fe.pageNumberForeStr) || (saved && saved.pageNumberForeStr) || '';
+            cfg.pageNumberAfterStr = (fe && fe.pageNumberAfterStr) || '';
             cfg.pageNumberStartNum = (fe && fe.pageNumberStartNum) || 1;
+            cfg.pageNumberFontBold = !!(fe && fe.pageNumberFontBold);
+            cfg.pageNumberFontItalic = !!(fe && fe.pageNumberFontItalic);
+            cfg.pageNumberFontUnderline = !!(fe && fe.pageNumberFontUnderline);
+            cfg.pageNumberColor = (fe && fe.pageNumberColor) || '';
+            cfg.pageNumberFontSize = (fe && fe.pageNumberFontSize) || 0;
+            cfg.pageNumberFontFace = (fe && fe.pageNumberFontFace) || '';
+            cfg.footerStartPage = (fe && fe.startPage) || 1;
+            cfg.footerStopPage = (fe && fe.stopPage) || 0;
             cfg.reserve = !!cfg.webId || cfg.footerEl;
             if (saved.webId !== undefined) cfg.webId = String(saved.webId);
             if (saved.qrCode !== undefined) cfg.qrCode = String(saved.qrCode);

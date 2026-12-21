@@ -109,6 +109,8 @@
             throw new Error('XML Ayrıştırma Hatası: ' + parseError.textContent);
         }
 
+        const templateNode = xmlDoc.querySelector('template');
+        const formatVersion = (templateNode && templateNode.getAttribute('format_id')) || '';
         const webId = (xmlDoc.querySelector('webID')?.getAttribute('id') || '').replace(/\s+/g, ' ').trim();
         const rawWebId = xmlDoc.querySelector('webID')?.getAttribute('id') || '';
 
@@ -137,9 +139,13 @@
         const footerFOffsetPt = pageFormatNode ? parseFloat(pageFormatNode.getAttribute('footerFOffset') || '60') : 60;
         const mediaSizeName = pageFormatNode ? pageFormatNode.getAttribute('mediaSizeName') || '1' : '1';
 
+        const bgImageNode = xmlDoc.querySelector('template > properties > bgImage, template > bgImage');
+        const bgImage = bgImageNode ? parseBgImageNode(bgImageNode) : null;
+
         const pageProperties = {
             mediaSizeName,
             paperOrientation,
+            bgImage,
             rawLeftMargin,
             rawRightMargin,
             rawTopMargin,
@@ -192,6 +198,7 @@
 
         return {
             rawContent,
+            formatVersion,
             pageProperties,
             elements,
             headerElement,
@@ -448,6 +455,102 @@
         return result;
     }
 
+    function detectSafeRasterMime(b64) {
+        const clean = String(b64 || '').replace(/\s+/g, '');
+        if (!clean || clean.length < 16) return null;
+        if (clean.startsWith('iVBORw0KGgo')) return 'image/png';
+        if (clean.startsWith('/9j/')) return 'image/jpeg';
+        if (clean.startsWith('R0lGOD')) return 'image/gif';
+        if (clean.startsWith('UklGR')) return 'image/webp';
+        return null;
+    }
+
+    function parseBgImageNode(node) {
+        const rawData = (node.getAttribute('bgImageData') || '').replace(/\s+/g, '');
+        const mime = detectSafeRasterMime(rawData);
+        if (!mime) return null; // SVG/HTML/XML ve geçersiz veriyi güvenlik gereği reddet
+        // UYAP editor.jar PageBGImageConstants gerçek öznitelik yazımı 'bgImageRigtMargin' (h eksik)
+        const num = (v) => { const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : 0; };
+        return {
+            data: rawData,
+            mime,
+            source: node.getAttribute('bgImageSource') || '',
+            leftMargin: num(node.getAttribute('bgImageLeftMargin')),
+            rightMargin: num(node.getAttribute('bgImageRigtMargin') || node.getAttribute('bgImageRightMargin')),
+            upMargin: num(node.getAttribute('bgImageUpMargin')),
+            bottomMargin: num(node.getAttribute('bgImageBottomMargin'))
+        };
+    }
+
+    function toRomanNumeral(num) {
+        let n = Math.max(1, Math.min(3999, parseInt(num, 10) || 1));
+        const map = [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+        let out = '';
+        for (const [v, s] of map) { while (n >= v) { out += s; n -= v; } }
+        return out;
+    }
+
+    function toAlphaIndex(num, upper) {
+        let n = Math.max(1, parseInt(num, 10) || 1);
+        let out = '';
+        while (n > 0) {
+            const rem = (n - 1) % 26;
+            out = String.fromCharCode((upper ? 65 : 97) + rem) + out;
+            n = Math.floor((n - 1) / 26);
+        }
+        return out;
+    }
+
+    function formatBulletGlyph(bulletType) {
+        switch (bulletType) {
+            case 'BULLET_TYPE_ARROW': return '➢';
+            case 'BULLET_TYPE_DIAMOND': return '◆';
+            case 'BULLET_TYPE_DIAMOND_2': return '❖';
+            case 'BULLET_TYPE_ELLIPSE': return '●';
+            case 'BULLET_TYPE_RECTANGLE':
+            case 'BULLET_TYPE_SQUARE': return '■';
+            case 'BULLET_TYPE_RECTANGLE_D': return '□';
+            case 'BULLET_TYPE_TRIANGLE': return '▸';
+            case 'BULLET_TYPE_HYPHEN':
+            case 'BULLET_TYPE_DASH': return '-';
+            default: return '●';
+        }
+    }
+
+    function formatNumberMarker(numberType, count) {
+        switch (numberType) {
+            case 'NUMBER_TYPE_NUMBER_PARANTHESE':
+            case 'NUMBER_TYPE_NUMBER_PARANTHESE_2': return count + ')';
+            case 'NUMBER_TYPE_NUMBER_D_PARANTHESE':
+            case 'NUMBER_TYPE_NUMBER_PARANTHESE_1': return '(' + count + ')';
+            case 'NUMBER_TYPE_NUMBER_TRE': return count + '-';
+            case 'NUMBER_TYPE_NUMBER_DOT':
+            case 'NUMBER_TYPE_NUMBER_DOT_2':
+            case 'NUMBER_TYPE_NUMBER_DOT_3': return count + '.';
+            case 'NUMBER_TYPE_CHAR_SMALL_DOT':
+            case 'NUMBER_TYPE_LETTER_LOWER_DOT': return toAlphaIndex(count, false) + '.';
+            case 'NUMBER_TYPE_CHAR_SMALL_PARANTHESE':
+            case 'NUMBER_TYPE_LETTER_LOWER_PARANTHESE_2': return toAlphaIndex(count, false) + ')';
+            case 'NUMBER_TYPE_CHAR_SMALL_D_PARANTHESE': return '(' + toAlphaIndex(count, false) + ')';
+            case 'NUMBER_TYPE_CHAR_SMALL_TRE': return toAlphaIndex(count, false) + '-';
+            case 'NUMBER_TYPE_CHAR_BIG_DOT':
+            case 'NUMBER_TYPE_CHAR_BIG_2':
+            case 'NUMBER_TYPE_LETTER_UPPER_DOT': return toAlphaIndex(count, true) + '.';
+            case 'NUMBER_TYPE_CHAR_BIG_PARANTHESE': return toAlphaIndex(count, true) + ')';
+            case 'NUMBER_TYPE_CHAR_BIG_D_PARANTHESE': return '(' + toAlphaIndex(count, true) + ')';
+            case 'NUMBER_TYPE_CHAR_BIG_TRE': return toAlphaIndex(count, true) + '-';
+            case 'NUMBER_TYPE_ROMAN_BIG_DOT': return toRomanNumeral(count) + '.';
+            case 'NUMBER_TYPE_ROMAN_BIG_PARANTHESE': return toRomanNumeral(count) + ')';
+            case 'NUMBER_TYPE_ROMAN_BIG_D_PARANTHESE': return '(' + toRomanNumeral(count) + ')';
+            case 'NUMBER_TYPE_ROMAN_BIG_TRE': return toRomanNumeral(count) + '-';
+            case 'NUMBER_TYPE_ROMAN_SMALL_DOT': return toRomanNumeral(count).toLowerCase() + '.';
+            case 'NUMBER_TYPE_ROMAN_SMALL_PARANTHESE': return toRomanNumeral(count).toLowerCase() + ')';
+            case 'NUMBER_TYPE_ROMAN_SMALL_D_PARANTHESE': return '(' + toRomanNumeral(count).toLowerCase() + ')';
+            case 'NUMBER_TYPE_ROMAN_SMALL_TRE': return toRomanNumeral(count).toLowerCase() + '-';
+            default: return count + '.';
+        }
+    }
+
     function parseParagraphNode(pNode, rawContent, dataScope = null, rootData = null) {
         const alignmentCode = pNode.getAttribute('Alignment') || '0';
         const alignment = UDF_CONSTANTS.ALIGNMENTS[alignmentCode] || 'left';
@@ -475,9 +578,12 @@
         const bulleted = pNode.getAttribute('Bulleted') === 'true';
         const bulletType = pNode.getAttribute('BulletType') || '';
         const numbered = pNode.getAttribute('Numbered') === 'true';
-        const numberType = pNode.getAttribute('NumberType') || '';
         const listId = pNode.getAttribute('ListId') || '';
         const listLevel = parseInt(pNode.getAttribute('ListLevel') || '1', 10);
+        const secListTypes = [];
+        for (let lv = 1; lv <= 6; lv++) secListTypes.push(pNode.getAttribute('SecListTypeLevel' + lv) || '');
+        const numberType = pNode.getAttribute('NumberType') || secListTypes[Math.max(0, Math.min(5, (listLevel || 1) - 1))] || secListTypes[0] || '';
+        const listColor = argbToHex(pNode.getAttribute('ListColor')) || '';
 
         let primaryTabStop = null;
         let tabAlign = 0; // 0=left, 1=center, 2=right
@@ -625,6 +731,8 @@
             bulletType,
             numbered,
             numberType,
+            secListTypes,
+            listColor,
             listId,
             listLevel,
             runs,
@@ -658,6 +766,7 @@
         const borderSpec = tNode.getAttribute('borderSpec') || '';
         const borderStyle = tNode.getAttribute('borderStyle') || '';
         const borderWidth = parseFloat(tNode.getAttribute('borderWidth') || '0') || 0;
+        const rowSpans = (tNode.getAttribute('rowSpans') || '').split(',').map(s => parseFloat(s)).filter(n => isFinite(n) && n > 0);
 
         const rows = [];
         const rowNodes = tNode.querySelectorAll(':scope > row');
@@ -665,6 +774,10 @@
         for (let r = 0; r < rowNodes.length; r++) {
             const rNode = rowNodes[r];
             const rowType = rNode.getAttribute('rowType') || '';
+            const rowHeight = parseFloat(rNode.getAttribute('height') || '0') || 0;
+            const rowBorder = rNode.getAttribute('border') || '';
+            const rowBorderWidth = parseFloat(rNode.getAttribute('borderWidth') || '0') || 0;
+            const rowColumnSpans = (rNode.getAttribute('columnSpans') || '').split(',').map(s => parseFloat(s)).filter(n => isFinite(n) && n > 0);
             let rowScopes = [dataScope];
             if (dataScope && rootData && rootData.hasAnyData && rowType === 'dataRow') {
                 const matched = findMatchingDataContainer(dataScope, collectDirectRowFields(rNode));
@@ -700,6 +813,11 @@
                         type: 'cell',
                         colSpan,
                         rowSpan,
+                        border: cellNode.getAttribute('border') || '',
+                        borderWidth: parseFloat(cellNode.getAttribute('borderWidth') || '0') || 0,
+                        borderColor: argbToHex(cellNode.getAttribute('borderColor')) || '',
+                        borderStyle: cellNode.getAttribute('borderStyle') || '',
+                        borderSpec: cellNode.getAttribute('borderSpec') || '',
                         paragraphs,
                         blocks
                     });
@@ -708,6 +826,10 @@
                 rows.push({
                     type: 'row',
                     rowType,
+                    height: rowHeight,
+                    border: rowBorder,
+                    borderWidth: rowBorderWidth,
+                    columnSpans: rowColumnSpans,
                     cells
                 });
             }
@@ -718,6 +840,7 @@
             tableName,
             columnCount,
             columnSpans,
+            rowSpans,
             border,
             borderColor,
             borderSpec,
@@ -729,6 +852,8 @@
 
     function parseHeaderFooterNode(node, rawContent, type) {
         const startPage = parseInt(node.getAttribute('startPage') || '1', 10);
+        const rawStopPage = node.getAttribute('stopPage');
+        const stopPage = rawStopPage ? (parseInt(rawStopPage, 10) || 0) : 0;
         const paragraphs = [];
         const pNodes = node.querySelectorAll(':scope > paragraph');
         for (let p = 0; p < pNodes.length; p++) {
@@ -746,12 +871,17 @@
         return {
             type,
             startPage,
+            stopPage,
             hasPageNumber: node.hasAttribute('pageNumber-spec') || node.hasAttribute('pageNumber-seperator') || node.hasAttribute('pageNumber-fontSize') || node.hasAttribute('pageNumber-pageStartNumStr'),
             pageNumberSep: node.hasAttribute('pageNumber-seperator') ? (node.getAttribute('pageNumber-seperator') || '') : '',
             pageNumberForeStr: node.getAttribute('pageNumber-foreStr') || '',
+            pageNumberAfterStr: node.getAttribute('pageNumber-afterStr') || '',
             pageNumberStartNum: parseInt(node.getAttribute('pageNumber-pageStartNumStr') || '1', 10),
             pageNumberFontFace: node.getAttribute('pageNumber-fontFace') || 'Arial',
             pageNumberFontSize: parseFloat(node.getAttribute('pageNumber-fontSize') || '11'),
+            pageNumberFontBold: node.getAttribute('pageNumber-fontBold') === 'true',
+            pageNumberFontItalic: node.getAttribute('pageNumber-fontItalic') === 'true',
+            pageNumberFontUnderline: node.getAttribute('pageNumber-fontUnderline') === 'true',
             pageNumberColor: argbToHex(node.getAttribute('pageNumber-color')),
             attrs,
             paragraphs
@@ -943,31 +1073,25 @@
 
         // Masaüstü UYAP: madde işareti/numara, ilk metin parçasının kalınlığını taşır (düz metinde normal)
         const markerBold = !!((runs.find(r => r.text && String(r.text).trim()) || {}).bold);
-        // Madde işareti veya numaralandırma ön eki
+        // Madde işareti veya numaralandırma ön eki (editor.jar gerçek BULLET_TYPE_* / NUMBER_TYPE_* + SecListTypeLevel1..6)
         if (p.bulleted) {
-            let bulletChar = '●';
-            if (p.bulletType === 'BULLET_TYPE_SQUARE') bulletChar = '■';
-            else if (p.bulletType === 'BULLET_TYPE_HYPHEN' || p.bulletType === 'BULLET_TYPE_DASH') bulletChar = '-';
+            const bulletChar = formatBulletGlyph(p.bulletType);
             const marker = document.createElement('span');
             marker.className = 'udf-list-marker';
             marker.setAttribute('contenteditable', 'false');
-            marker.style.cssText = 'user-select:none;display:inline-block;width:18pt;font-weight:' + (markerBold ? 'bold' : 'normal') + ';';
+            marker.style.cssText = 'user-select:none;display:inline-block;width:18pt;font-weight:' + (markerBold ? 'bold' : 'normal') + ';'
+                + (p.listColor ? 'color:' + p.listColor + ';' : '');
             marker.textContent = bulletChar + ' ';
             pEl.appendChild(marker);
         } else if (p.numbered) {
             const lId = p.listId || ('lvl_' + (p.listLevel || 1));
             const count = (listCounters[lId] = (listCounters[lId] || 0) + 1);
-            let numText = count + '.';
-            if (p.numberType === 'NUMBER_TYPE_NUMBER_PARANTHESE_2') numText = count + ')';
-            else if (p.numberType === 'NUMBER_TYPE_NUMBER_PARANTHESE_1') numText = '(' + count + ')';
-            else if (p.numberType === 'NUMBER_TYPE_NUMBER_TRE') numText = count + '-';
-            else if (p.numberType === 'NUMBER_TYPE_LETTER_LOWER_DOT') numText = String.fromCharCode(96 + count) + '.';
-            else if (p.numberType === 'NUMBER_TYPE_LETTER_LOWER_PARANTHESE_2') numText = String.fromCharCode(96 + count) + ')';
-            else if (p.numberType === 'NUMBER_TYPE_LETTER_UPPER_DOT') numText = String.fromCharCode(64 + count) + '.';
+            const numText = formatNumberMarker(p.numberType, count);
             const marker = document.createElement('span');
             marker.className = 'udf-list-marker';
             marker.setAttribute('contenteditable', 'false');
-            marker.style.cssText = 'user-select:none;display:inline-block;width:18pt;font-weight:' + (markerBold ? 'bold' : 'normal') + ';';
+            marker.style.cssText = 'user-select:none;display:inline-block;width:18pt;font-weight:' + (markerBold ? 'bold' : 'normal') + ';'
+                + (p.listColor ? 'color:' + p.listColor + ';' : '');
             marker.textContent = numText + ' ';
             pEl.appendChild(marker);
         }
@@ -1295,9 +1419,13 @@
         }));
         if (tableHasNested) tableEl.style.height = '1px';
 
-        tbl.rows.forEach(r => {
+        tbl.rows.forEach((r, rIdx) => {
             const tr = document.createElement('tr');
             if (r.rowType) tr.setAttribute('data-row-type', r.rowType);
+            const effRowH = r.height > 0 ? r.height : ((tbl.rowSpans && tbl.rowSpans[rIdx]) || 0);
+            if (effRowH > 0) tr.style.height = effRowH + 'pt';
+            const rowSpansArr = (r.columnSpans && r.columnSpans.length > 0) ? r.columnSpans : spans;
+            const rowSpanSum = rowSpansArr.reduce((a, b) => a + b, 0) || 1;
             const rowHasNested = r.cells.some(c => {
                 const bs = (c.blocks && c.blocks.length > 0) ? c.blocks : (c.paragraphs || []);
                 return bs.some(b => b.type === 'table');
@@ -1315,13 +1443,19 @@
                 const hasNestedTable = blocks.some(b => b.type === 'table');
                 const hasOnlyBorderedNested = hasNestedTable && blocks.every(b => b.type === 'table' && b.border !== 'borderNone');
 
-                const borderCol = tbl.borderColor || '#000';
-                const borderW = tbl.borderWidth > 0 ? Math.max(0.5, Math.min(3, tbl.borderWidth)) + 'pt' : '1px';
-                const borderSt = tbl.borderStyle === 'borderStyle-dashed' ? 'dashed'
-                    : tbl.borderStyle === 'borderStyle-dotted' ? 'dotted'
+                const effBorder = c.border || r.border || tbl.border;
+                const cellNoBorder = effBorder === 'borderNone';
+                const borderCol = c.borderColor || tbl.borderColor || '#000';
+                const rawBw = c.borderWidth > 0 ? c.borderWidth : (r.borderWidth > 0 ? r.borderWidth : tbl.borderWidth);
+                const borderW = rawBw > 0 ? Math.max(0.5, Math.min(3, rawBw)) + 'pt' : '1px';
+                const effStyle = c.borderStyle || tbl.borderStyle;
+                const borderSt = effStyle === 'borderStyle-dashed' ? 'dashed'
+                    : effStyle === 'borderStyle-dotted' ? 'dotted'
+                    : effStyle === 'borderStyle-dottedDashed' ? 'dashed'
                     : 'solid';
-                td.style.border = isBorderNone ? 'none' : `${borderW} ${borderSt} ${borderCol}`;
-                td.style.padding = (isBorderNone || hasNestedTable) ? '0' : '1pt 1.5pt';
+                if (effStyle === 'borderStyle-dottedDashed') td.setAttribute('data-border-style', 'dottedDashed');
+                td.style.border = cellNoBorder ? 'none' : `${borderW} ${borderSt} ${borderCol}`;
+                td.style.padding = (cellNoBorder || hasNestedTable) ? '0' : '1pt 1.5pt';
                 td.style.verticalAlign = 'top';
                 td.style.boxSizing = 'border-box';
                 td.style.overflowWrap = 'break-word';
@@ -1329,8 +1463,8 @@
                 if (hasNestedTable) td.style.height = '100%';
 
                 let cellSpan = 0;
-                for (let s = 0; s < colSpan && colCursor + s < spans.length; s++) cellSpan += spans[colCursor + s];
-                td.style.width = ((cellSpan || spans[colCursor] || 100) / spanSum * 100) + '%';
+                for (let s = 0; s < colSpan && colCursor + s < rowSpansArr.length; s++) cellSpan += rowSpansArr[colCursor + s];
+                td.style.width = ((cellSpan || rowSpansArr[colCursor] || 100) / rowSpanSum * 100) + '%';
                 colCursor += colSpan;
 
                 if (blocks.length > 0) {
