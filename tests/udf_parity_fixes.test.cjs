@@ -429,8 +429,8 @@ test('parseUdf: <data> şablon bağlama, iç içe tablo, RepeatingLabel gizleme,
   assert.ok(!text.includes('Yargıtay:'), text);
   assert.ok(text.includes('Örnek Kişi A') && text.includes('Örnek Kişi B'), text);
   assert.ok(text.includes('1.000 TL') && text.includes('2.000 TL') && text.includes('3.000 TL'), text);
-  assert.ok(text.includes('Ad Soyad A') && text.includes('Ad Soyad B'), text);
-  assert.ok(!text.includes('<table>') && !text.includes('Müdür 10001'), text);
+  assert.ok(text.includes('Müdür 10001') && text.includes('Hakim 20002'), text);
+  assert.ok(!text.includes('<table>') && !text.includes('Ad Soyad A'), text);
 
   // İç içe tablo yapısı + CSS tam yükseklik sarmalayıcısı
   const outer = env.w.document.querySelector('table[data-table-name="Tablo1"]');
