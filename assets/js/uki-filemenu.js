@@ -170,8 +170,13 @@
         subDl.setAttribute('role', 'menu');
         subDl.appendChild(item(ICON.udf, 'UYAP belgesi (.udf)', 'Ctrl+S', () => { const b = $('btn-save'); if (b) b.click(); }));
         subDl.appendChild(item(ICON.word, 'Word belgesi (.docx)', '', () => { const b = $('btn-export-docx'); if (b) b.click(); }));
-        subDl.appendChild(item(ICON.word, 'OpenDocument (.odt)', '', () => window.UkiODT.download()));
-        subDl.appendChild(item(ICON.print, 'PDF olarak (yazdır)', 'Ctrl+P', () => window.print()));
+        subDl.appendChild(item(ICON.print, 'PDF olarak (.pdf)', 'Ctrl+P', () => window.print()));
+        subDl.appendChild(item(ICON.word, 'OpenDocument (.odt)', '', () => window.UkiODT && window.UkiODT.download()));
+        subDl.appendChild(item(ICON.word, 'Zengin Metin (.rtf)', '', () => window.UkiFormats && window.UkiFormats.convertTo('rtf')));
+        subDl.appendChild(item(ICON.word, 'Web Sayfası (.html)', '', () => window.UkiFormats && window.UkiFormats.convertTo('html')));
+        subDl.appendChild(item(ICON.word, 'Düz Metin (.txt)', '', () => window.UkiFormats && window.UkiFormats.convertTo('txt')));
+        subDl.appendChild(item(ICON.word, 'Markdown (.md)', '', () => window.UkiFormats && window.UkiFormats.convertTo('md')));
+        subDl.appendChild(item(ICON.word, 'Tablolar (.csv)', '', () => window.UkiFormats && window.UkiFormats.convertTo('csv')));
         menu.appendChild(withSub(item(ICON.download, 'Belgeyi indir', '', null, { sub: true }), subDl));
         menu.appendChild(item(ICON.print, 'Yazdır', 'Ctrl+P', () => window.print()));
 

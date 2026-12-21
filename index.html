@@ -174,7 +174,7 @@
     </script>
 
     <link rel="stylesheet" href="assets/css/style.css?v=20261221">
-    <link rel="stylesheet" href="assets/css/editor-refinements.css?v=20261221b">
+    <link rel="stylesheet" href="assets/css/editor-refinements.css?v=20261221c">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%231e40af%22/><text y=%2265%22 x=%2250%22 font-size=%2250%22 font-family=%22sans-serif%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22white%22>U</text></svg>">
 </head>
 <body>
@@ -246,7 +246,7 @@
 
         <!-- UDE RESMİ ÜST İŞLEM ÇUBUĞU (udf.adalet.gov.tr Paritesi) -->
         <div class="ude-signed-banner" id="ude-signed-banner" role="status" hidden>
-            <span class="ude-signed-banner-text">⚠ Bu belge elektronik imzalı olduğundan değişikliklere karşı korumalıdır ve salt okunur olarak açılmıştır. Belgeyi düzenlemek istediğinizde mevcut imza(lar) silinecektir.</span>
+            <span class="ude-signed-banner-text">⚠ Bu belge elektronik imzalı olduğundan salt okunur açılmıştır. <strong>Düzenlemeyi Etkinleştir demeden</strong> üstteki <strong>Dönüştür</strong> menüsünden PDF, Word, ODT, RTF, HTML, TXT, MD olarak doğrudan indirebilirsiniz (orijinal e-imza korunur; kopya imzasızdır).</span>
             <button type="button" id="ude-signed-enable" class="ude-signed-enable">Düzenlemeyi Etkinleştir</button>
         </div>
         <div class="ude-top-viewer-toolbar" id="ude-top-viewer-toolbar" role="region" aria-label="Belge Hızlı İşlem Çubuğu">
@@ -280,6 +280,30 @@
                     </span>
                     <span class="ude-viewer-btn-label">PDF İndir</span>
                 </button>
+                <div class="ude-convert-wrap">
+                    <button type="button" class="ude-viewer-btn" id="ude-btn-convert" aria-haspopup="menu" aria-expanded="false" title="E-imzalı belge dahil tüm formatlara doğrudan dönüştür (Düzenlemeden)">
+                        <span class="ude-viewer-btn-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="17 1 21 5 17 9"></polyline>
+                                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                                <polyline points="7 23 3 19 7 15"></polyline>
+                                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                            </svg>
+                        </span>
+                        <span class="ude-viewer-btn-label">Dönüştür ▾</span>
+                    </button>
+                    <div class="ude-convert-menu" id="ude-convert-menu" role="menu" hidden>
+                        <button type="button" data-convert="docx" role="menuitem">Word (.docx)</button>
+                        <button type="button" data-convert="pdf" role="menuitem">PDF (.pdf)</button>
+                        <button type="button" data-convert="odt" role="menuitem">OpenDocument (.odt)</button>
+                        <button type="button" data-convert="rtf" role="menuitem">Zengin Metin (.rtf)</button>
+                        <button type="button" data-convert="html" role="menuitem">Web Sayfası (.html)</button>
+                        <button type="button" data-convert="txt" role="menuitem">Düz Metin (.txt)</button>
+                        <button type="button" data-convert="md" role="menuitem">Markdown (.md)</button>
+                        <button type="button" data-convert="csv" role="menuitem">Tablolar (.csv)</button>
+                        <button type="button" data-convert="udf" role="menuitem">UYAP Kopyası (.udf)</button>
+                    </div>
+                </div>
                 <button type="button" class="ude-viewer-btn" id="ude-btn-save" title="UDF Olarak Kaydet - Ctrl+S">
                     <span class="ude-viewer-btn-icon">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -378,8 +402,13 @@
                     <div class="uyap-dropdown-item" onclick="window.UkiOCR && window.UkiOCR.openModal()"><span>Taranmış Belge / Görsel Aç (OCR)...</span></div>
                     <div class="uyap-dropdown-item" onclick="document.getElementById('btn-save').click()"><span>Kaydet (UDF)</span><kbd>Ctrl+S</kbd></div>
                     <div class="uyap-dropdown-divider"></div>
-                    <div class="uyap-dropdown-item" onclick="document.getElementById('btn-export-docx').click()"><span>Word (.docx) Olarak İndir</span></div>
-                    <div class="uyap-dropdown-item" onclick="document.getElementById('btn-export-md').click()"><span>Markdown (.md) Olarak İndir</span></div>
+                    <div class="uyap-dropdown-item" onclick="window.UkiFormats ? window.UkiFormats.convertTo('docx') : document.getElementById('btn-export-docx').click()"><span>Word (.docx) Olarak İndir</span></div>
+                    <div class="uyap-dropdown-item" onclick="window.UkiFormats ? window.UkiFormats.convertTo('odt') : (window.UkiODT && window.UkiODT.download())"><span>OpenDocument (.odt) Olarak İndir</span></div>
+                    <div class="uyap-dropdown-item" onclick="window.UkiFormats && window.UkiFormats.convertTo('rtf')"><span>Zengin Metin (.rtf) Olarak İndir</span></div>
+                    <div class="uyap-dropdown-item" onclick="window.UkiFormats && window.UkiFormats.convertTo('html')"><span>HTML (.html) Olarak İndir</span></div>
+                    <div class="uyap-dropdown-item" onclick="window.UkiFormats && window.UkiFormats.convertTo('txt')"><span>Düz Metin (.txt) Olarak İndir</span></div>
+                    <div class="uyap-dropdown-item" onclick="window.UkiFormats ? window.UkiFormats.convertTo('md') : document.getElementById('btn-export-md').click()"><span>Markdown (.md) Olarak İndir</span></div>
+                    <div class="uyap-dropdown-item" onclick="window.UkiFormats && window.UkiFormats.convertTo('csv')"><span>Tablolar (.csv) Olarak İndir</span></div>
                     <div class="uyap-dropdown-divider"></div>
                     <div class="uyap-dropdown-item" onclick="window.UkiMarkdown && window.UkiMarkdown.openModal()"><span>MD &harr; UDF Dönüştürücü...</span></div>
                     <div class="uyap-dropdown-divider"></div>
@@ -3157,7 +3186,7 @@
         </div>
     </div>
 <!-- Gizli Dosya Seçici (UDF, DOCX, Markdown, Görseller ve Taranmış Belgeler) -->
-    <input type="file" id="file-input" accept=".udf,.docx,.md,.markdown,.txt,image/*,.png,.jpg,.jpeg,.bmp,.tiff,.webp" style="display: none;">
+    <input type="file" id="file-input" accept=".udf,.pdf,.docx,.odt,.rtf,.html,.htm,.xhtml,.md,.markdown,.txt,.csv,.tsv,.eml,.xml,.json,image/*,.png,.jpg,.jpeg,.bmp,.tiff,.webp" style="display: none;">
 
     <!-- Betikler -->
     <script src="assets/vendor/jszip.min.js"></script>
@@ -3203,6 +3232,7 @@
     <script src="assets/js/uki-linter.js"></script>
     <script src="assets/js/uki-legal-glossary.js"></script>
     <script src="assets/js/uki-petitions.js"></script>
+    <script src="assets/js/uki-formats.js?v=20261221"></script>
     <script src="assets/js/app.js?v=20261221c"></script>
     <script src="assets/js/uki-esign.js"></script>
     <script src="assets/js/uki-window-drag.js"></script>

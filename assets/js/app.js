@@ -1807,15 +1807,14 @@ document.addEventListener('DOMContentLoaded', () => {
     fileInput.addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        const fname = file.name.toLowerCase();
-        if (fname.endsWith('.docx')) {
-            await loadDocxFile(file);
-        } else if ((fname.endsWith('.md') || fname.endsWith('.markdown')) && window.UkiMarkdown) {
-            await window.UkiMarkdown.importMdFile(file);
-        } else if ((file.type.startsWith('image/') || fname.match(/\.(png|jpe?g|bmp|tiff?|webp)$/)) && window.UkiOCR) {
-            window.UkiOCR.openModal(file);
+        if (window.UkiFormats && window.UkiFormats.openAnyFile) {
+            await window.UkiFormats.openAnyFile(file, { loadUdfFile, loadDocxFile });
         } else {
-            await loadUdfFile(file);
+            const fname = file.name.toLowerCase();
+            if (fname.endsWith('.docx')) await loadDocxFile(file);
+            else if ((fname.endsWith('.md') || fname.endsWith('.markdown')) && window.UkiMarkdown) await window.UkiMarkdown.importMdFile(file);
+            else if ((file.type.startsWith('image/') || fname.match(/\.(png|jpe?g|bmp|tiff?|webp)$/)) && window.UkiOCR) window.UkiOCR.openModal(file);
+            else await loadUdfFile(file);
         }
         fileInput.value = '';
     });
@@ -1825,17 +1824,15 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
             const file = e.dataTransfer.files[0];
-            const fname = file.name.toLowerCase();
-            if (fname.endsWith('.udf')) {
-                await loadUdfFile(file);
-            } else if (fname.endsWith('.docx')) {
-                await loadDocxFile(file);
-            } else if ((fname.endsWith('.md') || fname.endsWith('.markdown') || fname.endsWith('.txt')) && window.UkiMarkdown) {
-                await window.UkiMarkdown.importMdFile(file);
-            } else if ((file.type.startsWith('image/') || fname.match(/\.(png|jpe?g|bmp|tiff?|webp)$/)) && window.UkiOCR) {
-                window.UkiOCR.openModal(file);
+            if (window.UkiFormats && window.UkiFormats.openAnyFile) {
+                await window.UkiFormats.openAnyFile(file, { loadUdfFile, loadDocxFile });
             } else {
-                showToast('Lütfen .udf, .docx, .md veya taranacak bir görsel dosyası bırakın.', 'warning');
+                const fname = file.name.toLowerCase();
+                if (fname.endsWith('.udf')) await loadUdfFile(file);
+                else if (fname.endsWith('.docx')) await loadDocxFile(file);
+                else if ((fname.endsWith('.md') || fname.endsWith('.markdown') || fname.endsWith('.txt')) && window.UkiMarkdown) await window.UkiMarkdown.importMdFile(file);
+                else if ((file.type.startsWith('image/') || fname.match(/\.(png|jpe?g|bmp|tiff?|webp)$/)) && window.UkiOCR) window.UkiOCR.openModal(file);
+                else showToast('Desteklenen bir belge dosyası bırakın.', 'warning');
             }
         }
     });
@@ -2054,7 +2051,8 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => URL.revokeObjectURL(url), 1000);
 
             setStatus('DOCX Kaydedildi');
-            showToast(`"${filename}" başarıyla indirildi.`, 'success');
+            const signedHint = currentDocModel && currentDocModel.isSigned ? ' (Orijinal e-imza korunur; kopya imzasızdır.)' : '';
+            showToast(`"${filename}" başarıyla indirildi.${signedHint}`, 'success');
 
             if (window.UkiStats) {
                 window.UkiStats.recordDocumentDownloaded('docx');
@@ -2081,6 +2079,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     window.__ukiBuildUdfBlob = buildCurrentUdfBlob;
     window.__ukiDocTitle = () => (docTitleInput ? docTitleInput.value.trim() : '') || 'belge';
+    window.__ukiGetCurrentDocModel = () => currentDocModel;
 
     async function triggerSave() {
         try {

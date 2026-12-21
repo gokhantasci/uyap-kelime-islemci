@@ -1731,6 +1731,40 @@ body.ude-signed-readonly .toolbar,
 body.ude-signed-readonly .ude-toolbar-actions-right { display: none !important; }
 body.ude-signed-readonly #editor { cursor: default; }
 
+.ude-convert-wrap { position: relative; display: inline-flex; align-items: center; }
+.ude-convert-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 185px;
+    background: var(--ax-surface-panel, #ffffff);
+    color: var(--ax-text-primary, #1f2937);
+    border: 1px solid var(--ax-border, #d1d5db);
+    border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+    padding: 4px;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.ude-convert-menu[hidden] { display: none !important; }
+.ude-convert-menu button {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font-size: 12.5px;
+    padding: 7px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.ude-convert-menu button:hover {
+    background: rgba(37, 99, 235, 0.1);
+    color: #1d4ed8;
+}
+
 
 /* Renk paleti: daha geniş, çok renkli ızgara + özel renk satırı */
 .uki-palette-popover { width: 292px !important; max-height: calc(100vh - 24px); overflow-y: auto; }
