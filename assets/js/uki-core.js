@@ -377,16 +377,16 @@
         if (!Array.isArray(rawHtmlList) || !rawHtmlList.length) return [];
         const htmlTables = rawHtmlList.filter(s => /<table[\s>]/i.test(s));
         if (!htmlTables.length) return [];
-        // İmza gibi çift girişli listelerde son tablo önceki sicil/sayıların tamamını kapsıyorsa yalnız sonunu çiz
+        // İmza gibi çift girişli listelerde masaüstü UYAP (v5.4.20) ilk <imza> tablosunu çizer (sonraki kopya sicilleri kapsıyorsa yalnız ilkini kullan)
         let chosen = htmlTables;
         if (htmlTables.length > 1) {
-            const last = htmlTables[htmlTables.length - 1];
-            const lastIds = new Set(last.match(/\b\d{4,7}\b/g) || []);
-            const earlierAllCovered = htmlTables.slice(0, -1).every(prev => {
-                const ids = prev.match(/\b\d{4,7}\b/g) || [];
-                return ids.length > 0 && ids.every(id => lastIds.has(id));
+            const first = htmlTables[0];
+            const firstIds = new Set(first.match(/\b\d{4,7}\b/g) || []);
+            const restSameIds = htmlTables.slice(1).every(other => {
+                const ids = other.match(/\b\d{4,7}\b/g) || [];
+                return ids.length > 0 && firstIds.size > 0 && Array.from(firstIds).every(id => ids.includes(id));
             });
-            if (earlierAllCovered) chosen = [last];
+            if (restSameIds) chosen = [first];
         }
         const result = [];
         const parser = new DOMParser();
@@ -584,8 +584,11 @@
         const fieldRuns = runs.filter(r => r.type === 'field');
         const allFieldsEmpty = fieldRuns.length > 0 && fieldRuns.every(r => r.boundEmpty);
         const hasVisibleStaticText = runs.some(r => r.type !== 'field' && r.type !== 'tab' && r.type !== 'space' && (r.text || '').replace(/[\t\r\n ]+/g, '') !== '');
+        const hasTabWhitespace = runs.some(r => r.type === 'tab' || (r.type !== 'field' && (r.text || '').includes('\t')));
         const hasMedia = runs.some(r => r.imageData || r.barcodeData || r.type === 'barcode');
-        const _hiddenByData = !!(dataScope && rootData && rootData.hasAnyData && allFieldsEmpty && !hasMedia && (repeatingLabel === 'true' || !hasVisibleStaticText));
+        // UYAP v5.4.20: RepeatingLabel="true" satırlar ve yalnız boş alandan oluşan satırlar gizlenir;
+        // sekme içeren boş şablon satırları (örn. 406.udf P[3] ekKarar) dikey boş satır olarak korunur.
+        const _hiddenByData = !!(dataScope && rootData && rootData.hasAnyData && allFieldsEmpty && !hasMedia && (repeatingLabel === 'true' || (!hasVisibleStaticText && !hasTabWhitespace)));
         const _expandedTables = [];
         if (dataScope && rootData && rootData.hasAnyData && !hasVisibleStaticText && !hasMedia) {
             runs.forEach(r => {
@@ -744,7 +747,7 @@
             type,
             startPage,
             hasPageNumber: node.hasAttribute('pageNumber-spec') || node.hasAttribute('pageNumber-seperator') || node.hasAttribute('pageNumber-fontSize') || node.hasAttribute('pageNumber-pageStartNumStr'),
-            pageNumberSep: node.getAttribute('pageNumber-seperator') || '/',
+            pageNumberSep: node.hasAttribute('pageNumber-seperator') ? (node.getAttribute('pageNumber-seperator') || '') : '',
             pageNumberForeStr: node.getAttribute('pageNumber-foreStr') || '',
             pageNumberStartNum: parseInt(node.getAttribute('pageNumber-pageStartNumStr') || '1', 10),
             pageNumberFontFace: node.getAttribute('pageNumber-fontFace') || 'Arial',
@@ -1160,9 +1163,8 @@
                 const nextText = nextNode ? (nextNode.textContent || '') : '';
                 const isColonHeader = nextText.trim().startsWith(':');
                 // UYAP standardı: Sekme durağı iki nokta üst üste işaretinin bittiği dikey ekseni tanımlar.
-                // İki noktanın (x=247.22pt - 250.92pt) ve değerin (x=254.04pt) referansla tam eşleşmesi için
-                // sekme genişliğinden iki nokta genişliği (3.70pt) düşülür.
-                const colonWidth = isColonHeader ? 3.70 : 0;
+                // Ancak "Dosya No" -> 51pt gibi dar boşluklarda (< 8pt) iki nokta genişliği düşülürse ':' etikete yapışır.
+                const colonWidth = (isColonHeader && ((stop.rawPos || stop.pos) - x) > 8) ? 3.70 : 0;
 
                 if (stop.align !== 0) {
                     if (stop.align === 2 && isColonHeader) {
@@ -1313,7 +1315,7 @@
                 const hasNestedTable = blocks.some(b => b.type === 'table');
                 const hasOnlyBorderedNested = hasNestedTable && blocks.every(b => b.type === 'table' && b.border !== 'borderNone');
 
-                const borderCol = tbl.borderColor || '#777';
+                const borderCol = tbl.borderColor || '#000';
                 const borderW = tbl.borderWidth > 0 ? Math.max(0.5, Math.min(3, tbl.borderWidth)) + 'pt' : '1px';
                 const borderSt = tbl.borderStyle === 'borderStyle-dashed' ? 'dashed'
                     : tbl.borderStyle === 'borderStyle-dotted' ? 'dotted'

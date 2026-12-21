@@ -24,6 +24,7 @@
         showFooter: true,
         showPageNumber: true,
         pageNumberFormat: 'slash',
+        pageNumberSep: '/',
         showPageNumberOnFirstPage: true,
         footerOffsetPt: 60,
         signed: false,
@@ -209,11 +210,11 @@
                 const fH = fDiv.offsetHeight || 0;
                 bottomFromEdge = Math.max(bottomFromEdge, baseAnchorFromBottom + fH + 6);
                 if (cfg.showPageNumber !== false) {
-                    bottomFromEdge = Math.max(bottomFromEdge, baseAnchorFromBottom + fH + 22);
+                    bottomFromEdge = Math.max(bottomFromEdge, g.H - Math.round(753.20 * 96 / 72), baseAnchorFromBottom + fH + 22);
                 }
                 probeHost.innerHTML = '';
             } else if (cfg.showPageNumber !== false && cfg.reserve) {
-                bottomFromEdge = Math.max(bottomFromEdge, g.H - Math.round(753.20 * 96 / 72) + 8);
+                bottomFromEdge = Math.max(bottomFromEdge, g.H - Math.round(753.20 * 96 / 72));
             }
             footerReservePx = bottomFromEdge;
         } finally {
@@ -228,19 +229,23 @@
         const land = ed.classList.contains('orientation-landscape');
         const H = Math.round(land ? W * 210 / 297 : W * 297 / 210);
         measureAntet(H);
+        const hasRealFooter = !!(cfg.showFooter !== false && cfg.footerParas && cfg.footerParas.some(p =>
+            (p.runs || []).some(r => (r.text || '').replace(/[\r\n]+/g, '').trim() || r.imageData || r.barcodeData || r.type === 'barcode')
+        ));
         const g = {
             W, H, GAP, S: H + GAP,
             MtRaw: px(cs.paddingTop),
             Mt: Math.max(px(cs.paddingTop), cfg.antetTop || 0),
             MtHeader: Math.max(px(cs.paddingTop), cfg.antetTop || 0),
             Mb: px(cs.paddingBottom),
-            MbEff: Math.max(cfg.reserve ? Math.max(px(cs.paddingBottom), (cfg.footerOffsetPt + (cfg.footerEl ? 36 : 12)) * 96 / 72) : px(cs.paddingBottom), cfg.antetBottom || 0),
+            MbEff: Math.max(px(cs.paddingBottom), cfg.antetBottom || 0),
             Ml: px(cs.paddingLeft), Mr: px(cs.paddingRight)
         };
         const hf = measureHeaderAndFooter(g);
         g.MtHeader = Math.max(g.Mt, hf.headerReservePx || 0);
-        if (cfg.reserve || hf.footerReservePx > 0) {
-            g.MbEff = Math.max(g.MbEff, hf.footerReservePx || 0);
+        if (cfg.reserve || hasRealFooter) {
+            const fallbackFtrPx = (cfg.footerOffsetPt + (hasRealFooter ? 36 : 12)) * 96 / 72;
+            g.MbEff = Math.max(g.MbEff, hf.footerReservePx || 0, hasRealFooter ? 0 : fallbackFtrPx);
         }
         lastGeom = g;
         return g;
@@ -920,7 +925,7 @@
                     return s;
                 }
 
-                let baseFormatted = curr + '/' + total; // UYAP standartı
+                let baseFormatted = (cfg.pageNumberSep === '' || cfg.pageNumberSep === null) ? String(curr) : (curr + cfg.pageNumberSep + total); // UYAP: pageNumber-seperator yoksa yalnız tek sayfa no (örn. BSP32_72)
                 if (cfg.pageNumberFormat === 'single') baseFormatted = String(curr);
                 else if (cfg.pageNumberFormat === 'dash') baseFormatted = '- ' + curr + ' -';
                 else if (cfg.pageNumberFormat === 'bracket') baseFormatted = '[ ' + curr + ' / ' + total + ' ]';
@@ -1209,7 +1214,8 @@
             cfg.showFooter = saved.showFooter !== false;
             cfg.showPageNumber = saved.showPageNumber !== undefined ? saved.showPageNumber : !!(fe && (fe.hasPageNumber === undefined ? true : fe.hasPageNumber));
             cfg.showPageNumberExplicit = saved.showPageNumber === true || saved.showPageNumberOnFirstPage === true;
-            cfg.pageNumberFormat = saved.pageNumberFormat || 'slash';
+            cfg.pageNumberFormat = saved.pageNumberFormat || (fe && fe.hasPageNumber && !fe.pageNumberSep ? 'single' : 'slash');
+            cfg.pageNumberSep = (fe && fe.pageNumberSep !== undefined) ? fe.pageNumberSep : '/';
             cfg.pageNumberAlign = saved.pageNumberAlign || 'right';
             cfg.showPageNumberOnFirstPage = saved.showPageNumberOnFirstPage !== false;
         },
@@ -1280,7 +1286,7 @@
         getConfig() { return Object.assign({}, cfg); },
         qrSvg,
         copyText,
-        reset() { cfg.header = null; cfg.webId = ''; cfg.startPage = 2; cfg.signed = false; cfg.qrCode = ''; cfg.reserve = false; cfg.footerEl = false; cfg.footerOffsetPt = 60; cfg.showFooter = true; cfg.showPageNumber = false; cfg.pageNumberFormat = 'slash'; cfg.pageNumberAlign = 'right'; cfg.pageNumberForeStr = ''; cfg.showPageNumberOnFirstPage = true; },
+        reset() { cfg.header = null; cfg.webId = ''; cfg.startPage = 2; cfg.signed = false; cfg.qrCode = ''; cfg.reserve = false; cfg.footerEl = false; cfg.footerOffsetPt = 60; cfg.showFooter = true; cfg.showPageNumber = false; cfg.pageNumberFormat = 'slash'; cfg.pageNumberSep = '/'; cfg.pageNumberAlign = 'right'; cfg.pageNumberForeStr = ''; cfg.showPageNumberOnFirstPage = true; },
         repaginate,
         updatePages() { return window.UkiApp ? window.UkiApp.refresh() : repaginate(); },
         geometry() { return lastGeom || (ed ? geom() : null); },
