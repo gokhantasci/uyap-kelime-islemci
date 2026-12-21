@@ -185,5 +185,36 @@ test('Swing sekme paritesi, sağ üst mühür rozeti ve tek sayfada 1/1 gizleme'
   const m = refCss.match(/\.ude-page-seal-ribbon\s*\{[^}]*\}/);
   assert.ok(m && m[0].includes('right: 18px') && m[0].includes('left: auto'));
 
+  // 4. Ortalı paragrafta çoklu sekmeler sol kenardan ölçülür (textAlign ölçüm sırasında sola alınır ve geri yüklenir)
+  const pCen = env.w.document.createElement('p');
+  pCen.style.textAlign = 'center';
+  pCen.setAttribute('data-li', '0');
+  pCen.innerHTML = '<span class="udf-tab"></span><span class="udf-tab"></span>Ad Soyad';
+  pCen.getBoundingClientRect = () => ({ left: 0, width: 678, top: 40, height: 20 });
+  let curCen = 0;
+  pCen.querySelectorAll('.udf-tab').forEach((t) => {
+    t.getBoundingClientRect = () => ({ left: pCen.style.textAlign === 'left' ? curCen : 250, width: 0, top: 40, height: 10 });
+    const origSet = t.style;
+    Object.defineProperty(t, 'style', {
+      value: new Proxy(origSet, {
+        set(obj, prop, val) {
+          obj[prop] = val;
+          if (prop === 'minWidth' && val.endsWith('px')) curCen += parseFloat(val);
+          return true;
+        }
+      }),
+      configurable: true
+    });
+  });
+  ed.appendChild(pCen);
+  env.w.UkiCore.layoutTabs(pCen);
+  assert.equal(pCen.style.textAlign, 'center');
+  const cTabs = [...pCen.querySelectorAll('.udf-tab')].map(t => parseFloat(t.style.width));
+  assert.ok(Math.abs(cTabs[0] - 96) < 1 && Math.abs(cTabs[1] - 96) < 1, `Ortalı sekme 72pt (96px) olmalı: ${cTabs}`);
+
+  // 5. Sicilsiz (imzasız) UDF belgesinde sahte 657.com.tr filigranı çizilmez
+  const appJs = fs.readFileSync(path.resolve(__dirname, '../assets/js/app.js'), 'utf8');
+  assert.ok(/function watermarkTextFor\(model\)\s*\{[\s\S]*?return sicil \? sicil : '';/.test(appJs));
+
   env.close();
 });

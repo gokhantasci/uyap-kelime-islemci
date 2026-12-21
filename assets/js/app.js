@@ -3999,11 +3999,11 @@ Sakarya Yazı İşleri Müdürü – 139329
     const eSignSealBadgeEl = document.getElementById('e-sign-seal-badge');
     const sealNamesListEl = document.getElementById('seal-names-list');
 
-    // Filigran metni: UDF'deki UYAP sicil numarası; sicil okunamayan UDF'de 657.com.tr; yeni belgede filigran yok
+    // Filigran metni: yalnız UDF'deki UYAP sicil numarası varsa çizilir (imzasız/sicilsiz belgelerde UYAP gibi boş kalır)
     function watermarkTextFor(model) {
         if (!model) return '';
         const sicil = model.docProperties && model.docProperties.uyapsicil;
-        return sicil ? sicil : '657.com.tr';
+        return sicil ? sicil : '';
     }
 
     function renderWatermark(text, show) {

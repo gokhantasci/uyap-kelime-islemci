@@ -886,7 +886,14 @@
             const li = parseFloat(p.getAttribute('data-li') || '0') * PX;
             const base = rootRect.left - li * scale; // sol kenar boşluğu (sayfa metin alanı sol)
 
-            // Önce sekme genişliklerini sıfırlayıp inline-block hazırla
+            // Önce sekme genişliklerini sıfırlayıp inline-block hazırla.
+            // Ortalı veya sağa yaslı paragraflarda sekme konumları sol kenardan ölçülmelidir;
+            // aksi halde her sekme genişletildikçe hizalama kayar ve sonraki duraklar bozulur.
+            const prevInlineAlign = p.style.textAlign;
+            const computedAlign = (window.getComputedStyle && window.getComputedStyle(p).textAlign) || prevInlineAlign;
+            const needsLeftMeasure = computedAlign === 'center' || computedAlign === 'right';
+            if (needsLeftMeasure) p.style.textAlign = 'left';
+
             tabs.forEach(t => {
                 t.style.display = 'inline-block';
                 t.style.width = '0px';
@@ -943,6 +950,7 @@
                 t.style.width = wPx + 'px';
                 t.style.minWidth = wPx + 'px';
             });
+            if (needsLeftMeasure) p.style.textAlign = prevInlineAlign;
         });
     }
 
