@@ -906,6 +906,10 @@
                 while ((m = docRegRx.exec(text)) !== null) {
                     addFinding('doc_reg_no', 'Yevmiye / Tesisat / Tescil / Çek No', m[1], masks.doc_reg_no);
                 }
+                const docRegLabelRx = /(?:yevmiye|tesisat|abone|sayaç|sayac|poliçe|police|tescil|marka\s+tescil)\s*(?:no|numarası|numarasi|sayılı|sayili)?\s*[:\-]\s*([A-ZÇĞİÖŞÜ0-9][A-ZÇĞİÖŞÜ0-9\-/]{2,20})/giu;
+                while ((m = docRegLabelRx.exec(text)) !== null) {
+                    addFinding('doc_reg_no', 'Yevmiye / Tesisat / Tescil No', m[1], masks.doc_reg_no);
+                }
                 const cekSeriRx = /\b([A-Z]{1,3}\d{5,10})\s+seri\s+numaralı/giu;
                 while ((m = cekSeriRx.exec(text)) !== null) {
                     addFinding('doc_reg_no', 'Çek / Belge Seri No', m[1], masks.doc_reg_no);
