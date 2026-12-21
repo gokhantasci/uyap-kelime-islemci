@@ -160,7 +160,9 @@
             footerFOffsetCm: ptToCm(footerFOffsetPt)
         };
 
-        // Öğeler (Elements)
+        // Şablon veri bağlama (<data>) ve Öğeler (Elements)
+        const dataNode = xmlDoc.querySelector('template > data');
+        const rootData = parseDataScope(dataNode);
         const elementsNode = xmlDoc.querySelector('template > elements');
         const elements = [];
         let headerElement = null;
@@ -172,9 +174,14 @@
                 const tagName = child.tagName.toLowerCase();
 
                 if (tagName === 'paragraph') {
-                    elements.push(parseParagraphNode(child, rawContent));
+                    const p = parseParagraphNode(child, rawContent, rootData, rootData);
+                    if (p._expandedTables && p._expandedTables.length > 0) {
+                        p._expandedTables.forEach(t => elements.push(t));
+                    } else if (!p._hiddenByData) {
+                        elements.push(p);
+                    }
                 } else if (tagName === 'table') {
-                    elements.push(parseTableNode(child, rawContent));
+                    elements.push(parseTableNode(child, rawContent, rootData, rootData));
                 } else if (tagName === 'header') {
                     headerElement = parseHeaderFooterNode(child, rawContent, 'header');
                 } else if (tagName === 'footer') {
@@ -190,6 +197,7 @@
             headerElement,
             footerElement,
             headerInfo: headerElement ? extractHeaderInfo(headerElement) : null,
+            hasTemplateData: !!rootData,
             isSigned: signatures.length > 0 || !!sgnFile,
             signatures,
             docProperties,
@@ -298,7 +306,149 @@
         return signers;
     }
 
-    function parseParagraphNode(pNode, rawContent) {
+    function parseDataScope(dataNode) {
+        if (!dataNode || !dataNode.children || dataNode.children.length === 0) return null;
+        const leaves = new Map();
+        const containers = [];
+        let hasAnyData = false;
+
+        for (let i = 0; i < dataNode.children.length; i++) {
+            const child = dataNode.children[i];
+            const tag = child.tagName;
+            if (child.children && child.children.length > 0) {
+                const rows = [];
+                for (let j = 0; j < child.children.length; j++) {
+                    const rowScope = parseDataScope(child.children[j]);
+                    if (rowScope) {
+                        rows.push(rowScope);
+                        if (rowScope.hasAnyData) hasAnyData = true;
+                    }
+                }
+                if (rows.length > 0) containers.push({ tag, rows });
+            } else {
+                const val = (child.textContent || '').replace(/\r\n/g, '\n');
+                if (val.trim() !== '') hasAnyData = true;
+                if (!leaves.has(tag)) leaves.set(tag, []);
+                leaves.get(tag).push(val);
+            }
+        }
+        return hasAnyData || leaves.size > 0 || containers.length > 0 ? { leaves, containers, hasAnyData } : null;
+    }
+
+    function getDataLeafValues(scope, fieldName, rootScope) {
+        const lookup = (sc) => {
+            if (!sc || !sc.leaves) return null;
+            if (sc.leaves.has(fieldName)) return sc.leaves.get(fieldName);
+            const lower = fieldName.toLowerCase();
+            for (const [k, v] of sc.leaves.entries()) {
+                if (k.toLowerCase() === lower) return v;
+            }
+            return null;
+        };
+        return lookup(scope) || (rootScope && rootScope !== scope ? lookup(rootScope) : null);
+    }
+
+    function findMatchingDataContainer(scope, directFieldNames) {
+        if (!scope || !scope.containers || !directFieldNames.length) return null;
+        const wanted = new Set(directFieldNames);
+        let best = null;
+        let bestScore = 0;
+        for (const cont of scope.containers) {
+            let score = 0;
+            for (const row of cont.rows) {
+                for (const fn of wanted) {
+                    if (row.leaves.has(fn)) { score++; break; }
+                }
+                if (score > 0) {
+                    // Daha fazla ortak alan eşleşen kapsayıcıyı yeğle
+                    let fullScore = 0;
+                    for (const fn of wanted) {
+                        if (row.leaves.has(fn)) fullScore++;
+                    }
+                    if (fullScore > bestScore) { bestScore = fullScore; best = cont; }
+                    break;
+                }
+            }
+        }
+        return best;
+    }
+
+    function parseEmbeddedHtmlTable(rawHtmlList, baseRun) {
+        if (!Array.isArray(rawHtmlList) || !rawHtmlList.length) return [];
+        const htmlTables = rawHtmlList.filter(s => /<table[\s>]/i.test(s));
+        if (!htmlTables.length) return [];
+        // İmza gibi çift girişli listelerde son tablo önceki sicil/sayıların tamamını kapsıyorsa yalnız sonunu çiz
+        let chosen = htmlTables;
+        if (htmlTables.length > 1) {
+            const last = htmlTables[htmlTables.length - 1];
+            const lastIds = new Set(last.match(/\b\d{4,7}\b/g) || []);
+            const earlierAllCovered = htmlTables.slice(0, -1).every(prev => {
+                const ids = prev.match(/\b\d{4,7}\b/g) || [];
+                return ids.length > 0 && ids.every(id => lastIds.has(id));
+            });
+            if (earlierAllCovered) chosen = [last];
+        }
+        const result = [];
+        const parser = new DOMParser();
+        for (const html of chosen) {
+            const doc = parser.parseFromString(html, 'text/html');
+            const tblEl = doc.querySelector('table');
+            if (!tblEl) continue;
+            const rows = [];
+            let maxCols = 1;
+            tblEl.querySelectorAll('tr').forEach(tr => {
+                const cells = [];
+                tr.querySelectorAll('td, th').forEach(td => {
+                    const alignAttr = (td.getAttribute('align') || td.style.textAlign || 'center').toLowerCase();
+                    const alignment = ['left', 'center', 'right', 'justify'].includes(alignAttr) ? alignAttr : 'center';
+                    const rawText = (td.textContent || '').replace(/\r\n/g, '\n');
+                    const lines = rawText.split('\n').map(l => l.trim()).filter((l, idx, arr) => l !== '' || arr.length === 1);
+                    const paragraphs = (lines.length ? lines : ['']).map(line => ({
+                        type: 'paragraph',
+                        alignment,
+                        leftIndent: 0,
+                        rightIndent: 0,
+                        firstLineIndent: 0,
+                        spaceAbove: 0,
+                        spaceBelow: 0,
+                        lineSpacing: 0,
+                        hanging: 0,
+                        runs: line ? [{
+                            type: 'field',
+                            fieldName: baseRun.fieldName || '',
+                            fieldType: baseRun.fieldType || '',
+                            isList: baseRun.isList || '',
+                            resolver: baseRun.resolver || '',
+                            text: line,
+                            bold: !!baseRun.bold,
+                            italic: !!baseRun.italic,
+                            underline: !!baseRun.underline,
+                            size: baseRun.size || 12,
+                            family: baseRun.family || UDF_CONSTANTS.DEFAULT_FONT_FAMILY,
+                            foreground: baseRun.foreground || null,
+                            background: baseRun.background || null
+                        }] : []
+                    }));
+                    cells.push({ type: 'cell', paragraphs, blocks: paragraphs });
+                });
+                if (cells.length > maxCols) maxCols = cells.length;
+                if (cells.length) rows.push({ type: 'row', cells });
+            });
+            if (rows.length) {
+                result.push({
+                    type: 'table',
+                    tableName: baseRun.fieldName || 'VeriTablosu',
+                    columnCount: maxCols,
+                    columnSpans: new Array(maxCols).fill(100),
+                    border: 'borderNone',
+                    rows
+                });
+            }
+        }
+        return result;
+    }
+
+    function parseParagraphNode(pNode, rawContent, dataScope = null, rootData = null) {
         const alignmentCode = pNode.getAttribute('Alignment') || '0';
         const alignment = UDF_CONSTANTS.ALIGNMENTS[alignmentCode] || 'left';
         const rawLeftIndent = pNode.getAttribute('LeftIndent');
@@ -388,12 +538,31 @@
             const imageData = childTag === 'image' ? (child.getAttribute('imageData') || '').split(/\s/).join('') : '';
             const imgWidth = childTag === 'image' ? (child.getAttribute('width') || '') : '';
             const imgHeight = childTag === 'image' ? (child.getAttribute('height') || '') : '';
+            let boundEmpty = false;
+            let imzaTableValues = null;
+            if (childTag === 'field' && fieldName && dataScope && rootData && rootData.hasAnyData) {
+                const values = getDataLeafValues(dataScope, fieldName, rootData);
+                const nonEmpty = values ? values.filter(v => v.trim() !== '') : [];
+                if (nonEmpty.length > 0) {
+                    if (isList === 'true' && nonEmpty.some(v => /<table[\s>]/i.test(v))) {
+                        imzaTableValues = nonEmpty;
+                        text = '';
+                    } else {
+                        text = nonEmpty.join(', ');
+                    }
+                } else {
+                    text = '';
+                    boundEmpty = true;
+                }
+            }
             runs.push({
                 type: childTag,
                 fieldName,
                 fieldType,
                 isList,
                 resolver,
+                boundEmpty,
+                imzaTableValues,
                 imageData,
                 imgWidth,
                 imgHeight,
@@ -409,6 +578,20 @@
                 family,
                 foreground,
                 background
+            });
+        }
+
+        const fieldRuns = runs.filter(r => r.type === 'field');
+        const allFieldsEmpty = fieldRuns.length > 0 && fieldRuns.every(r => r.boundEmpty);
+        const hasVisibleStaticText = runs.some(r => r.type !== 'field' && r.type !== 'tab' && r.type !== 'space' && (r.text || '').replace(/[\t\r\n ]+/g, '') !== '');
+        const hasMedia = runs.some(r => r.imageData || r.barcodeData || r.type === 'barcode');
+        const _hiddenByData = !!(dataScope && rootData && rootData.hasAnyData && allFieldsEmpty && !hasMedia && (repeatingLabel === 'true' || !hasVisibleStaticText));
+        const _expandedTables = [];
+        if (dataScope && rootData && rootData.hasAnyData && !hasVisibleStaticText && !hasMedia) {
+            runs.forEach(r => {
+                if (r.imzaTableValues) {
+                    parseEmbeddedHtmlTable(r.imzaTableValues, r).forEach(t => _expandedTables.push(t));
+                }
             });
         }
 
@@ -441,11 +624,29 @@
             numberType,
             listId,
             listLevel,
-            runs
+            runs,
+            _hiddenByData,
+            _expandedTables: _expandedTables.length ? _expandedTables : undefined
         };
     }
 
-    function parseTableNode(tNode, rawContent) {
+    function collectDirectRowFields(rNode) {
+        const names = [];
+        const cellNodes = rNode.querySelectorAll(':scope > cell');
+        for (let c = 0; c < cellNodes.length; c++) {
+            const pNodes = cellNodes[c].querySelectorAll(':scope > paragraph');
+            for (let p = 0; p < pNodes.length; p++) {
+                const fNodes = pNodes[p].querySelectorAll(':scope > field');
+                for (let f = 0; f < fNodes.length; f++) {
+                    const fn = fNodes[f].getAttribute('fieldName');
+                    if (fn) names.push(fn);
+                }
+            }
+        }
+        return names;
+    }
+
+    function parseTableNode(tNode, rawContent, dataScope = null, rootData = null) {
         const tableName = tNode.getAttribute('tableName') || 'Tablo';
         const columnCount = parseInt(tNode.getAttribute('columnCount') || '1', 10);
         const columnSpans = (tNode.getAttribute('columnSpans') || '').split(',').map(s => parseFloat(s) || 100);
@@ -456,28 +657,53 @@
 
         for (let r = 0; r < rowNodes.length; r++) {
             const rNode = rowNodes[r];
-            const cells = [];
+            const rowType = rNode.getAttribute('rowType') || '';
+            let rowScopes = [dataScope];
+            if (dataScope && rootData && rootData.hasAnyData && rowType === 'dataRow') {
+                const matched = findMatchingDataContainer(dataScope, collectDirectRowFields(rNode));
+                if (matched && matched.rows.length > 0) rowScopes = matched.rows;
+            }
             const cellNodes = rNode.querySelectorAll(':scope > cell');
 
-            for (let c = 0; c < cellNodes.length; c++) {
-                const cellNode = cellNodes[c];
-                const paragraphs = [];
-                const pNodes = cellNode.querySelectorAll(':scope > paragraph');
+            for (const rowScope of rowScopes) {
+                const cells = [];
+                for (let c = 0; c < cellNodes.length; c++) {
+                    const cellNode = cellNodes[c];
+                    const blocks = [];
+                    const paragraphs = [];
+                    for (let k = 0; k < cellNode.children.length; k++) {
+                        const child = cellNode.children[k];
+                        const tag = child.tagName.toLowerCase();
+                        if (tag === 'paragraph') {
+                            const p = parseParagraphNode(child, rawContent, rowScope, rootData);
+                            if (p._expandedTables && p._expandedTables.length > 0) {
+                                p._expandedTables.forEach(t => blocks.push(t));
+                            } else if (!p._hiddenByData) {
+                                blocks.push(p);
+                                paragraphs.push(p);
+                            }
+                        } else if (tag === 'table') {
+                            blocks.push(parseTableNode(child, rawContent, rowScope, rootData));
+                        }
+                    }
 
-                for (let p = 0; p < pNodes.length; p++) {
-                    paragraphs.push(parseParagraphNode(pNodes[p], rawContent));
+                    const colSpan = Math.max(1, parseInt(cellNode.getAttribute('colSpan') || '1', 10) || 1);
+                    const rowSpan = Math.max(1, parseInt(cellNode.getAttribute('rowSpan') || '1', 10) || 1);
+                    cells.push({
+                        type: 'cell',
+                        colSpan,
+                        rowSpan,
+                        paragraphs,
+                        blocks
+                    });
                 }
 
-                cells.push({
-                    type: 'cell',
-                    paragraphs
+                rows.push({
+                    type: 'row',
+                    rowType,
+                    cells
                 });
             }
-
-            rows.push({
-                type: 'row',
-                cells
-            });
         }
 
         return {
@@ -909,7 +1135,7 @@
             tabs.forEach((t, idx) => {
                 const tRect = t.getBoundingClientRect();
                 const x = (tRect.left - base) / (scale || 1) / PX; // pt
-                let stop = stops.find(s => s.pos > x + 3.0);
+                let stop = stops.find(s => s.pos > x + 0.5);
                 let width = 0;
                 if (!stop) {
                     // Java Swing ParagraphView.nextTabStop paritesi:
@@ -1045,26 +1271,71 @@
         tableEl.setAttribute('data-border', tbl.border);
 
         // Sütun genişlikleri: columnSpans oransal ağırlıktır; yoksa eşit bölünür (sabit yerleşim)
-        const nCols = Math.max(1, ...tbl.rows.map(r => r.cells.length));
+        const nCols = Math.max(1, tbl.columnCount || 0, ...tbl.rows.map(r => r.cells.reduce((acc, c) => acc + (c.colSpan || 1), 0)));
         let spans = (tbl.columnSpans || []).slice(0, nCols);
         if (spans.length !== nCols || spans.some(v => !(v > 0))) spans = new Array(nCols).fill(100);
         tableEl.setAttribute('data-col-spans', spans.join(','));
         tableEl.setAttribute('data-col-count', String(nCols));
         const spanSum = spans.reduce((a, b) => a + b, 0);
         tableEl.style.tableLayout = 'fixed';
+        const tableHasNested = tbl.rows.some(r => r.cells.some(c => {
+            const bs = (c.blocks && c.blocks.length > 0) ? c.blocks : (c.paragraphs || []);
+            return bs.some(b => b.type === 'table');
+        }));
+        if (tableHasNested) tableEl.style.height = '1px';
 
         tbl.rows.forEach(r => {
             const tr = document.createElement('tr');
-            r.cells.forEach((c, idx) => {
+            if (r.rowType) tr.setAttribute('data-row-type', r.rowType);
+            const rowHasNested = r.cells.some(c => {
+                const bs = (c.blocks && c.blocks.length > 0) ? c.blocks : (c.paragraphs || []);
+                return bs.some(b => b.type === 'table');
+            });
+            if (tableHasNested) tr.style.height = rowHasNested ? '100%' : 'auto';
+            let colCursor = 0;
+            r.cells.forEach((c) => {
                 const td = document.createElement('td');
+                const colSpan = c.colSpan || 1;
+                const rowSpan = c.rowSpan || 1;
+                if (colSpan > 1) td.colSpan = colSpan;
+                if (rowSpan > 1) td.rowSpan = rowSpan;
+
+                const blocks = (c.blocks && c.blocks.length > 0) ? c.blocks : (c.paragraphs || []);
+                const hasNestedTable = blocks.some(b => b.type === 'table');
+                const hasOnlyBorderedNested = hasNestedTable && blocks.every(b => b.type === 'table' && b.border !== 'borderNone');
+
                 td.style.border = isBorderNone ? 'none' : '1px solid #777';
-                td.style.padding = isBorderNone ? '0' : '0 6pt';
+                td.style.padding = (isBorderNone || hasNestedTable) ? '0' : '1pt 4pt';
                 td.style.verticalAlign = 'top';
+                td.style.boxSizing = 'border-box';
+                td.style.overflowWrap = 'break-word';
+                if (hasNestedTable) td.style.height = '100%';
 
-                td.style.width = (spans[idx] / spanSum * 100) + '%';
+                let cellSpan = 0;
+                for (let s = 0; s < colSpan && colCursor + s < spans.length; s++) cellSpan += spans[colCursor + s];
+                td.style.width = ((cellSpan || spans[colCursor] || 100) / spanSum * 100) + '%';
+                colCursor += colSpan;
 
-                if (c.paragraphs && c.paragraphs.length > 0) {
-                    c.paragraphs.forEach(p => td.appendChild(paragraphToDom(p, 0, listCounters)));
+                if (blocks.length > 0) {
+                    const host = hasOnlyBorderedNested ? document.createElement('div') : td;
+                    if (hasOnlyBorderedNested) {
+                        host.className = 'udf-nested-wrap';
+                        host.style.cssText = 'display:flex;flex-direction:column;height:100%;width:100%;';
+                        td.appendChild(host);
+                    }
+                    blocks.forEach(b => {
+                        if (b.type === 'table') {
+                            const nestedEl = tableToDom(b, listCounters);
+                            nestedEl.style.height = '100%';
+                            nestedEl.style.width = '100%';
+                            nestedEl.style.flex = '1 1 auto';
+                            nestedEl.setAttribute('data-nested-table', '1');
+                            if (hasOnlyBorderedNested) nestedEl.style.borderStyle = 'hidden';
+                            host.appendChild(nestedEl);
+                        } else {
+                            host.appendChild(paragraphToDom(b, 0, listCounters));
+                        }
+                    });
                 } else {
                     td.innerHTML = '<p><br></p>';
                 }
@@ -1386,7 +1657,7 @@
         }
 
         function serializeTable(tableEl) {
-            const rows = Array.from(tableEl.querySelectorAll('tr')).filter(tr => !tr.classList.contains('pb-spacer'));
+            const rows = Array.from(tableEl.querySelectorAll(':scope > tbody > tr, :scope > tr')).filter(tr => !tr.classList.contains('pb-spacer'));
             const rowXmls = [];
             let maxCols = 0;
             const borderAttr = tableEl.getAttribute('data-border') || (tableEl.style.border === 'none' ? 'borderNone' : 'borderCell');
@@ -1395,27 +1666,32 @@
 
             for (let rIdx = 0; rIdx < rows.length; rIdx++) {
                 const tr = rows[rIdx];
-                const cells = tr.querySelectorAll('td, th');
+                const cells = tr.querySelectorAll(':scope > td, :scope > th');
                 if (cells.length > maxCols) maxCols = cells.length;
 
                 const cellXmls = [];
                 for (let cIdx = 0; cIdx < cells.length; cIdx++) {
                     const td = cells[cIdx];
-                    const pNodes = td.querySelectorAll('p');
-                    const pXmls = [];
-
-                    if (pNodes.length === 0) {
-                        const cellP = serializeParagraph(td);
-                        pXmls.push(cellP.xml);
-                    } else {
-                        pNodes.forEach(p => {
-                            pXmls.push(serializeParagraph(p).xml);
+                    const blockXmls = [];
+                    const collectCellBlocks = (parent) => {
+                        Array.from(parent.children).forEach(child => {
+                            const tag = child.tagName.toLowerCase();
+                            if (tag === 'table') blockXmls.push(serializeTable(child).xml);
+                            else if (child.classList && child.classList.contains('udf-nested-wrap')) collectCellBlocks(child);
+                            else if (tag === 'p' || tag === 'div') blockXmls.push(serializeParagraph(child).xml);
                         });
+                    };
+                    collectCellBlocks(td);
+                    if (blockXmls.length === 0) {
+                        blockXmls.push(serializeParagraph(td).xml);
                     }
 
-                    cellXmls.push(`<cell>${pXmls.join('')}</cell>`);
+                    const cSpan = td.colSpan > 1 ? ` colSpan="${td.colSpan}"` : '';
+                    const rSpan = td.rowSpan > 1 ? ` rowSpan="${td.rowSpan}"` : '';
+                    cellXmls.push(`<cell${cSpan}${rSpan}>${blockXmls.join('')}</cell>`);
                 }
-                rowXmls.push(`<row rowName="row${rIdx + 1}" rowType="dataRow">${cellXmls.join('')}</row>`);
+                const rowType = tr.getAttribute('data-row-type') || 'dataRow';
+                rowXmls.push(`<row rowName="row${rIdx + 1}" rowType="${rowType}">${cellXmls.join('')}</row>`);
             }
 
             let tblTag = '';

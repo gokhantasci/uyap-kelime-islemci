@@ -339,3 +339,118 @@ test('exportHtmlString: gerçek kenar boşlukları, pt sekme genişliği ve webI
   assert.ok(html.includes('SYNTH - TEST - 1234 - ABCD'), html);
   env.close();
 });
+
+test('parseUdf: <data> şablon bağlama, iç içe tablo, RepeatingLabel gizleme, imza tekilleştirme ve boş şablon uyumu', async () => {
+  const env = createEnv('<div id="editor"></div>');
+  env.load('uki-core');
+
+  const content =
+    'il_Ilce\n' +
+    'ekKarar\n' +
+    'Yargıtay: ilgiliYargitay\n' +
+    'Ad\n' +
+    'Ceza\n' +
+    'Tecil\n' +
+    'kisiAd\n' +
+    'cezaTutar\n' +
+    'tecilDurum\n' +
+    'imza\n';
+  const off = (s) => {
+    const i = content.indexOf(s);
+    assert.ok(i >= 0, 'missing substring: ' + s);
+    return `startOffset="${i}" length="${s.length}"`;
+  };
+  const makeXml = (dataBlock) => `<?xml version="1.0" encoding="UTF-8"?>
+<template format_id="1.7">
+  <content><![CDATA[${content}]]></content>
+  <properties><pageFormat leftMargin="70.875" rightMargin="70.875" topMargin="70.875" bottomMargin="70.875" paperOrientation="1"/></properties>
+  <styles><style name="hvl-default" family="Times New Roman" size="12"/></styles>
+  <elements>
+    <paragraph Alignment="0"><field fieldName="il_Ilce" ${off('il_Ilce')}/><content ${off('\n')}/></paragraph>
+    <paragraph Alignment="0"><field fieldName="ekKarar" ${off('ekKarar')}/><content ${off('\n')}/></paragraph>
+    <paragraph Alignment="0" GroupName="YargGrp" RepeatingLabel="true"><content ${off('Yargıtay: ')}/><field fieldName="ilgiliYargitay" ${off('ilgiliYargitay')}/><content ${off('\n')}/></paragraph>
+    <table tableName="Tablo1" columnCount="2" border="borderCell" columnSpans="100,120">
+      <row rowType="headerRow" rowName="header1">
+        <cell><paragraph Alignment="1"><content ${off('Ad')}/><content ${off('\n')}/></paragraph></cell>
+        <cell><table tableName="Tablo2" columnCount="2" border="borderCell" columnSpans="80,40">
+          <row rowType="headerRow" rowName="header1">
+            <cell><paragraph Alignment="1"><content ${off('Ceza')}/><content ${off('\n')}/></paragraph></cell>
+            <cell><paragraph Alignment="1"><content ${off('Tecil')}/><content ${off('\n')}/></paragraph></cell>
+          </row>
+        </table></cell>
+      </row>
+      <row rowType="dataRow" rowName="row1">
+        <cell><paragraph Alignment="0"><field fieldName="kisiAd" ${off('kisiAd')}/><content ${off('\n')}/></paragraph></cell>
+        <cell><table tableName="Tablo3" columnCount="2" border="borderCell" columnSpans="80,40">
+          <row rowType="dataRow" rowName="row1">
+            <cell><paragraph Alignment="0"><field fieldName="cezaTutar" ${off('cezaTutar')}/><content ${off('\n')}/></paragraph></cell>
+            <cell><paragraph Alignment="0"><field fieldName="tecilDurum" ${off('tecilDurum')}/><content ${off('\n')}/></paragraph></cell>
+          </row>
+        </table></cell>
+      </row>
+    </table>
+    <paragraph Alignment="0"><field fieldName="imza" isList="true" ${off('imza')}/><content ${off('\n')}/></paragraph>
+  </elements>
+  ${dataBlock}
+</template>`;
+
+  // 1) Dolu <data> + çift kayıt + iç içe çift ceza + duplicate imza
+  const dataXml = `<data>
+    <il_Ilce>ÖRNEK ŞEHİR</il_Ilce>
+    <TabloXb>
+      <rowXb>
+        <kisiAd>Örnek Kişi A</kisiAd>
+        <TabloXd>
+          <rowXb><cezaTutar>1.000 TL</cezaTutar><tecilDurum>Hayır</tecilDurum></rowXb>
+          <rowXb><cezaTutar>2.000 TL</cezaTutar><tecilDurum>Evet</tecilDurum></rowXb>
+        </TabloXd>
+      </rowXb>
+      <rowXb>
+        <kisiAd>Örnek Kişi B</kisiAd>
+        <TabloXd>
+          <rowXb><cezaTutar>3.000 TL</cezaTutar><tecilDurum>Hayır</tecilDurum></rowXb>
+        </TabloXd>
+      </rowXb>
+    </TabloXb>
+    <imza><![CDATA[<table><tr><td align="center">Müdür 10001</td><td align="center">Hakim 20002</td></tr></table>]]></imza>
+    <imza><![CDATA[<table><tr><td align="center">Ad Soyad A\nMüdür\n10001</td><td align="center">Ad Soyad B\nHakim\n20002</td></tr></table>]]></imza>
+  </data>`;
+  const zip1 = new JSZip();
+  zip1.file('content.xml', makeXml(dataXml));
+  const model = await env.w.UkiCore.parseUdf(await zip1.generateAsync({ type: 'uint8array' }));
+  const html = env.w.UkiCore.udfModelToHtml(model);
+  env.w.document.getElementById('editor').innerHTML = html;
+  const text = env.w.document.getElementById('editor').textContent;
+
+  assert.ok(text.includes('ÖRNEK ŞEHİR'), text);
+  assert.ok(!text.includes('il_Ilce'), text);
+  assert.ok(!text.includes('ekKarar'), text);
+  assert.ok(!text.includes('ilgiliYargitay'), text);
+  assert.ok(!text.includes('Yargıtay:'), text);
+  assert.ok(text.includes('Örnek Kişi A') && text.includes('Örnek Kişi B'), text);
+  assert.ok(text.includes('1.000 TL') && text.includes('2.000 TL') && text.includes('3.000 TL'), text);
+  assert.ok(text.includes('Ad Soyad A') && text.includes('Ad Soyad B'), text);
+  assert.ok(!text.includes('<table>') && !text.includes('Müdür 10001'), text);
+
+  // İç içe tablo yapısı + CSS tam yükseklik sarmalayıcısı
+  const outer = env.w.document.querySelector('table[data-table-name="Tablo1"]');
+  assert.ok(outer);
+  assert.equal(outer.querySelectorAll(':scope > tbody > tr, :scope > tr').length, 3); // 1 header + 2 dataRow
+  assert.equal(outer.querySelectorAll('table[data-nested-table="1"]').length, 3); // Tablo2 + 2x Tablo3
+  assert.equal(outer.querySelectorAll('.udf-nested-wrap').length, 3);
+
+  // Dışa aktarım iç içe tabloyu düzleştirmez
+  const outBlob = await env.w.UkiCore.exportUdfBlob(env.w.document.getElementById('editor'), model.pageProperties);
+  const outZip = await JSZip.loadAsync(await outBlob.arrayBuffer());
+  const outXml = await outZip.file('content.xml').async('string');
+  assert.ok(outXml.includes('tableName="Tablo2"') && outXml.includes('tableName="Tablo3"'), 'nested tables must survive export');
+  assert.ok(outXml.includes('<cell><table tableName="Tablo2"'), 'nested table must stay inside <cell>');
+
+  // 2) <data> yoksa şablon alan adları korunur
+  const zip2 = new JSZip();
+  zip2.file('content.xml', makeXml(''));
+  const tplModel = await env.w.UkiCore.parseUdf(await zip2.generateAsync({ type: 'uint8array' }));
+  const tplHtml = env.w.UkiCore.udfModelToHtml(tplModel);
+  assert.ok(tplHtml.includes('il_Ilce'), tplHtml);
+  env.close();
+});
