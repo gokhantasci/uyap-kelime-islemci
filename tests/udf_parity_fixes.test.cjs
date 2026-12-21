@@ -266,3 +266,30 @@ test('DOCX dışa aktarım paritesi: borderNone gizli kenarlık, hanging+padding
 
   env.close();
 });
+
+test('DOCX dışa aktarım: boş TabSet="" + çoklu sekme ve tek satır aralığı (240 dxa)', async () => {
+  const env = createEnv(
+    '<div id="editor">' +
+      '<p data-tabset="" style="font-size:12pt">' +
+        '<span class="udf-tab"></span><span class="udf-tab"></span><span class="udf-tab"></span><span class="udf-tab"></span><span class="udf-tab"></span>' +
+        '<span style="color:#ff0000;font-weight:bold">Taraflardan</span><span class="udf-tab"></span><span>not</span>' +
+      '</p>' +
+      '<p data-tabset="146.0:0:0"><span style="font-weight:bold">KATİP</span><span class="udf-tab"></span><span>: A.B.</span><span class="udf-tab"></span><span class="udf-tab"></span></p>' +
+    '</div>'
+  );
+  env.load('uki-core');
+  const blob = await env.w.UkiCore.exportDocxBlob(
+    env.w.document.getElementById('editor'),
+    { leftMarginCm: '1.5', rightMarginCm: '1.5', topMarginCm: '1.5', bottomMarginCm: '0.5' },
+    {}
+  );
+  const zip = await JSZip.loadAsync(Buffer.from(await blob.arrayBuffer()));
+  const docXml = await zip.file('word/document.xml').async('string');
+  assert.ok(docXml.includes('w:pos="100"') && docXml.includes('w:pos="500"'), docXml);
+  assert.ok(!docXml.includes('w:pos="720"'), docXml);
+  assert.ok(docXml.includes('w:line="240"'), docXml);
+  assert.ok(!docXml.includes('w:line="269"'), docXml);
+  assert.ok(docXml.includes('w:pos="2920"'), docXml);
+  assert.ok(docXml.includes('xml:space="preserve">  </w:t>'), docXml);
+  env.close();
+});

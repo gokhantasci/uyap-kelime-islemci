@@ -2028,23 +2028,58 @@ ${footerInner}
             else if (alignCss === 'right') jcVal = 'right';
             else if (alignCss === 'justify') jcVal = 'both';
 
+            const hasTabSetAttr = !!(pEl && pEl.hasAttribute && pEl.hasAttribute('data-tabset'));
+            const stops = parseTabStops(pEl && pEl.getAttribute ? pEl.getAttribute('data-tabset') : '');
+            const runs = extractRunsFromNode(pEl);
+            const hasVisibleText = runs.some(r => !r.isTab && !r.isBreak && (r.text || '').trim().length > 0);
+
+            // Sekme (Tab) sayısını ve baştaki sekme adedini hesapla (UYAP TabSet="" paritesi).
+            // Swing'de TabSet="" (açıkça boş) ise her sekme yalnız +5pt (100 dxa) ilerler;
+            // Word'de <w:tabs> boş bırakılırsa her sekme 0.5 inç (36pt = 720 dxa) zıplar!
+            const flatTokens = [];
+            for (const run of runs) {
+                if (run.isBreak) flatTokens.push({ isBreak: true, state: run.state });
+                else if (run.isTab) flatTokens.push({ isTab: true, state: run.state });
+                else {
+                    const parts = (run.text || '').split('\t');
+                    for (let pi = 0; pi < parts.length; pi++) {
+                        if (parts[pi]) flatTokens.push({ text: parts[pi], state: run.state });
+                        if (pi < parts.length - 1) flatTokens.push({ isTab: true, state: run.state });
+                    }
+                }
+            }
+            let leadingTabCount = 0;
+            for (const tok of flatTokens) {
+                if (tok.isTab) leadingTabCount++;
+                else break;
+            }
+            const effectiveStops = stops.map(s => ({
+                align: s.align === 1 ? 'right' : s.align === 2 ? 'center' : 'left',
+                pos: Math.round((s.rawPos !== undefined ? s.rawPos : s.pos) * 20)
+            }));
+            if (stops.length === 0 && hasTabSetAttr && leadingTabCount > 0) {
+                const startTwip = Math.max(0, asTwips((pEl.style && pEl.style.textIndent) || '0'));
+                for (let k = 1; k <= leadingTabCount; k++) {
+                    effectiveStops.push({ align: 'left', pos: startTwip + k * 100 });
+                }
+            }
+
             bodyParts.push(`${pad}<w:p>`);
             bodyParts.push(`${pad}  <w:pPr>`);
-            // OpenXML CT_PPr Strict Order: tabs -> spacing -> ind -> jc
-            const stops = parseTabStops(pEl && pEl.getAttribute ? pEl.getAttribute('data-tabset') : '');
-            if (stops.length) {
+            // OpenXML CT_PPr Strict Order: tabs -> spacing -> ind -> jc -> rPr
+            if (effectiveStops.length) {
                 bodyParts.push(`${pad}    <w:tabs>`);
-                for (const stop of stops) {
-                    bodyParts.push(`${pad}      <w:tab w:val="${stop.align === 1 ? 'right' : stop.align === 2 ? 'center' : 'left'}" w:pos="${Math.round((stop.rawPos !== undefined ? stop.rawPos : stop.pos) * 20)}"/>`);
+                for (const stop of effectiveStops) {
+                    bodyParts.push(`${pad}      <w:tab w:val="${stop.align}" w:pos="${stop.pos}"/>`);
                 }
                 bodyParts.push(`${pad}    </w:tabs>`);
             }
-            const runs = extractRunsFromNode(pEl);
-            const hasVisibleText = runs.some(r => !r.isTab && !r.isBreak && (r.text || '').trim().length > 0);
             const before = (inTableCell || !hasVisibleText) ? 0 : asTwips((pEl.style && (pEl.style.paddingTop || pEl.style.marginTop)) || '0');
             const after = (inTableCell || !hasVisibleText) ? 0 : asTwips((pEl.style && (pEl.style.paddingBottom || pEl.style.marginBottom)) || '0');
-            const baseMult = !hasVisibleText ? 1.0 : (inTableCell ? 1.08 : 1.12);
-            const line = Math.round(240 * (baseMult + (parseFloat(pEl.getAttribute && pEl.getAttribute('data-linespacing')) || 0)));
+            // Word'de w:line="240" w:lineRule="auto" Times New Roman'ın doğal 1.15x satır kutusunu zaten uygular;
+            // üstüne 1.12 çarpmak satır aralığını 1.29x'e şişirip sayfayı aşağı taşırıyordu.
+            const extraLs = parseFloat(pEl.getAttribute && pEl.getAttribute('data-linespacing')) || 0;
+            const line = Math.round(240 * (1.0 + extraLs));
             bodyParts.push(`${pad}    <w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="auto"/>`);
             // Sayı/Konu gibi asılı girintili paragraflarda UkiCore paddingLeft+negatif textIndent kullanır;
             // ikisini birlikte okumazsak w:left=0 + w:hanging=1560 metni sayfa soluna taşırır.
@@ -2061,43 +2096,51 @@ ${footerInner}
             if (jcVal !== 'left') {
                 bodyParts.push(`${pad}    <w:jc w:val="${jcVal}"/>`);
             }
+            // Paragraf düzeyi yazı boyutunu boş satırlarda da koru
+            let pSizePt = null;
+            if (pEl && pEl.style && pEl.style.fontSize) {
+                const fm = pEl.style.fontSize.match(/([\d.]+)\s*(pt|px)/i);
+                if (fm) pSizePt = fm[2].toLowerCase() === 'px' ? Math.round(parseFloat(fm[1]) * 0.75) : Math.round(parseFloat(fm[1]));
+            }
+            if (pSizePt && !hasVisibleText) {
+                bodyParts.push(`${pad}    <w:rPr><w:sz w:val="${pSizePt * 2}"/><w:szCs w:val="${pSizePt * 2}"/></w:rPr>`);
+            }
             bodyParts.push(`${pad}  </w:pPr>`);
 
-            if (runs.length === 0 || !hasVisibleText) {
+            if (flatTokens.length === 0 || !hasVisibleText) {
                 // HTML'de boş paragraf <p><br></p> tek satırdır; Word'de <w:br/> 2 satır yüksekliği üretir.
-                bodyParts.push(`${pad}  <w:r><w:t></w:t></w:r>`);
+                const emptyRpr = pSizePt ? `<w:rPr><w:sz w:val="${pSizePt * 2}"/><w:szCs w:val="${pSizePt * 2}"/></w:rPr>` : '';
+                bodyParts.push(`${pad}  <w:r>${emptyRpr}<w:t></w:t></w:r>`);
             } else {
-                for (let run of runs) {
-                    if (run.isBreak) {
+                let emittedTabCount = 0;
+                for (const tok of flatTokens) {
+                    if (tok.isBreak) {
                         bodyParts.push(`${pad}  <w:r><w:br/></w:r>`);
                         continue;
                     }
-                    if (run.isTab) {
-                        bodyParts.push(`${pad}  <w:r><w:tab/></w:r>`);
+                    if (tok.isTab) {
+                        if (hasTabSetAttr && emittedTabCount >= effectiveStops.length) {
+                            // Explicit TabSet sonrasındaki fazla sekmeler Swing'de +5pt ilerler; Word'de 1.27cm zıplamasın.
+                            bodyParts.push(`${pad}  <w:r><w:t xml:space="preserve">  </w:t></w:r>`);
+                        } else {
+                            bodyParts.push(`${pad}  <w:r><w:tab/></w:r>`);
+                        }
+                        emittedTabCount++;
                         continue;
                     }
                     const rPrXml = [
-                        run.state.family ? `<w:rFonts w:ascii="${escapeXml(run.state.family)}" w:hAnsi="${escapeXml(run.state.family)}"/>` : '',
-                        run.state.bold ? '<w:b/>' : '',
-                        run.state.italic ? '<w:i/>' : '',
-                        run.state.underline ? '<w:u w:val="single"/>' : '',
-                        run.state.strike ? '<w:strike/>' : '',
-                        run.state.sizePt ? `<w:sz w:val="${run.state.sizePt * 2}"/><w:szCs w:val="${run.state.sizePt * 2}"/>` : '',
-                        run.state.color ? `<w:color w:val="${run.state.color}"/>` : ''
+                        tok.state.family ? `<w:rFonts w:ascii="${escapeXml(tok.state.family)}" w:hAnsi="${escapeXml(tok.state.family)}"/>` : '',
+                        tok.state.bold ? '<w:b/>' : '',
+                        tok.state.italic ? '<w:i/>' : '',
+                        tok.state.underline ? '<w:u w:val="single"/>' : '',
+                        tok.state.strike ? '<w:strike/>' : '',
+                        tok.state.sizePt ? `<w:sz w:val="${tok.state.sizePt * 2}"/><w:szCs w:val="${tok.state.sizePt * 2}"/>` : '',
+                        tok.state.color ? `<w:color w:val="${tok.state.color}"/>` : ''
                     ].join('');
-
-                    const parts = (run.text || '').split('\t');
-                    for (let pi = 0; pi < parts.length; pi++) {
-                        if (parts[pi]) {
-                            bodyParts.push(`${pad}  <w:r>`);
-                            if (rPrXml) bodyParts.push(`${pad}    <w:rPr>${rPrXml}</w:rPr>`);
-                            bodyParts.push(`${pad}    <w:t xml:space="preserve">${escapeXml(parts[pi])}</w:t>`);
-                            bodyParts.push(`${pad}  </w:r>`);
-                        }
-                        if (pi < parts.length - 1) {
-                            bodyParts.push(`${pad}  <w:r><w:tab/></w:r>`);
-                        }
-                    }
+                    bodyParts.push(`${pad}  <w:r>`);
+                    if (rPrXml) bodyParts.push(`${pad}    <w:rPr>${rPrXml}</w:rPr>`);
+                    bodyParts.push(`${pad}    <w:t xml:space="preserve">${escapeXml(tok.text)}</w:t>`);
+                    bodyParts.push(`${pad}  </w:r>`);
                 }
             }
             bodyParts.push(`${pad}</w:p>`);
