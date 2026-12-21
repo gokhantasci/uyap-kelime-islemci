@@ -26,3 +26,14 @@ test('WordPress paket başlığı, kararlı sürüm ve README eşleşir',()=>{
   assert(read(base+'uyap-kelime-islemci.php').includes('Version: '+version));
   assert(read('README.md').includes('Son Sürüm: v'+version+' ('));
 });
+
+test('Pages rozeti her dağıtımda koşu numarası taşır, paket ve geçmiş değişmez', () => {
+  const stamp = require('../tools/stamp-pages.cjs');
+  const rendered = stamp(html, '421');
+  assert.equal(rendered.replace('v'+version+'+421', 'v'+version), html);
+  assert.equal(rendered.split('+421').length, 2);
+  assert.notEqual(rendered, stamp(html, '422'));
+  assert.throws(() => stamp(rendered, '422'));
+  assert.throws(() => stamp(html, ''));
+  assert.throws(() => stamp(html, '421<'));
+});

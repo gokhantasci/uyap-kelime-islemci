@@ -35,7 +35,8 @@ jobs:
           mkdir -p _site
           cp index.html embed.html embed.js CNAME robots.txt sitemap.xml llms.txt _site/
           cp -r assets _site/assets
-          cp index.html _site/404.html
+          node tools/stamp-pages.cjs
+          cp _site/index.html _site/404.html
           touch _site/.nojekyll
 
       - name: Upload Pages Artifact
