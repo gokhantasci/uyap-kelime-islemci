@@ -186,7 +186,13 @@ python print_to_udf.py --daemon
 
 ---
 
-## 🆕 Son Sürüm: v2.7.0 (Kasım 2026)
+## 🆕 Son Sürüm: v2.8.0 (Aralık 2026)
+
+- UDF şablonlarındaki veri alanları, iç içe tablolar, sekmeler ve üst/alt bilgi yerleşimi iyileştirildi.
+- QR veya bağlantı ile cihazlar arası paylaşımda kullanıcı onayıyla şifrelenen geçici aktarım kullanılabilir.
+- KVKK taramasına yevmiye, tesisat, abone ve tescil numaraları eklendi.
+
+### Önceki sürüm v2.7.0 (Kasım 2026)
 
 | Alan | Yenilik |
 | :--- | :--- |

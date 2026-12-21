@@ -18,6 +18,9 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      - name: Sürüm rozeti, paket ve not tutarlılığı
+        run: node --test tests/release-version.test.cjs
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

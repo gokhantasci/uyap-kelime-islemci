@@ -24,6 +24,9 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Sürüm rozeti, paket ve not tutarlılığı
+        run: node --test tests/release-version.test.cjs
+
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v4
 
