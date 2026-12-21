@@ -21,6 +21,7 @@ yarn-error.log*
 
 tools/*
 !tools/build_releases.py
+!tools/stamp-pages.cjs
 *.jar
 
 examples/*.png

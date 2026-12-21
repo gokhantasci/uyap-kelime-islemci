@@ -2,10 +2,15 @@
 
 GELİŞTİRİCİ	: Gökhan TAŞÇI
 GÖREVİ	: Sakarya Yazı İşleri Müdürü (Sicil No: 139329)
-SÜRÜM	: v2.7.0 – 12 Kasım 2026
-DAĞITIM	: Tek sayfalık, sunucusuz web uygulaması (GitHub Pages & udf.657.com.tr)
+SÜRÜM	: v2.8.0 – 21 Aralık 2026
+DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağlıdır.
 
-## BU SÜRÜMDE YENİ OLANLAR (v2.7.0)
+## BU SÜRÜMDE YENİ OLANLAR (v2.8.0)
+1. **Belge düzeni** — Şablon alanları, iç içe tablolar, sekmeler, üst ve alt bilgi yerleşimi iyileştirildi.
+2. **Cihazlar arası paylaşım** — Kullanıcı onayıyla şifrelenen belgeyi bağlantı veya QR kodla başka cihazda açabilirsiniz.
+3. **KVKK taraması** — Yevmiye, tesisat, abone ve tescil numaralarının tanınması geliştirildi.
+
+## ÖNCEKİ SÜRÜM (v2.7.0)
 1. **Masaüstü UYAP ile ölçülmüş yazdırma/PDF paritesi**: Örnek karar, masaüstü UYAP Doküman Editörü'nün PDF çıktısıyla satır satır karşılaştırıldı; etiket/değer sütunu, üst kenar, doğrulama satırı, sayfa numarası, üst bilgi, tablo boşlukları ve imza bloğu hizalandı (3 sayfada satır kırılma farkı yok).
 2. **UDF dosya uyumu**: Paragraf sonu satır sonu karakteri biçimi taşır, resim boyutları UDF'de pt olarak yazılıp okunur (resmî editörde doğrulandı), barkod ölçüsü ve boş satır arka planı masaüstüyle aynı, başlık yazı stili dosyadan korunur.
 3. **Hukuki bölüm gezgini (Belge Taslağı)**: İddia, Savunma, Beyanlar, Deliller, Gerekçe, Hukuki Nitelendirme, Hüküm, Kanun Yolu, Mütalaa, bilirkişi raporu ve dava/cevap/istinaf dilekçesi bölümlerini adli ve idari yargı kararlarında otomatik listeler (idari başlıklar Danıştay Karar Yazım Rehberi'nden).
