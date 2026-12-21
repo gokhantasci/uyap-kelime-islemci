@@ -173,11 +173,22 @@
 
     // Hazır KVKK Profilleri
     const PROFILES = {
+        adalet_mevzuat: {
+            id: 'adalet_mevzuat',
+            name: 'Adalet Bakanlığı / Mevzuat İçtihat Standardı (...)',
+            desc: 'mevzuat.adalet.gov.tr yayımlanan kararlarla birebir: şahıs, vekil, hâkim/kâtip, sicil, şirket/banka unvanı (A.Ş./Şubesi açık), @hesap, yevmiye/tesisat/tescil/çek seri no, adres, QR ve e-imza "..." ile maskelenir.',
+            includeCategories: ['tc', 'vkn', 'passport', 'nufus', 'phone', 'email', 'iban', 'plate', 'person', 'parent', 'birth', 'address', 'sicil', 'tech_id', 'verify_qr', 'social_handle', 'doc_reg_no', 'company_bank'],
+            placeholderMode: 'ellipsis',
+            stripWatermark: true,
+            stripVerifyAndQr: true,
+            stripSignatures: true,
+            stripCourtCity: false
+        },
         yargi: {
             id: 'yargi',
             name: 'Yargıtay / Emsal / AYM Standardı',
-            desc: 'Tüm şahıslar, taraflar, hâkim/savcı/kâtip, sicil, iletişim, IBAN, plaka, adres, doğum, soybağı, doğrulama kodu/QR, filigran ve e-imza temizlenir.',
-            includeCategories: ['tc', 'vkn', 'passport', 'nufus', 'phone', 'email', 'iban', 'plate', 'person', 'parent', 'birth', 'address', 'sicil', 'tech_id', 'verify_qr', 'case_no'],
+            desc: 'Tüm şahıslar, taraflar, hâkim/savcı/kâtip, sicil, iletişim, IBAN, plaka, adres, doğum, soybağı, @hesap, yevmiye/tesisat no, doğrulama kodu/QR, filigran ve e-imza temizlenir.',
+            includeCategories: ['tc', 'vkn', 'passport', 'nufus', 'phone', 'email', 'iban', 'plate', 'person', 'parent', 'birth', 'address', 'sicil', 'tech_id', 'verify_qr', 'case_no', 'social_handle', 'doc_reg_no'],
             stripWatermark: true,
             stripVerifyAndQr: true,
             stripSignatures: true,
@@ -405,7 +416,10 @@
             case_no: '[DOSYA NO GİZLENDİ]',
             tech_id: '[TEKNİK KİMLİK GİZLENDİ]',
             court_city: '[KURUM/MAHKEME GİZLENDİ]',
-            verify_qr: '[DOĞRULAMA KODU GİZLENDİ]'
+            verify_qr: '[DOĞRULAMA KODU GİZLENDİ]',
+            social_handle: '@...',
+            doc_reg_no: '[BELGE/TESİSAT NO GİZLENDİ]',
+            company_bank: '...'
         },
 
         lastScanResults: [],
@@ -447,6 +461,14 @@
                 ? new Set(opts.includeCategories)
                 : new Set(profile.includeCategories);
             const masks = Object.assign({}, UkiKvkk.defaultMasks, customMasks || {});
+            // mevzuat.adalet.gov.tr resmî karar standardı: tüm yer tutucular "..." olarak üretilir
+            if (profile.placeholderMode === 'ellipsis' && !(customMasks && customMasks._keepCustomLabels)) {
+                Object.keys(masks).forEach(k => {
+                    if (k === 'social_handle') masks[k] = '@...';
+                    else if (k === 'person' || k === 'parent') masks[k] = '...';
+                    else masks[k] = '...';
+                });
+            }
             const text = getEditorText(editorEl, true);
             const findings = [];
             const seen = new Set();
@@ -849,8 +871,8 @@
                 if (a.length >= 10) addFinding('address', 'Yerleşim Yeri / Adres', a, masks.address);
             }
 
-            // ---- 13. Sicil & Haberci Kodları ----
-            const sicilLblRx = /(?:S[İI]C[İI]L\s*(?:NO)?|HABERC[İI]|HAK[İI]M|H[ÂA]K[İI]M|K[ÂA]T[İI]P|SAVCI|BAŞKAN|ÜYE)\s*[:\t][^\n\r\d]*([a-z]{1,3}\d{5,8}|[1-9]\d{4,6})\b/giu;
+            // ---- 13. Sicil & Haberci Kodları (kolonlu başlıklar + kolonsuz imza bloğu: Başkan 123456, Üye 234567, Katip 345678) ----
+            const sicilLblRx = /(?:S[İI]C[İI]L\s*(?:NO)?|HABERC[İI]|HAK[İI]M|H[ÂA]K[İI]M|K[ÂA]T[İI]P|SAVCI|BAŞKAN|ÜYE)(?:\s*[:\t]|\s+)[^\n\r\d]{0,60}?([a-z]{1,3}\d{5,8}|[1-9]\d{4,6})\b/giu;
             while ((m = sicilLblRx.exec(text)) !== null) addFinding('sicil', 'Sicil / Haberci Kodu', m[1], masks.sicil);
             const haberciRx = /\b(?:haberci\s*:\s*)?([a-z]{2}\d{6})\b/gi;
             while ((m = haberciRx.exec(text)) !== null) addFinding('sicil', 'UYAP Haberci Kodu', m[1], masks.sicil);
@@ -868,6 +890,37 @@
                 while ((m = courtRx.exec(text)) !== null) addFinding('court_city', 'Mahkeme Adı', m[1], masks.court_city);
                 const prisonRx = /\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]+\s+\d+\s*Nolu\s+[A-ZÇĞİÖŞÜ]\s+Tipi\s+(?:Kapalı|Açık)\s+Ceza\s+İnfaz\s+Kurumu(?:\s+Müdürlüğü)?)\b/giu;
                 while ((m = prisonRx.exec(text)) !== null) addFinding('court_city', 'Cezaevi / Kurum', m[1], masks.court_city);
+            }
+
+            // ---- 14b. Adalet Bakanlığı (mevzuat.adalet.gov.tr) Kalıpları: @hesap, Yevmiye/Tesisat/Tescil/Çek No, Şirket/Banka ----
+            if (enabledSet.has('social_handle')) {
+                const socialRx = /(?:^|[\s("'@])@([a-zA-Z0-9._]{3,30})(?=$|[\s)"',.:;!?])/g;
+                while ((m = socialRx.exec(text)) !== null) {
+                    const beforeAt = text.slice(Math.max(0, m.index - 15), m.index + 1);
+                    if (/[a-zA-Z0-9._%+-]$/.test(beforeAt.replace(/@$/, ''))) continue; // e-posta parçasını ele
+                    addFinding('social_handle', 'Sosyal Medya Hesabı', '@' + m[1], masks.social_handle || '@...');
+                }
+            }
+            if (enabledSet.has('doc_reg_no')) {
+                const docRegRx = /(?:^|[^\d])(\d{3,16}(?:\/\d{1,10})?)\s+(?:yevmiye\s+sayılı|tescil\s+numar(?:alı|ası)|nolu\s+(?:tesisat|abone|sayaç|poliçe)|sayılı\s+kaçak\s+elektrik|seri\s+numaralı\s+çek)/giu;
+                while ((m = docRegRx.exec(text)) !== null) {
+                    addFinding('doc_reg_no', 'Yevmiye / Tesisat / Tescil / Çek No', m[1], masks.doc_reg_no);
+                }
+                const cekSeriRx = /\b([A-Z]{1,3}\d{5,10})\s+seri\s+numaralı/giu;
+                while ((m = cekSeriRx.exec(text)) !== null) {
+                    addFinding('doc_reg_no', 'Çek / Belge Seri No', m[1], masks.doc_reg_no);
+                }
+            }
+            if (enabledSet.has('company_bank')) {
+                // Hukuki statü eki (A.Ş. / Ltd. Şti. / Şubesi) açık bırakılarak unvan "..." yapılır (mevzuat.adalet.gov.tr kuralı)
+                const corpRx = /(?:^|[^A-Za-zÇĞİÖŞÜçğıöşü])([A-ZÇĞİÖŞÜ][A-Za-zÇĞİÖŞÜçğıöşü0-9.&'-]*(?:\s+[A-ZÇĞİÖŞÜ][A-Za-zÇĞİÖŞÜçğıöşü0-9.&'-]*){0,4})\s+(A\.Ş\.|Anonim\s+Şirketi|Ltd\.\s*Şti\.|Limited\s+Şirketi|T\.A\.Ş\.|Şubesi)(?=$|[\s,.;:)"'])/gu;
+                while ((m = corpRx.exec(text)) !== null) {
+                    const namePart = m[1].trim().replace(/^(?:Davalı|Davacı|Keşideci|Müşteki|Sanık|Şüpheli|Borçlu|Alacaklı|Banka|Şirket)\s+/iu, '').trim();
+                    const suffixPart = m[2].trim();
+                    if (/^(?:Türkiye|T\.C\.|Adalet|Türk|Merkez|Yatırım|Ticaret|Sanayi|Asliye|Bölge)$/i.test(namePart)) continue;
+                    if (namePart.length < 3 || /^\.+$/.test(namePart)) continue;
+                    addFinding('company_bank', 'Şirket / Banka Unvanı (Ek Açık)', `${namePart} ${suffixPart}`, `${masks.company_bank || '...'} ${suffixPart}`);
+                }
             }
 
             // ---- 15. Doğrulama Kodu / URL / Filigran / Meta Veri (EN KRİTİK SIZINTI!) ----

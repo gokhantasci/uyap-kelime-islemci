@@ -2348,162 +2348,160 @@ ${footerInner}
             return /^(DOSYA NO|KARAR NO|\[?C\.SAVCILIĞI ESAS NO\]?|HAKİM|KATİP|DAVACI|MÜŞTEKİ SANIK|SANIK|MAĞDUR|SUÇ|SUÇ TARİHİ|SUÇ YERİ|KARAR TARİHİ)\b/i.test(txt.trim());
         };
 
+        const parseParagraphElem = (pElem, defaultSize = 12) => {
+            const pPr = first(pElem, 'pPr');
+            let alignment = 'left';
+            let firstLineIndent = 0;
+            let leftIndent = 0, rightIndent = 0, hanging = 0, lineSpacing = 0, spaceAbove = 0, spaceBelow = 0;
+            const tabNodes = pPr ? all(pPr, 'tab') : [];
+            const tabSet = tabNodes.length > 0
+                ? tabNodes.map(t => (Number(t.getAttribute('w:pos')) / 20) + ':' + ({ right: 1, center: 2 }[t.getAttribute('w:val')] || 0) + ':0').join(',')
+                : '';
+
+            if (pPr) {
+                const jc = first(pPr, 'jc');
+                if (jc) {
+                    const val = jc.getAttribute('w:val');
+                    if (val === 'center') alignment = 'center';
+                    else if (val === 'right') alignment = 'right';
+                    else if (val === 'both') alignment = 'justify';
+                }
+                const ind = first(pPr, 'ind');
+                if (ind) {
+                    const fl = parseInt(ind.getAttribute('w:firstLine'), 10);
+                    if (!isNaN(fl) && fl > 0) firstLineIndent = fl / 20;
+                    const li = parseInt(ind.getAttribute('w:left'), 10);
+                    if (!isNaN(li) && li > 0) leftIndent = li / 20;
+                    rightIndent = (Number(ind.getAttribute('w:right')) || 0) / 20;
+                    hanging = (Number(ind.getAttribute('w:hanging')) || 0) / 20;
+                }
+            }
+
+            const spacing = pPr && first(pPr, 'spacing');
+            if (spacing) {
+                spaceAbove = (Number(spacing.getAttribute('w:before')) || 0) / 20;
+                spaceBelow = (Number(spacing.getAttribute('w:after')) || 0) / 20;
+                const v = Number(spacing.getAttribute('w:line'));
+                if (v) lineSpacing = Math.max(0, +(v / 240 - 1.15).toFixed(3));
+            }
+            const runs = [];
+            Array.from(pElem.children).forEach(ch => {
+                const chTag = ch.localName || ch.tagName.split(':').pop();
+                if (chTag !== 'r') return;
+                const rPr = first(ch, 'rPr');
+                let bold = false, italic = false, underline = false, strike = false;
+                let size = defaultSize;
+                let family = 'Times New Roman';
+                let foreground = '#000000';
+
+                if (rPr) {
+                    const bEl = first(rPr, 'b');
+                    if (bEl && bEl.getAttribute('w:val') !== '0' && bEl.getAttribute('w:val') !== 'false') bold = true;
+                    const iEl = first(rPr, 'i');
+                    if (iEl && iEl.getAttribute('w:val') !== '0' && iEl.getAttribute('w:val') !== 'false') italic = true;
+                    const uEl = first(rPr, 'u');
+                    if (uEl && uEl.getAttribute('w:val') !== 'none') underline = true;
+                    const sEl = first(rPr, 'strike');
+                    if (sEl && sEl.getAttribute('w:val') !== '0' && sEl.getAttribute('w:val') !== 'false') strike = true;
+
+                    const rFonts = first(rPr, 'rFonts');
+                    if (rFonts) {
+                        family = rFonts.getAttribute('w:ascii') || rFonts.getAttribute('w:hAnsi') || family;
+                    }
+                    const sz = first(rPr, 'sz');
+                    if (sz) {
+                        const halfPt = parseInt(sz.getAttribute('w:val'), 10);
+                        if (!isNaN(halfPt) && halfPt > 0) size = Math.round(halfPt / 2);
+                    }
+                    const col = first(rPr, 'color');
+                    if (col) {
+                        const cVal = col.getAttribute('w:val');
+                        if (cVal && cVal !== 'auto') foreground = `#${cVal.replace(/^#/, '')}`;
+                    }
+                }
+
+                Array.from(ch.children).forEach(rChild => {
+                    const rcTag = rChild.localName || rChild.tagName.split(':').pop();
+                    if (rcTag === 't') {
+                        const txt = (rChild.textContent || '').replace(/\u00b8/g, '');
+                        if (txt) {
+                            runs.push({ text: txt, bold, italic, underline, strikethrough: strike, size, family, foreground });
+                        }
+                    } else if (rcTag === 'br' || rcTag === 'cr') {
+                        runs.push({ text: '\n', size, family });
+                    } else if (rcTag === 'tab') {
+                        runs.push({ text: '\t', isTab: true, bold, size, family, foreground });
+                    }
+                });
+            });
+
+            return {
+                type: 'paragraph',
+                alignment,
+                leftIndent,
+                rightIndent,
+                hanging,
+                lineSpacing,
+                spaceAbove,
+                spaceBelow,
+                firstLineIndent,
+                tabSet,
+                hasTabSet: tabNodes.length > 0,
+                runs: runs.length > 0 ? runs : [{ text: '', size: defaultSize, family: 'Times New Roman' }]
+            };
+        };
+
+        const directKids = (node, local) => Array.from(node.children).filter(c => (c.localName || c.tagName.split(':').pop()) === local);
+
         if (body) {
             const children = Array.from(body.children);
             children.forEach(elem => {
                 const tag = elem.localName || elem.tagName.split(':').pop();
 
                 if (tag === 'p') {
-                    const pPr = first(elem, 'pPr');
-                    let alignment = 'left';
-                    let firstLineIndent = 0;
-                    let leftIndent = 0, rightIndent = 0, hanging = 0, lineSpacing = 0, spaceAbove = 0, spaceBelow = 0;
-                    const tabSet = pPr ? all(pPr,'tab').map(t => (Number(t.getAttribute('w:pos'))/20)+':'+({right:1,center:2}[t.getAttribute('w:val')]||0)+':0').join(',') : '';
-
-                    if (pPr) {
-                        const jc = first(pPr, 'jc');
-                        if (jc) {
-                            const val = jc.getAttribute('w:val');
-                            if (val === 'center') alignment = 'center';
-                            else if (val === 'right') alignment = 'right';
-                            else if (val === 'both') alignment = 'justify';
-                        }
-                        const ind = first(pPr, 'ind');
-                        if (ind) {
-                            const fl = parseInt(ind.getAttribute('w:firstLine'), 10);
-                            if (!isNaN(fl) && fl > 0) firstLineIndent = fl / 20;
-                            const li = parseInt(ind.getAttribute('w:left'), 10);
-                            if (!isNaN(li) && li > 0) leftIndent = li / 20;
-                            rightIndent = (Number(ind.getAttribute('w:right')) || 0)/20;
-                            hanging = (Number(ind.getAttribute('w:hanging')) || 0)/20;
-                        }
-                    }
-
-                    const spacing = pPr && first(pPr,'spacing');
-                    if (spacing) {
-                        spaceAbove=(Number(spacing.getAttribute('w:before'))||0)/20;
-                        spaceBelow=(Number(spacing.getAttribute('w:after'))||0)/20;
-                        const v=Number(spacing.getAttribute('w:line')); if(v)lineSpacing=Math.max(0,v/240-1.15);
-                    }
-                    const runs = [];
-                    const childElements = Array.from(elem.children);
-
-                    childElements.forEach(ch => {
-                        const chTag = ch.localName || ch.tagName.split(':').pop();
-                        if (chTag === 'r') {
-                            const rPr = first(ch, 'rPr');
-                            let bold = false, italic = false, underline = false, strike = false;
-                            let size = 12;
-                            let family = 'Times New Roman';
-                            let foreground = '#000000';
-
-                            if (rPr) {
-                                if (first(rPr, 'b')) bold = true;
-                                if (first(rPr, 'i')) italic = true;
-                                if (first(rPr, 'u')) underline = true;
-                                if (first(rPr, 'strike')) strike = true;
-
-                                const rFonts = first(rPr, 'rFonts');
-                                if (rFonts) {
-                                    family = rFonts.getAttribute('w:ascii') || rFonts.getAttribute('w:hAnsi') || family;
-                                }
-                                const sz = first(rPr, 'sz');
-                                if (sz) {
-                                    const halfPt = parseInt(sz.getAttribute('w:val'), 10);
-                                    if (!isNaN(halfPt)) size = Math.round(halfPt / 2);
-                                }
-                                const col = first(rPr, 'color');
-                                if (col) {
-                                    const cVal = col.getAttribute('w:val');
-                                    if (cVal && cVal !== 'auto') foreground = `#${cVal}`;
-                                }
-                            }
-
-                            Array.from(ch.children).forEach(rChild => {
-                                const rcTag = rChild.localName || rChild.tagName.split(':').pop();
-                                if (rcTag === 't') {
-                                    let txt = rChild.textContent || '';
-                                    txt = txt.replace(/\u00b8/g, ''); // stray cedilla temizle
-                                    if (txt) {
-                                        runs.push({
-                                            text: txt,
-                                            bold,
-                                            italic,
-                                            underline,
-                                            strikethrough: strike,
-                                            size,
-                                            family,
-                                            foreground
-                                        });
-                                    }
-                                } else if (rcTag === 'br' || rcTag === 'cr') {
-                                    runs.push({text:'\n',size,family});
-                                } else if (rcTag === 'tab') {
-                                    runs.push({
-                                        text: '\t',
-                                        isTab: true,
-                                        bold,
-                                        size,
-                                        family,
-                                        foreground
-                                    });
-                                }
-                            });
-                        }
-                    });
-
-                    elements.push({
-                        type: 'paragraph',
-                        alignment,
-                        leftIndent,
-                        rightIndent, hanging, lineSpacing, spaceAbove, spaceBelow,
-                        firstLineIndent, tabSet,
-                        runs: runs.length > 0 ? runs : [{ text: '', size: 12, family: 'Times New Roman' }]
-                    });
-
+                    elements.push(parseParagraphElem(elem, 12));
                 } else if (tag === 'tbl') {
-                    // Tablo
-                    const rows = [];
-                    const trs = Array.from(all(elem, 'tr'));
-                    let maxCols = 0;
+                    const tblPr = first(elem, 'tblPr');
+                    const tblBorders = tblPr && first(tblPr, 'tblBorders');
+                    let isBorderNone = false;
+                    if (tblBorders) {
+                        const sides = Array.from(tblBorders.children);
+                        if (sides.length > 0 && sides.every(s => {
+                            const v = s.getAttribute('w:val');
+                            const sz = s.getAttribute('w:sz');
+                            return v === 'none' || v === 'nil' || sz === '0';
+                        })) {
+                            isBorderNone = true;
+                        }
+                    }
 
-                    trs.forEach(tr => {
+                    const rows = [];
+                    const trs = directKids(elem, 'tr');
+                    let maxCols = 0;
+                    const firstRowWidths = [];
+
+                    trs.forEach((tr, ri) => {
                         const cells = [];
-                        const tcs = Array.from(all(tr, 'tc'));
+                        const tcs = directKids(tr, 'tc');
                         if (tcs.length > maxCols) maxCols = tcs.length;
 
                         tcs.forEach(tc => {
-                            const pNodes = Array.from(all(tc, 'p'));
-                            const cellParas = [];
-
-                            pNodes.forEach(p => {
-                                const runs = [];
-                                Array.from(all(p, 'r')).forEach(r => {
-                                    const t = first(r, 't');
-                                    const isBold = !!first(r, 'b');
-                                    const isItalic = !!first(r, 'i');
-                                    if (t && t.textContent) {
-                                        runs.push({
-                                            text: t.textContent.replace(/\u00b8/g, ''),
-                                            bold: isBold,
-                                            italic: isItalic,
-                                            size: 11,
-                                            family: 'Times New Roman'
-                                        });
-                                    }
-                                });
-                                cellParas.push({
-                                    type: 'paragraph',
-                                    alignment: 'left',
-                                    runs: runs.length > 0 ? runs : [{ text: '', size: 11 }]
-                                });
-                            });
-
+                            if (ri === 0) {
+                                const tcPr = first(tc, 'tcPr');
+                                const tcW = tcPr && first(tcPr, 'tcW');
+                                const wVal = tcW ? Number(tcW.getAttribute('w:w')) : 0;
+                                const wType = tcW ? tcW.getAttribute('w:type') : '';
+                                if (wVal > 0 && wType === 'pct') firstRowWidths.push(Math.round(wVal / 50));
+                                else if (wVal > 0) firstRowWidths.push(wVal);
+                                else firstRowWidths.push(0);
+                            }
+                            const pNodes = directKids(tc, 'p');
+                            const cellParas = pNodes.map(p => parseParagraphElem(p, 12));
                             cells.push({
                                 paragraphs: cellParas.length > 0 ? cellParas : [{
                                     type: 'paragraph',
                                     alignment: 'left',
-                                    runs: [{ text: '', size: 11 }]
+                                    runs: [{ text: '', size: 12, family: 'Times New Roman' }]
                                 }]
                             });
                         });
@@ -2511,12 +2509,29 @@ ${footerInner}
                         rows.push({ cells });
                     });
 
+                    // Hücre kenarlıklarını da kontrol et (eğer tablo kenarlığı yoksa ama hücreler 'single' ise göster)
+                    if (isBorderNone) {
+                        const tcBdrs = all(elem, 'tcBorders');
+                        if (tcBdrs.some(tb => Array.from(tb.children).some(s => {
+                            const v = s.getAttribute('w:val');
+                            return v && v !== 'none' && v !== 'nil' && s.getAttribute('w:sz') !== '0';
+                        }))) {
+                            isBorderNone = false;
+                        }
+                    }
+
+                    let columnSpans = new Array(maxCols || 1).fill(100);
+                    if (firstRowWidths.length === maxCols && firstRowWidths.every(w => w > 0)) {
+                        const totalW = firstRowWidths.reduce((a, b) => a + b, 0);
+                        if (totalW > 0) columnSpans = firstRowWidths.map(w => Math.max(10, Math.round((w / totalW) * (maxCols * 100))));
+                    }
+
                     if (rows.length > 0) {
                         elements.push({
                             type: 'table',
                             tableName: 'Sabit',
-                            border: 'borderCell',
-                            columnSpans: new Array(maxCols || 1).fill(100),
+                            border: isBorderNone ? 'borderNone' : 'borderCell',
+                            columnSpans,
                             rows
                         });
                     }

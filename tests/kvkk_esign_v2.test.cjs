@@ -154,3 +154,33 @@ test('UkiEsign v2.0: APDU / PKCS#11 kütüphaneleri, Mobil İmza (F8) ve Toplu �
   assert.equal(es.getSettings().fastSignEnabled, false);
   dom.window.close();
 });
+
+test('KVKK v2.2 (mevzuat.adalet.gov.tr): "..." yer tutucu, şirket/banka eki açık, @hesap ve yevmiye/tesisat/tescil/çek seri no', () => {
+  const html = `
+    <div id="editor">
+      <p>DAVACI : Deniz KARTAL</p>
+      <p>VEKİLİ : Av. Selin YILDIZ</p>
+      <p>Davalı Güneş Enerji Yatırım A.Ş. ile Marmara Merkez Şubesi arasında düzenlenen 12345 yevmiye sayılı ihtarname ve AB987654 seri numaralı çek.</p>
+      <p>Elektrik 55443322 nolu tesisat ile 2024/7788 tescil numarası ve Instagram'da "@ornek_hesap" paylaşımı incelendi.</p>
+      <p>Başkan Kemal ARSLAN 112233 e-imzalıdır. İletişim: info@ornek.com</p>
+    </div>`;
+  const env = loadKvkk(html);
+  const ed = env.w.document.getElementById('editor');
+  const findings = env.w.UkiKvkk.scanDocument(ed, {}, { profileId: 'adalet_mevzuat' });
+  const hit = (s) => findings.find(f => f.original.includes(s));
+  assert.ok(hit('Güneş Enerji Yatırım A.Ş.'), 'Şirket unvanı yakalanmalı');
+  assert.equal(hit('Güneş Enerji Yatırım A.Ş.').replacement, '... A.Ş.');
+  assert.ok(hit('Marmara Merkez Şubesi'), 'Banka şubesi yakalanmalı');
+  assert.equal(hit('Marmara Merkez Şubesi').replacement, '... Şubesi');
+  assert.ok(hit('@ornek_hesap'), '@hesap yakalanmalı');
+  assert.equal(hit('@ornek_hesap').replacement, '@...');
+  assert.ok(!findings.some(f => f.type === 'social_handle' && f.original.includes('ornek.com')), 'e-posta sosyal medya olarak çift sayılmamalı');
+  assert.ok(findings.some(f => f.type === 'email' && f.original === 'info@ornek.com'), 'e-posta ayrı kategori olarak yakalanmalı');
+  assert.ok(hit('12345'), 'Yevmiye no yakalanmalı');
+  assert.ok(hit('AB987654'), 'Çek seri no yakalanmalı');
+  assert.ok(hit('55443322'), 'Tesisat no yakalanmalı');
+  assert.ok(hit('2024/7788'), 'Tescil no yakalanmalı');
+  assert.ok(hit('Deniz KARTAL') && hit('Deniz KARTAL').replacement === '...');
+  assert.ok(hit('112233') && hit('112233').replacement === '...');
+  env.close();
+});

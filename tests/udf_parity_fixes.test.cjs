@@ -293,3 +293,49 @@ test('DOCX dışa aktarım: boş TabSet="" + çoklu sekme ve tek satır aralığ
   assert.ok(docXml.includes('xml:space="preserve">  </w:t>'), docXml);
   env.close();
 });
+
+test('parseDocx: borderNone tablo, hücre içi orta hizalama, renk ve tcW sütun genişliği korunur', async () => {
+  const env = createEnv(
+    '<div id="editor">' +
+      '<table data-border="borderNone"><tr>' +
+        '<td style="width:25%"><p style="text-align:center"><span style="font-size:12pt">Rol A</span></p><p style="text-align:center"><span style="color:#c00000;font-style:italic;font-weight:bold">e-imzalıdır.</span></p></td>' +
+        '<td style="width:75%"><p style="text-align:right"><span style="font-size:11pt">Rol B</span></p></td>' +
+      '</tr></table>' +
+    '</div>'
+  );
+  env.load('uki-core');
+  const blob = await env.w.UkiCore.exportDocxBlob(
+    env.w.document.getElementById('editor'),
+    { leftMarginCm: '1.5', rightMarginCm: '1.5', topMarginCm: '1.5', bottomMarginCm: '0.5' },
+    {}
+  );
+  const model = await env.w.UkiCore.parseDocx(Buffer.from(await blob.arrayBuffer()));
+  const tbl = model.elements.find(el => el.type === 'table');
+  assert.ok(tbl, 'table exists');
+  assert.equal(tbl.border, 'borderNone');
+  assert.equal(tbl.rows[0].cells[0].paragraphs[0].alignment, 'center');
+  assert.equal(tbl.rows[0].cells[0].paragraphs[1].runs[0].foreground, '#c00000');
+  assert.equal(tbl.rows[0].cells[0].paragraphs[1].runs[0].italic, true);
+  assert.equal(tbl.rows[0].cells[0].paragraphs[1].runs[0].bold, true);
+  assert.equal(tbl.rows[0].cells[1].paragraphs[0].alignment, 'right');
+  assert.ok(tbl.columnSpans[1] > tbl.columnSpans[0], JSON.stringify(tbl.columnSpans));
+  env.close();
+});
+
+test('exportHtmlString: gerçek kenar boşlukları, pt sekme genişliği ve webId altbilgisi', () => {
+  const env = createEnv(
+    '<div id="editor"><p><span class="udf-tab" style="width:100px;min-width:100px"></span><span>Başlık</span></p></div>'
+  );
+  env.w.currentDocModel = {
+    webId: 'SYNTH - TEST - 1234 - ABCD',
+    pageProperties: { topMargin: 42.52, rightMargin: 42.52, bottomMargin: 14.17, leftMargin: 42.52, paperOrientation: 1 },
+  };
+  env.load('uki-formats');
+  const html = env.w.UkiFormats.exportHtmlString(env.w.document.getElementById('editor'), 'Test');
+  assert.ok(html.includes('padding: 42.52pt 42.52pt 14.17pt 42.52pt;'), html);
+  assert.ok(html.includes('width: 75pt') || html.includes('width: 75.00pt'), html);
+  assert.ok(html.includes('@page { size: 210mm 297mm; margin: 0; }'), html);
+  assert.ok(!html.includes('.page { box-shadow: none; padding: 0; }'), html);
+  assert.ok(html.includes('SYNTH - TEST - 1234 - ABCD'), html);
+  env.close();
+});

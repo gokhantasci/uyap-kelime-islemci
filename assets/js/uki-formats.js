@@ -713,7 +713,37 @@
     }
 
     function exportHtmlString(editorEl, title) {
-        const clone = editorEl || getCleanEditorClone();
+        const clone = (editorEl || getCleanEditorClone()).cloneNode(true);
+        // Piksel bazlı sekme genişliklerini pt birimine çevir (zoom/yazdırmada 12pt metinle birebir ölçeklenir)
+        clone.querySelectorAll('.udf-tab').forEach(tab => {
+            const w = parseFloat(tab.style && tab.style.width);
+            if (!isNaN(w)) {
+                const pt = (w * 0.75).toFixed(2) + 'pt';
+                tab.style.width = pt;
+                tab.style.minWidth = pt;
+            }
+            tab.removeAttribute('contenteditable');
+        });
+        // Çiftlenmiş Times New Roman font tanımlarını sadeleştir
+        const cleanBodyHtml = clone.innerHTML.replace(/"Times New Roman",\s*"Times New Roman"/g, '"Times New Roman"');
+
+        const docModel = window.currentDocModel || {};
+        const pp = docModel.pageProperties || {};
+        const liveCfg = (window.UkiPages && window.UkiPages.getConfig) ? window.UkiPages.getConfig() : null;
+        const isLandscape = pp.paperOrientation == 2 || pp.orientation == 2;
+        const pageW = isLandscape ? '297mm' : '210mm';
+        const pageH = isLandscape ? '210mm' : '297mm';
+        const ptOr = (v, fb) => (v !== undefined && v !== null && !isNaN(parseFloat(v))) ? `${parseFloat(v).toFixed(2)}pt` : fb;
+        const mTop = ptOr(pp.topMargin, '15mm');
+        const mRight = ptOr(pp.rightMargin, '15mm');
+        const mBottom = ptOr(pp.bottomMargin, '15mm');
+        const mLeft = ptOr(pp.leftMargin, '15mm');
+
+        const webId = liveCfg ? (liveCfg.showFooter ? liveCfg.webId : '') : (docModel.webId || '');
+        const footerHtml = webId
+            ? `<footer class="udf-html-footer">UYAP Bilişim Sistemindeki bu dokümana http://vatandas.uyap.gov.tr adresinden <strong>${esc(webId)}</strong> ile erişebilirsiniz.</footer>`
+            : '';
+
         const safeTitle = esc(title || currentBaseName());
         return `<!DOCTYPE html>
 <html lang="tr">
@@ -721,14 +751,38 @@
 <meta charset="UTF-8">
 <title>${safeTitle}</title>
 <style>
-  body { background: #f3f4f6; margin: 24px; font-family: 'Times New Roman', serif; color: #000; }
-  .page { background: #fff; max-width: 210mm; min-height: 297mm; margin: 0 auto; padding: 15mm; box-shadow: 0 2px 12px rgba(0,0,0,.1); box-sizing: border-box; }
-  p { margin: 0; line-height: 1.18; }
+  @page { size: ${pageW} ${pageH}; margin: 0; }
+  html, body { background: #f3f4f6; margin: 0; padding: 24px 0; font-family: 'Times New Roman', serif; color: #000; }
+  .page {
+    background: #fff;
+    width: ${pageW};
+    min-height: ${pageH};
+    margin: 0 auto;
+    padding: ${mTop} ${mRight} ${mBottom} ${mLeft};
+    box-shadow: 0 2px 12px rgba(0,0,0,.1);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+  }
+  .page-body { flex: 1 0 auto; }
+  p { margin: 0; line-height: 1.15; }
   table { border-collapse: collapse; width: 100%; }
-  @media print { body { background: #fff; margin: 0; } .page { box-shadow: none; padding: 0; } }
+  .udf-tab { display: inline-block; vertical-align: baseline; }
+  .udf-html-footer {
+    margin-top: auto;
+    padding-top: 6pt;
+    border-top: 0.75pt solid #333;
+    font-size: 7.5pt;
+    color: #222;
+    font-family: Arial, sans-serif;
+  }
+  @media print {
+    html, body { background: #fff; padding: 0; margin: 0; }
+    .page { box-shadow: none; margin: 0; }
+  }
 </style>
 </head>
-<body><div class="page">${clone.innerHTML}</div></body>
+<body><div class="page"><div class="page-body">${cleanBodyHtml}</div>${footerHtml}</div></body>
 </html>`;
     }
 
