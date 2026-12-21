@@ -1768,7 +1768,73 @@
 </w:hdr>`;
         zip.file('word/header1.xml', headerXml);
 
-        // 6. word/footer1.xml (UYAP Sayfa Numarası ve Doğrulama Şeridi)
+        // 6. word/footer1.xml (UYAP Alt Yazı, Sayfa Numarası ve Doğrulama Şeridi)
+        const footerParas = (liveConfig && liveConfig.showFooter !== false && Array.isArray(liveConfig.footerParas))
+            ? liveConfig.footerParas
+            : ((docModel.footerElement && Array.isArray(docModel.footerElement.paragraphs)) ? docModel.footerElement.paragraphs : []);
+
+        const renderRichFooterParaXml = (p) => {
+            if (!p || !Array.isArray(p.runs)) return '';
+            const rawJoined = p.runs.map(r => (r && r.text) || '').join('').replace(/[\r\n]+/g, '');
+            if (!rawJoined.trim()) return '';
+
+            const alignVal = p.alignment === 'center' ? 'center' : (p.alignment === 'right' ? 'right' : (p.alignment === 'justify' ? 'both' : 'left'));
+            const isRule = /^_{10,}$/.test(rawJoined.trim());
+            const stops = parseTabStops(p.tabSet || '');
+            let pPr = '    <w:pPr>\n';
+            if (isRule) {
+                pPr += '      <w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="333333"/></w:pBdr>\n';
+                pPr += '      <w:spacing w:before="20" w:after="40" w:line="40" w:lineRule="exact"/>\n';
+                pPr += '    </w:pPr>\n';
+                return `  <w:p>\n${pPr}    <w:r><w:t></w:t></w:r>\n  </w:p>`;
+            }
+            if (stops.length) {
+                // Tekrar eden yakın durakları ve son durak sonrası taşan sekmeleri engellemek için temiz tab listesi
+                pPr += '      <w:tabs>\n';
+                for (const s of stops) {
+                    const posTwips = Math.round((s.rawPos !== undefined ? s.rawPos : s.pos) * 20);
+                    pPr += `        <w:tab w:val="${s.align === 1 ? 'right' : s.align === 2 ? 'center' : 'left'}" w:pos="${posTwips}"/>\n`;
+                }
+                pPr += '      </w:tabs>\n';
+            }
+            pPr += '      <w:spacing w:before="0" w:after="0" w:line="200" w:lineRule="auto"/>\n';
+            if (alignVal !== 'left') pPr += `      <w:jc w:val="${alignVal}"/>\n`;
+            pPr += '    </w:pPr>\n';
+
+            let runsXml = '';
+            let prevWasTab = false;
+            for (const r of p.runs) {
+                const txt = String((r && r.text) || '').replace(/[\r\n]+/g, '');
+                if (!txt) continue;
+                const fam = (r && r.family) || 'Times New Roman';
+                const szPt = (r && r.size) ? Math.round(r.size) : 8;
+                const col = (r && (r.foreground || r.color)) ? String(r.foreground || r.color).replace(/^#/, '') : '';
+                const rPr = `<w:rFonts w:ascii="${escapeXml(fam)}" w:hAnsi="${escapeXml(fam)}"/>`
+                    + (r && r.bold ? '<w:b/>' : '')
+                    + (r && r.italic ? '<w:i/>' : '')
+                    + (r && r.underline ? '<w:u w:val="single"/>' : '')
+                    + `<w:sz w:val="${szPt * 2}"/><w:szCs w:val="${szPt * 2}"/>`
+                    + (col && /^[0-9a-f]{6}$/i.test(col) ? `<w:color w:val="${col}"/>` : '');
+                const segs = txt.split('\t');
+                for (let si = 0; si < segs.length; si++) {
+                    if (segs[si]) {
+                        runsXml += `    <w:r><w:rPr>${rPr}</w:rPr><w:t xml:space="preserve">${escapeXml(segs[si])}</w:t></w:r>\n`;
+                        prevWasTab = false;
+                    }
+                    if (si < segs.length - 1) {
+                        // Word'de ardışık fazla sekmeler satırı sarıp bozduğu için ardışık sekmeleri tek durağa indirge
+                        if (!prevWasTab) {
+                            runsXml += '    <w:r><w:tab/></w:r>\n';
+                            prevWasTab = true;
+                        }
+                    }
+                }
+            }
+            return runsXml ? `  <w:p>\n${pPr}${runsXml}  </w:p>` : '';
+        };
+
+        const richFooterXml = footerParas.map(renderRichFooterParaXml).filter(Boolean).join('\n');
+
         const footerNoticeHtml = webId ? `
   <w:p>
     <w:pPr>
@@ -1788,8 +1854,13 @@
     </w:r>
   </w:p>` : '';
 
-        const footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        const showPnInDocx = showPageNumber && (
+            !liveConfig ||
+            (liveConfig.pageCount > 1) ||
+            !!liveConfig.pageNumberForeStr ||
+            !!liveConfig.showPageNumberExplicit
+        );
+        const pageNumParaXml = showPnInDocx ? `
   <w:p>
     <w:pPr>
       <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
@@ -1797,25 +1868,29 @@
       <w:jc w:val="right"/>
       <w:rPr>
         <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/>
-        <w:sz w:val="22"/>
+        <w:sz w:val="18"/>
       </w:rPr>
     </w:pPr>
     <w:fldSimple w:instr="PAGE">
       <w:r>
-        <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="22"/></w:rPr>
+        <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="18"/></w:rPr>
         <w:t>1</w:t>
       </w:r>
     </w:fldSimple>
-    <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve"> / </w:t></w:r>
+    <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">/</w:t></w:r>
     <w:fldSimple w:instr="NUMPAGES">
       <w:r>
-        <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="22"/></w:rPr>
+        <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="18"/></w:rPr>
         <w:t>1</w:t>
       </w:r>
     </w:fldSimple>
-  </w:p>${footerNoticeHtml}
+  </w:p>` : '';
+
+        const footerInner = [pageNumParaXml, richFooterXml, footerNoticeHtml].filter(Boolean).join('\n') || '  <w:p/>';
+        const footerFinal = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+${footerInner}
 </w:ftr>`;
-        const footerFinal = showPageNumber ? footerXml : footerXml.replace(/<w:p>[\s\S]*?<\/w:p>/, '<w:p/>');
         zip.file('word/footer1.xml', footerFinal);
 
         // 7. word/document.xml oluşturma
@@ -1823,13 +1898,25 @@
         const orient = (pageProps.paperOrientation == 2 || pageProps.orientation == 2) ? 'landscape' : 'portrait';
         const isLandscape = orient === 'landscape';
 
-        // 1 pt = 20 dxa. 1 cm = 566.929 dxa.
-        const leftDxa = Math.round(pageProps.leftMarginCm ? parseFloat(pageProps.leftMarginCm) * 566.929 : 1134);
-        const rightDxa = Math.round(pageProps.rightMarginCm ? parseFloat(pageProps.rightMarginCm) * 566.929 : 1418);
-        const topDxa = Math.round(pageProps.topMarginCm ? parseFloat(pageProps.topMarginCm) * 566.929 : 1418);
-        const bottomDxa = Math.round(pageProps.bottomMarginCm ? parseFloat(pageProps.bottomMarginCm) * 566.929 : 1418);
-        const headerDxa = Math.round(pageProps.headerFOffsetCm ? parseFloat(pageProps.headerFOffsetCm) * 566.929 : 300);
-        const footerDxa = Math.round(pageProps.footerFOffsetCm ? parseFloat(pageProps.footerFOffsetCm) * 566.929 : 1200);
+        const marginToDxa = (cmVal, ptVal, fallbackDxa) => {
+            if (cmVal !== undefined && cmVal !== null && cmVal !== '' && !isNaN(parseFloat(cmVal))) {
+                return Math.round(parseFloat(cmVal) * 566.929);
+            }
+            if (ptVal !== undefined && ptVal !== null && ptVal !== '' && !isNaN(parseFloat(ptVal))) {
+                return Math.round(parseFloat(ptVal) * 20);
+            }
+            return fallbackDxa;
+        };
+        // 1 pt = 20 dxa. 1 cm = 566.929 dxa. (currentDocModel.pageProperties değerleri pt cinsindendir.)
+        const dmProps = (docModel && docModel.pageProperties) || {};
+        const leftDxa = marginToDxa(pageProps.leftMarginCm, pageProps.leftMargin ?? dmProps.leftMargin, 1134);
+        const rightDxa = marginToDxa(pageProps.rightMarginCm, pageProps.rightMargin ?? dmProps.rightMargin, 1134);
+        const topDxa = marginToDxa(pageProps.topMarginCm, pageProps.topMargin ?? dmProps.topMargin, 1134);
+        const bottomDxa = marginToDxa(pageProps.bottomMarginCm, pageProps.bottomMargin ?? dmProps.bottomMargin, 1134);
+        const headerDxa = marginToDxa(pageProps.headerFOffsetCm, pageProps.headerFOffset ?? dmProps.headerFOffset, 300);
+        const footerDxa = pageProps.footerFOffsetCm
+            ? Math.round(parseFloat(pageProps.footerFOffsetCm) * 566.929)
+            : (richFooterXml ? 360 : marginToDxa(null, pageProps.footerFOffset ?? dmProps.footerFOffset, 400));
 
         const widthDxa = isLandscape ? 16838 : 11906;
         const heightDxa = isLandscape ? 11906 : 16838;
@@ -1857,7 +1944,11 @@
                     return;
                 }
 
-                // Sekme (Tab) yakalama: Word OpenXML'de <w:tab/> üretilecek
+                // Sekme (Tab) veya satır sonu (<br>) yakalama
+                if (n.tagName && n.tagName.toLowerCase() === 'br') {
+                    runs.push({ isBreak: true, state: { ...state } });
+                    return;
+                }
                 if (n.classList && n.classList.contains('udf-tab')) {
                     runs.push({ isTab: true, state: { ...state } });
                     return;
@@ -1889,9 +1980,15 @@
                     }
                 }
                 if (n.style.color) {
-                    const rgb = n.style.color.match(/\d+/g);
-                    if (rgb && rgb.length >= 3) {
-                        nextState.color = [rgb[0], rgb[1], rgb[2]].map(x => parseInt(x, 10).toString(16).padStart(2, '0')).join('');
+                    const colRaw = n.style.color.trim();
+                    const hexM = colRaw.match(/^#([0-9a-f]{6})$/i);
+                    if (hexM) {
+                        nextState.color = hexM[1];
+                    } else {
+                        const rgb = colRaw.match(/\d+/g);
+                        if (rgb && rgb.length >= 3) {
+                            nextState.color = [rgb[0], rgb[1], rgb[2]].map(x => parseInt(x, 10).toString(16).padStart(2, '0')).join('');
+                        }
                     }
                 }
 
@@ -1912,6 +2009,94 @@
             return runs;
         }
 
+        const asTwips = value => {
+            const n = parseFloat(value) || 0;
+            return Math.round(n * (/px$/.test(value) ? 15 : /cm$/.test(value) ? 566.929 : 20));
+        };
+
+        const emitParagraphXml = (pEl, indentPrefix, inTableCell) => {
+            const pad = indentPrefix || '    ';
+            const alignCss = (pEl && pEl.style && pEl.style.textAlign) || 'left';
+            let jcVal = 'left';
+            if (alignCss === 'center') jcVal = 'center';
+            else if (alignCss === 'right') jcVal = 'right';
+            else if (alignCss === 'justify') jcVal = 'both';
+
+            bodyParts.push(`${pad}<w:p>`);
+            bodyParts.push(`${pad}  <w:pPr>`);
+            // OpenXML CT_PPr Strict Order: tabs -> spacing -> ind -> jc
+            const stops = parseTabStops(pEl && pEl.getAttribute ? pEl.getAttribute('data-tabset') : '');
+            if (stops.length) {
+                bodyParts.push(`${pad}    <w:tabs>`);
+                for (const stop of stops) {
+                    bodyParts.push(`${pad}      <w:tab w:val="${stop.align === 1 ? 'right' : stop.align === 2 ? 'center' : 'left'}" w:pos="${Math.round((stop.rawPos !== undefined ? stop.rawPos : stop.pos) * 20)}"/>`);
+                }
+                bodyParts.push(`${pad}    </w:tabs>`);
+            }
+            const runs = extractRunsFromNode(pEl);
+            const hasVisibleText = runs.some(r => !r.isTab && !r.isBreak && (r.text || '').trim().length > 0);
+            const before = (inTableCell || !hasVisibleText) ? 0 : asTwips((pEl.style && (pEl.style.paddingTop || pEl.style.marginTop)) || '0');
+            const after = (inTableCell || !hasVisibleText) ? 0 : asTwips((pEl.style && (pEl.style.paddingBottom || pEl.style.marginBottom)) || '0');
+            const baseMult = !hasVisibleText ? 1.0 : (inTableCell ? 1.08 : 1.12);
+            const line = Math.round(240 * (baseMult + (parseFloat(pEl.getAttribute && pEl.getAttribute('data-linespacing')) || 0)));
+            bodyParts.push(`${pad}    <w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="auto"/>`);
+            // Sayı/Konu gibi asılı girintili paragraflarda UkiCore paddingLeft+negatif textIndent kullanır;
+            // ikisini birlikte okumazsak w:left=0 + w:hanging=1560 metni sayfa soluna taşırır.
+            const rawLeft = asTwips((pEl.style && pEl.style.marginLeft) || '0') + asTwips((pEl.style && pEl.style.paddingLeft) || '0');
+            const right = asTwips((pEl.style && pEl.style.marginRight) || '0');
+            const first = asTwips((pEl.style && pEl.style.textIndent) || '0');
+            const safeLeft = Math.max(0, rawLeft);
+            if (first < 0) {
+                const effHang = Math.min(safeLeft, -first);
+                bodyParts.push(`${pad}    <w:ind w:left="${safeLeft}" w:right="${right}" w:hanging="${effHang}"/>`);
+            } else {
+                bodyParts.push(`${pad}    <w:ind w:left="${safeLeft}" w:right="${right}" w:firstLine="${first}"/>`);
+            }
+            if (jcVal !== 'left') {
+                bodyParts.push(`${pad}    <w:jc w:val="${jcVal}"/>`);
+            }
+            bodyParts.push(`${pad}  </w:pPr>`);
+
+            if (runs.length === 0 || !hasVisibleText) {
+                // HTML'de boş paragraf <p><br></p> tek satırdır; Word'de <w:br/> 2 satır yüksekliği üretir.
+                bodyParts.push(`${pad}  <w:r><w:t></w:t></w:r>`);
+            } else {
+                for (let run of runs) {
+                    if (run.isBreak) {
+                        bodyParts.push(`${pad}  <w:r><w:br/></w:r>`);
+                        continue;
+                    }
+                    if (run.isTab) {
+                        bodyParts.push(`${pad}  <w:r><w:tab/></w:r>`);
+                        continue;
+                    }
+                    const rPrXml = [
+                        run.state.family ? `<w:rFonts w:ascii="${escapeXml(run.state.family)}" w:hAnsi="${escapeXml(run.state.family)}"/>` : '',
+                        run.state.bold ? '<w:b/>' : '',
+                        run.state.italic ? '<w:i/>' : '',
+                        run.state.underline ? '<w:u w:val="single"/>' : '',
+                        run.state.strike ? '<w:strike/>' : '',
+                        run.state.sizePt ? `<w:sz w:val="${run.state.sizePt * 2}"/><w:szCs w:val="${run.state.sizePt * 2}"/>` : '',
+                        run.state.color ? `<w:color w:val="${run.state.color}"/>` : ''
+                    ].join('');
+
+                    const parts = (run.text || '').split('\t');
+                    for (let pi = 0; pi < parts.length; pi++) {
+                        if (parts[pi]) {
+                            bodyParts.push(`${pad}  <w:r>`);
+                            if (rPrXml) bodyParts.push(`${pad}    <w:rPr>${rPrXml}</w:rPr>`);
+                            bodyParts.push(`${pad}    <w:t xml:space="preserve">${escapeXml(parts[pi])}</w:t>`);
+                            bodyParts.push(`${pad}  </w:r>`);
+                        }
+                        if (pi < parts.length - 1) {
+                            bodyParts.push(`${pad}  <w:r><w:tab/></w:r>`);
+                        }
+                    }
+                }
+            }
+            bodyParts.push(`${pad}</w:p>`);
+        };
+
         const bodyParts = [];
         const pages = editorEl.querySelectorAll('.udf-page');
         const rootElements = pages.length > 0 ? Array.from(pages) : [editorEl];
@@ -1927,6 +2112,9 @@
                 if (el.nodeType === 1 && (el.getAttribute('contenteditable') === 'false' || el.classList.contains('pb-spacer'))) continue;
                 if (el.classList && (
                     el.classList.contains('udf-watermark') ||
+                    el.classList.contains('a4-watermark-layer') ||
+                    el.classList.contains('page-boundaries-layer') ||
+                    el.classList.contains('ude-page-seal-ribbon') ||
                     el.classList.contains('udf-seal-stamp') ||
                     el.classList.contains('udf-footer-bar') ||
                     el.classList.contains('udf-header')
@@ -1935,17 +2123,27 @@
                 }
 
                 if (el.tagName && el.tagName.toLowerCase() === 'table') {
-                    // TABLO
+                    // TABLO (borderNone ise Word kenarlıklarını tamamen kaldır: w:val="none")
+                    const isBorderNone = el.getAttribute('data-border') === 'borderNone' ||
+                        el.style.borderStyle === 'none' ||
+                        el.style.border === 'none';
+                    const bVal = isBorderNone ? 'none' : 'single';
+                    const bSz = isBorderNone ? '0' : '4';
+
                     bodyParts.push('    <w:tbl>');
                     bodyParts.push('      <w:tblPr>');
+                    bodyParts.push('        <w:tblW w:w="5000" w:type="pct"/>');
                     bodyParts.push('        <w:tblBorders>');
-                    bodyParts.push('          <w:top w:val="single" w:sz="4" w:space="0" w:color="auto"/>');
-                    bodyParts.push('          <w:left w:val="single" w:sz="4" w:space="0" w:color="auto"/>');
-                    bodyParts.push('          <w:bottom w:val="single" w:sz="4" w:space="0" w:color="auto"/>');
-                    bodyParts.push('          <w:right w:val="single" w:sz="4" w:space="0" w:color="auto"/>');
-                    bodyParts.push('          <w:insideH w:val="single" w:sz="4" w:space="0" w:color="auto"/>');
-                    bodyParts.push('          <w:insideV w:val="single" w:sz="4" w:space="0" w:color="auto"/>');
+                    bodyParts.push(`          <w:top w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="auto"/>`);
+                    bodyParts.push(`          <w:left w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="auto"/>`);
+                    bodyParts.push(`          <w:bottom w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="auto"/>`);
+                    bodyParts.push(`          <w:right w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="auto"/>`);
+                    bodyParts.push(`          <w:insideH w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="auto"/>`);
+                    bodyParts.push(`          <w:insideV w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="auto"/>`);
                     bodyParts.push('        </w:tblBorders>');
+                    if (isBorderNone) {
+                        bodyParts.push('        <w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar>');
+                    }
                     bodyParts.push('      </w:tblPr>');
 
                     const rows = el.querySelectorAll('tr');
@@ -1956,113 +2154,27 @@
                         for (let c = 0; c < cells.length; c++) {
                             const cell = cells[c];
                             bodyParts.push('        <w:tc>');
-                            bodyParts.push('          <w:p>');
-                            bodyParts.push('            <w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>');
-                            const cellRuns = extractRunsFromNode(cell);
-                            if (cellRuns.length === 0) {
-                                bodyParts.push('            <w:r><w:t></w:t></w:r>');
-                            } else {
-                                for (let cr of cellRuns) {
-                                    if (cr.isTab) {
-                                        bodyParts.push('            <w:r><w:tab/></w:r>');
-                                        continue;
-                                    }
-                                    bodyParts.push('            <w:r>');
-                                    bodyParts.push('              <w:rPr>');
-                                    if (cr.state.bold) bodyParts.push('                <w:b/>');
-                                    if (cr.state.italic) bodyParts.push('                <w:i/>');
-                                    if (cr.state.underline) bodyParts.push('                <w:u w:val="single"/>');
-                                    bodyParts.push(`                <w:sz w:val="${(cr.state.sizePt || 11) * 2}"/>`);
-                                    bodyParts.push('              </w:rPr>');
-                                    bodyParts.push(`              <w:t xml:space="preserve">${escapeXml(cr.text)}</w:t>`);
-                                    bodyParts.push('            </w:r>');
-                                }
+                            const cellW = (cell.style && cell.style.width) || '';
+                            const wPct = cellW.match(/([\d.]+)%/);
+                            if (wPct) {
+                                bodyParts.push(`          <w:tcPr><w:tcW w:w="${Math.round(parseFloat(wPct[1]) * 50)}" w:type="pct"/></w:tcPr>`);
                             }
-                            bodyParts.push('          </w:p>');
+                            // Hücre içindeki her paragrafı ayrı <w:p> olarak hizalama, font, renk ve satır sonlarıyla aktar
+                            const cellBlocks = Array.from(cell.querySelectorAll(':scope > p, :scope > div'));
+                            if (cellBlocks.length > 0) {
+                                for (const cb of cellBlocks) {
+                                    emitParagraphXml(cb, '          ', true);
+                                }
+                            } else {
+                                emitParagraphXml(cell, '          ', true);
+                            }
                             bodyParts.push('        </w:tc>');
                         }
                         bodyParts.push('      </w:tr>');
                     }
                     bodyParts.push('    </w:tbl>');
                 } else {
-                    // PARAGRAF (UYAP Birebir Boşluksuz ve Hizalı)
-                    const alignCss = el.style.textAlign || 'left';
-                    let jcVal = 'left';
-                    if (alignCss === 'center') jcVal = 'center';
-                    else if (alignCss === 'right') jcVal = 'right';
-                    else if (alignCss === 'justify') jcVal = 'both';
-
-                    let indentDxa = 0;
-                    if (el.style.textIndent) {
-                        const m = el.style.textIndent.match(/([\d.]+)\s*(pt|px|cm)/i);
-                        if (m) {
-                            const val = parseFloat(m[1]);
-                            const unit = m[2].toLowerCase();
-                            indentDxa = unit === 'cm' ? Math.round(val * 566.929) : Math.round(val * 20);
-                        }
-                    }
-
-                    bodyParts.push('    <w:p>');
-                    bodyParts.push('      <w:pPr>');
-                    // OpenXML CT_PPr Strict Order: tabs -> spacing -> ind -> jc
-                    const stops = parseTabStops(el.getAttribute('data-tabset'));
-                    if (stops.length) {
-                        bodyParts.push('        <w:tabs>');
-                        for (const stop of stops) bodyParts.push(`          <w:tab w:val="${stop.align===1?'right':stop.align===2?'center':'left'}" w:pos="${Math.round((stop.rawPos !== undefined ? stop.rawPos : stop.pos)*20)}"/>`);
-                        bodyParts.push('        </w:tabs>');
-                    }
-                    const asTwips = value => {
-                        const n = parseFloat(value) || 0;
-                        return Math.round(n * (/px$/.test(value) ? 15 : /cm$/.test(value) ? 566.929 : 20));
-                    };
-                    const before = asTwips(el.style.paddingTop || el.style.marginTop || '0');
-                    const after = asTwips(el.style.paddingBottom || el.style.marginBottom || '0');
-                    const line = Math.round(240 * (1.15 + (parseFloat(el.getAttribute('data-linespacing')) || 0)));
-                    bodyParts.push(`        <w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="auto"/>`);
-                    const left = asTwips(el.style.marginLeft || '0');
-                    const right = asTwips(el.style.marginRight || '0');
-                    const first = asTwips(el.style.textIndent || '0');
-                    bodyParts.push(`        <w:ind w:left="${left}" w:right="${right}" ${first < 0 ? 'w:hanging="'+(-first)+'"' : 'w:firstLine="'+first+'"'}/>`);
-                    if (jcVal !== 'left') {
-                        bodyParts.push(`        <w:jc w:val="${jcVal}"/>`);
-                    }
-                    bodyParts.push('      </w:pPr>');
-
-                    const runs = extractRunsFromNode(el);
-                    if (runs.length === 0) {
-                        bodyParts.push('      <w:r><w:t></w:t></w:r>');
-                    } else {
-                        for (let run of runs) {
-                            if (run.isTab) {
-                                bodyParts.push('      <w:r><w:tab/></w:r>');
-                                continue;
-                            }
-
-                            const rPrXml = [
-                                run.state.family ? `<w:rFonts w:ascii="${escapeXml(run.state.family)}" w:hAnsi="${escapeXml(run.state.family)}"/>` : '',
-                                run.state.bold ? '<w:b/>' : '',
-                                run.state.italic ? '<w:i/>' : '',
-                                run.state.underline ? '<w:u w:val="single"/>' : '',
-                                run.state.strike ? '<w:strike/>' : '',
-                                run.state.sizePt ? `<w:sz w:val="${run.state.sizePt * 2}"/><w:szCs w:val="${run.state.sizePt * 2}"/>` : '',
-                                run.state.color ? `<w:color w:val="${run.state.color}"/>` : ''
-                            ].join('');
-
-                            const parts = (run.text || '').split('\t');
-                            for (let pi = 0; pi < parts.length; pi++) {
-                                if (parts[pi]) {
-                                    bodyParts.push('      <w:r>');
-                                    if (rPrXml) bodyParts.push('        <w:rPr>' + rPrXml + '</w:rPr>');
-                                    bodyParts.push(`        <w:t xml:space="preserve">${escapeXml(parts[pi])}</w:t>`);
-                                    bodyParts.push('      </w:r>');
-                                }
-                                if (pi < parts.length - 1) {
-                                    bodyParts.push('      <w:r><w:tab/></w:r>');
-                                }
-                            }
-                        }
-                    }
-                    bodyParts.push('    </w:p>');
+                    emitParagraphXml(el, '    ', false);
                 }
             }
 

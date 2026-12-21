@@ -218,3 +218,51 @@ test('Swing sekme paritesi, sağ üst mühür rozeti ve tek sayfada 1/1 gizleme'
 
   env.close();
 });
+
+test('DOCX dışa aktarım paritesi: borderNone gizli kenarlık, hanging+paddingLeft, hücre içi paragraflar/renk ve rich footer', async () => {
+  const env = createEnv(
+    '<div id="editor">' +
+      '<p data-tabset="54.0:0:0" style="padding-left:78pt;text-indent:-78pt"><span style="font-weight:bold">Sayı</span><span class="udf-tab"></span><span>: 2026/1</span></p>' +
+      '<table data-border="borderNone"><tr><td style="width:100%">' +
+        '<p style="text-align:center"><span style="font-weight:bold">Ad Soyad</span></p>' +
+        '<p style="text-align:center"><span style="color:#fd0000;font-style:italic">e-imzalıdır</span></p>' +
+      '</td></tr></table>' +
+    '</div>'
+  );
+  env.load('uki-core');
+  const blob = await env.w.UkiCore.exportDocxBlob(
+    env.w.document.getElementById('editor'),
+    { leftMarginCm: '2.5', rightMarginCm: '2.5', topMarginCm: '2.5', bottomMarginCm: '2.5' },
+    {
+      webId: 'TEST-WEBID',
+      footerElement: {
+        hasPageNumber: false,
+        paragraphs: [
+          { alignment: 'center', runs: [{ text: 'Güvenli e-imza notu', size: 8, foreground: '#fd0000' }] },
+          { tabSet: '185.0:0:0,344.0:0:0', runs: [{ text: 'Adres: A\t\t\t\tSağ: B', size: 8 }] }
+        ]
+      }
+    }
+  );
+  const zip = await JSZip.loadAsync(Buffer.from(await blob.arrayBuffer()));
+  const docXml = await zip.file('word/document.xml').async('string');
+  const ftrXml = await zip.file('word/footer1.xml').async('string');
+
+  // 1. Hanging paragrafta w:left = w:hanging = 1560 (sol kenara taşma yok)
+  assert.ok(docXml.includes('w:left="1560"') && docXml.includes('w:hanging="1560"'), docXml);
+  // 2. borderNone tablo kenarlıkları w:val="none"
+  assert.ok(docXml.includes('<w:top w:val="none" w:sz="0"'), docXml);
+  assert.ok(!docXml.includes('<w:top w:val="single"'), docXml);
+  // 3. Hücre içi 2 ayrı <w:p>, merkez hizalama ve kırmızı renk korunur
+  assert.ok((docXml.match(/<w:jc w:val="center"\/>/g) || []).length >= 2, docXml);
+  assert.ok(docXml.includes('<w:color w:val="fd0000"/>'), docXml);
+  assert.ok(docXml.includes('<w:i/>'), docXml);
+  // 4. Rich footer içerikleri word/footer1.xml içine yazılır ve fazla sekmeler tek durağa indirgenir
+  assert.ok(ftrXml.includes('Güvenli e-imza notu'), ftrXml);
+  assert.ok(ftrXml.includes('<w:color w:val="fd0000"/>'), ftrXml);
+  assert.ok(ftrXml.includes('Adres: A') && ftrXml.includes('Sağ: B'), ftrXml);
+  assert.equal((ftrXml.match(/<w:tab\/>/g) || []).length, 1, ftrXml);
+  assert.ok(ftrXml.includes('TEST-WEBID'), ftrXml);
+
+  env.close();
+});
