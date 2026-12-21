@@ -1918,15 +1918,39 @@ document.addEventListener('DOMContentLoaded', () => {
         if (b) b.addEventListener('click', enableEditingFromSigned);
     });
 
+    let currentFileFingerprint = '';
+    async function computeBufferFingerprint(buffer) {
+        try {
+            if (window.crypto && window.crypto.subtle) {
+                const h = await window.crypto.subtle.digest('SHA-256', buffer);
+                return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+        } catch (e) {}
+        const u = new Uint8Array(buffer);
+        return u.length + ':' + Array.from(u.slice(0, 32)).join(',');
+    }
+
     async function loadUdfFile(file, shared = false) {
         try {
             setStatus('Dosya açılıyor...');
             const buffer = await file.arrayBuffer();
+            const fp = await computeBufferFingerprint(buffer);
+            // UYAP 5.2.00: Aynı UDF belgesinin ikinci kez açılmasını önleme kontrolü
+            if (!shared && currentFileFingerprint && fp === currentFileFingerprint && currentFileName) {
+                const reopen = window.UkiDialog && window.UkiDialog.confirm
+                    ? await window.UkiDialog.confirm(`"${file.name}" belgesi zaten açık. Yeniden açmak ister misiniz?`, { title: 'Belge Zaten Açık (UYAP 5.2.00)', okText: 'Yeniden Aç' })
+                    : true;
+                if (!reopen) {
+                    setStatus('Hazır');
+                    return false;
+                }
+            }
             const udfModel = await UkiCore.parseUdf(buffer);
             if (shared && documentDirty && !await UkiDialog.confirm('Kaydedilmemiş değişiklikleriniz kaybolacak. Paylaşılan belge açılsın mı?', { title: 'Paylaşılan UDF', okText: 'Belgeyi aç' })) {
                 setStatus('Hazır');
                 return false;
             }
+            currentFileFingerprint = fp;
             currentDocModel = udfModel;
 
             currentFileName = file.name;
@@ -1957,7 +1981,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderElectronicSeal(sigList);
                 if (signatureBadge) {
                     signatureBadge.style.display = 'inline-flex';
-                    if (signatureBadgeText) signatureBadgeText.textContent = `E-İmzalı (${sigList.length})`;
+                    signatureBadge.title = 'İmzalı Doküman — Elektronik imza detaylarını görüntülemek için tıklayın';
+                    if (signatureBadgeText) signatureBadgeText.textContent = `İmzalı Doküman (${sigList.length})`;
                 }
                 setSignedReadOnly(true);
             } else {
@@ -3802,7 +3827,7 @@ Sakarya Yazı İşleri Müdürü – 139329
         parseStops(curP).forEach(st => {
             const el = document.createElement('div');
             el.className = 'ruler-tabstop align-' + st.align;
-            el.style.left = (ml + st.pos * 0.98 * 96 / 72) + 'px';
+            el.style.left = (ml + st.pos * 96 / 72) + 'px';
             el.title = 'Sekme durağı (' + (Math.round(st.pos / 28.3465 * 100) / 100) + ' cm) — kaldırmak için çift tıklayın';
             el.addEventListener('dblclick', (e) => {
                 e.stopPropagation();
@@ -3819,11 +3844,11 @@ Sakarya Yazı İşleri Müdürü – 139329
         const firstIndentMarker = document.querySelector('.ruler-first-indent');
         const hangingIndentMarker = document.querySelector('.ruler-hanging-indent');
         if (firstIndentMarker) {
-            const fliPx = (fliVal + liVal) * 0.98 * 96 / 72;
+            const fliPx = (fliVal + liVal) * 96 / 72;
             firstIndentMarker.style.transform = `translateX(${fliPx}px)`;
         }
         if (hangingIndentMarker) {
-            const hangPx = (hangVal + liVal) * 0.98 * 96 / 72;
+            const hangPx = (hangVal + liVal) * 96 / 72;
             hangingIndentMarker.style.transform = `translateX(${hangPx}px)`;
         }
     }
@@ -4992,6 +5017,89 @@ function openColorPicker(pickerId, ev) {
     const kvkkFindingsList = document.getElementById('kvkk-findings-list');
     const kvkkCheckAll = document.getElementById('kvkk-check-all');
 
+    const kvkkProfileSelect = document.getElementById('kvkk-profile-select');
+    const kvkkOptCaseNo = document.getElementById('kvkk-opt-case-no');
+    const kvkkOptCourtCity = document.getElementById('kvkk-opt-court-city');
+    const kvkkOptTechId = document.getElementById('kvkk-opt-tech-id');
+    const kvkkOptStripMeta = document.getElementById('kvkk-opt-strip-meta');
+    const kvkkSpecialWarnings = document.getElementById('kvkk-special-warnings');
+    const kvkkMetaSummary = document.getElementById('kvkk-meta-summary');
+    const kvkkCustomOrig = document.getElementById('kvkk-custom-orig');
+    const kvkkCustomRep = document.getElementById('kvkk-custom-rep');
+    const kvkkBtnAddCustom = document.getElementById('kvkk-btn-add-custom');
+    const btnKvkkExportAudit = document.getElementById('btn-kvkk-export-audit');
+    let lastKvkkAudit = null;
+
+    function escapeKvkkText(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getKvkkScanOptions() {
+        const profileId = (kvkkProfileSelect && kvkkProfileSelect.value) || 'yargi';
+        const prof = (window.UkiKvkk && window.UkiKvkk.profiles && window.UkiKvkk.profiles[profileId]) || null;
+        const cats = new Set(prof ? prof.includeCategories : ['tc', 'phone', 'iban', 'plate', 'email', 'person', 'parent', 'birth', 'address', 'sicil', 'verify_qr']);
+        if (kvkkOptCaseNo) { if (kvkkOptCaseNo.checked) cats.add('case_no'); else cats.delete('case_no'); }
+        if (kvkkOptCourtCity) { if (kvkkOptCourtCity.checked) cats.add('court_city'); else cats.delete('court_city'); }
+        if (kvkkOptTechId) { if (kvkkOptTechId.checked) cats.add('tech_id'); else cats.delete('tech_id'); }
+        if (kvkkOptStripMeta) { if (kvkkOptStripMeta.checked) cats.add('verify_qr'); else cats.delete('verify_qr'); }
+        return {
+            profileId,
+            includeCategories: Array.from(cats),
+            docModel: currentDocModel || null
+        };
+    }
+
+    function renderKvkkFindingsTable(findings) {
+        if (!kvkkFindingsList) return;
+        if (!findings.length) {
+            kvkkFindingsList.innerHTML = '<p style="color:#059669; margin:16px 0; text-align:center; font-weight:500;">✅ Belgede seçili profile göre maskelenecek kişisel veri bulunmadı.</p>';
+            return;
+        }
+        const badgeColors = {
+            tc: '#dc2626', vkn: '#b91c1c', passport: '#991b1b', nufus: '#be123c',
+            person: '#d97706', address: '#059669', parent: '#4f46e5', birth: '#ea580c',
+            phone: '#2563eb', iban: '#7c3aed', plate: '#0891b2', email: '#0284c7',
+            sicil: '#475569', case_no: '#0f766e', tech_id: '#6d28d9', court_city: '#334155',
+            verify_qr: '#dc2626', custom: '#0f172a'
+        };
+        let tableHtml = `
+            <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+                <thead>
+                    <tr style="background:#f1f5f9; text-align:left; border-bottom:1px solid #cbd5e1;">
+                        <th style="padding:5px 6px; width:28px;"></th>
+                        <th style="padding:5px 6px; width:135px;">Veri Türü</th>
+                        <th style="padding:5px 6px; width:64px;">Kaynak</th>
+                        <th style="padding:5px 6px;">Orijinal Değer</th>
+                        <th style="padding:5px 6px; width:210px;">Maske Değeri (Düzenlenebilir)</th>
+                    </tr>
+                </thead>
+                <tbody>
+        `;
+        findings.forEach((f, idx) => {
+            const badgeColor = badgeColors[f.type] || '#64748b';
+            const srcLabel = f.source === 'ai' ? '🤖 AI' : f.source === 'schema' ? '🗂 Şema' : f.source === 'meta' ? '🔐 Meta' : f.source === 'custom' ? '✍️ Manuel' : '⚡ Kural';
+            tableHtml += `
+                <tr style="border-bottom:1px solid #f1f5f9;">
+                    <td style="padding:5px 6px; text-align:center;">
+                        <input type="checkbox" class="kvkk-item-chk" data-idx="${idx}" checked>
+                    </td>
+                    <td style="padding:5px 6px;">
+                        <span style="display:inline-block; padding:2px 6px; border-radius:3px; background:${badgeColor}18; color:${badgeColor}; font-weight:600; font-size:10px;">${escapeKvkkText(f.label)}</span>
+                    </td>
+                    <td style="padding:5px 6px; font-size:10px; color:#475569; white-space:nowrap;">${srcLabel}</td>
+                    <td style="padding:5px 6px; font-family:monospace; color:#334155; word-break:break-word;">
+                        <b>${escapeKvkkText(f.original)}</b> <span style="font-size:10px; color:#94a3b8;">(${f.count}×)</span>
+                    </td>
+                    <td style="padding:5px 6px;">
+                        <input type="text" class="ax-input kvkk-row-rep" data-idx="${idx}" value="${escapeKvkkText(f.replacement)}" style="width:100%; box-sizing:border-box; font-size:11px; padding:3px 6px;">
+                    </td>
+                </tr>
+            `;
+        });
+        tableHtml += '</tbody></table>';
+        kvkkFindingsList.innerHTML = tableHtml;
+    }
+
     window.openKvkkModal = function() {
         if (!modalKvkkSetup) return;
         openModal(modalKvkkSetup);
@@ -5001,15 +5109,22 @@ function openColorPicker(pickerId, ev) {
     function getKvkkMaskConfig() {
         return {
             tc: (document.getElementById('kvkk-mask-tc') && document.getElementById('kvkk-mask-tc').value) || '[TC NO GİZLENDİ]',
+            vkn: '[VERGİ/SGK NO GİZLENDİ]',
+            passport: '[PASAPORT/SERİ NO GİZLENDİ]',
+            nufus: '[NÜFUS KAYIT BİLGİSİ GİZLENDİ]',
             phone: (document.getElementById('kvkk-mask-phone') && document.getElementById('kvkk-mask-phone').value) || '[TELEFON GİZLENDİ]',
-            iban: (document.getElementById('kvkk-mask-iban') && document.getElementById('kvkk-mask-iban').value) || '[IBAN GİZLENDİ]',
+            iban: (document.getElementById('kvkk-mask-iban') && document.getElementById('kvkk-mask-iban').value) || '[IBAN/HESAP GİZLENDİ]',
             plate: (document.getElementById('kvkk-mask-plate') && document.getElementById('kvkk-mask-plate').value) || '[PLAKA GİZLENDİ]',
-            email: (document.getElementById('kvkk-mask-email') && document.getElementById('kvkk-mask-email').value) || '[E-POSTA GİZLENDİ]',
+            email: (document.getElementById('kvkk-mask-email') && document.getElementById('kvkk-mask-email').value) || '[E-POSTA/KEP GİZLENDİ]',
             person: (document.getElementById('kvkk-mask-person') && document.getElementById('kvkk-mask-person').value) || 'initials',
             address: (document.getElementById('kvkk-mask-address') && document.getElementById('kvkk-mask-address').value) || '[ADRES GİZLENDİ]',
             parent: (document.getElementById('kvkk-mask-parent') && document.getElementById('kvkk-mask-parent').value) || 'initials',
             birth: (document.getElementById('kvkk-mask-birth') && document.getElementById('kvkk-mask-birth').value) || '[DOĞUM BİLGİSİ GİZLENDİ]',
-            sicil: '[SİCİL GİZLENDİ]'
+            sicil: '[SİCİL GİZLENDİ]',
+            case_no: '[DOSYA NO GİZLENDİ]',
+            tech_id: '[TEKNİK KİMLİK GİZLENDİ]',
+            court_city: '[KURUM/MAHKEME GİZLENDİ]',
+            verify_qr: '[DOĞRULAMA KODU GİZLENDİ]'
         };
     }
 
@@ -5019,6 +5134,7 @@ function openColorPicker(pickerId, ev) {
         if (!editorEl) return;
 
         window.UkiKvkk.defaultMasks = getKvkkMaskConfig();
+        const opts = getKvkkScanOptions();
 
         if (useAI) {
             if (btnKvkkAiScan) btnKvkkAiScan.disabled = true;
@@ -5026,94 +5142,125 @@ function openColorPicker(pickerId, ev) {
                 kvkkScanStatus.textContent = '🤖 Yapay Zeka ile derin taranıyor...';
                 kvkkScanStatus.style.color = '#7c3aed';
             }
-            kvkkFindingsList.innerHTML = '<div style="text-align:center; padding:20px; color:#6366f1;"><span style="display:inline-block; animation:spin 1s linear infinite; font-size:20px;">🌀</span><div style="margin-top:8px; font-weight:500;">Yapay Zeka ve Anlamsal Hukuk Motoru belgeyi inceliyor...</div></div>';
+            kvkkFindingsList.innerHTML = '<div style="text-align:center; padding:20px; color:#6366f1;"><div style="font-weight:500;">Yapay Zeka ve Anlamsal Hukuk Motoru belgeyi inceliyor...</div></div>';
         }
 
         let findings = [];
         try {
             if (useAI && typeof window.UkiKvkk.scanWithAI === 'function') {
-                findings = await window.UkiKvkk.scanWithAI(editorEl, getKvkkMaskConfig());
+                findings = await window.UkiKvkk.scanWithAI(editorEl, getKvkkMaskConfig(), opts);
             } else {
-                findings = window.UkiKvkk.scanDocument(editorEl, getKvkkMaskConfig());
+                findings = window.UkiKvkk.scanDocument(editorEl, getKvkkMaskConfig(), opts);
             }
         } catch (err) {
             console.error('[KVKK] Tarama hatası:', err);
-            findings = window.UkiKvkk.scanDocument(editorEl, getKvkkMaskConfig());
+            findings = window.UkiKvkk.scanDocument(editorEl, getKvkkMaskConfig(), opts);
         } finally {
             if (btnKvkkAiScan) btnKvkkAiScan.disabled = false;
         }
 
+        const spec = window.UkiKvkk.lastSpecialCategories || [];
+        if (kvkkSpecialWarnings) {
+            if (spec.length) {
+                kvkkSpecialWarnings.style.display = 'block';
+                kvkkSpecialWarnings.innerHTML = '<b>⚠️ KVKK m.6 Özel Nitelikli Veri Uyarısı (7499/2024):</b> ' +
+                    spec.map(s => `${escapeKvkkText(s.label)} (${s.count})`).join(' · ') +
+                    ' — Bu ifadeleri bağlamıyla elle kontrol etmeniz önerilir.';
+            } else {
+                kvkkSpecialWarnings.style.display = 'none';
+            }
+        }
+
+        const meta = window.UkiKvkk.lastMetaFindings || [];
+        if (kvkkMetaSummary) {
+            if (meta.length && (!kvkkOptStripMeta || kvkkOptStripMeta.checked)) {
+                kvkkMetaSummary.style.display = 'block';
+                kvkkMetaSummary.innerHTML = '<b>🔐 Otomatik Temizlenecek Meta Veriler / İzler:</b> ' +
+                    meta.map(m => escapeKvkkText(m.label)).join(' · ');
+            } else {
+                kvkkMetaSummary.style.display = 'none';
+            }
+        }
+
         if (kvkkScanStatus) {
-            const aiPrefix = useAI ? '🤖 Yapay Zeka & Kural: ' : '⚡ Kural Motoru: ';
-            kvkkScanStatus.textContent = findings.length ? `${aiPrefix}${findings.length} adet kişisel veri türü tespit edildi.` : 'Kişisel veri tespit edilmedi.';
-            kvkkScanStatus.style.color = findings.length ? (useAI ? '#7c3aed' : '#b45309') : '#059669';
+            const aiPrefix = useAI ? '🤖 AI + Kural: ' : '⚡ KVKK Tarama: ';
+            kvkkScanStatus.textContent = findings.length
+                ? `${aiPrefix}${findings.length} bulgu` + (meta.length ? ` + ${meta.length} meta iz` : '')
+                : (meta.length ? `Metinde bulgu yok; ${meta.length} meta iz temizlenecek.` : 'Kişisel veri tespit edilmedi.');
+            kvkkScanStatus.style.color = (findings.length || meta.length) ? (useAI ? '#7c3aed' : '#b45309') : '#059669';
         }
 
-        if (!findings.length) {
-            kvkkFindingsList.innerHTML = '<p style="color:#059669; margin:16px 0; text-align:center; font-weight:500;">✅ Belgede T.C. Kimlik, şahıs ismi, adres veya diğer kişisel verilere rastlanmadı.</p>';
-            return;
-        }
+        renderKvkkFindingsTable(findings);
+    }
 
-        let tableHtml = `
-            <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
-                <thead>
-                    <tr style="background:#f1f5f9; text-align:left; border-bottom:1px solid #cbd5e1;">
-                        <th style="padding:5px 6px; width:28px;"></th>
-                        <th style="padding:5px 6px; width:110px;">Veri Türü</th>
-                        <th style="padding:5px 6px; width:65px;">Kaynak</th>
-                        <th style="padding:5px 6px;">Orijinal Değer</th>
-                        <th style="padding:5px 6px; width:220px;">Maske Değeri (Düzenlenebilir)</th>
-                    </tr>
-                </thead>
-                <tbody>
-        `;
-
-        function escapeText(str) {
-            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        }
-
-        const badgeColors = {
-            tc: '#dc2626',
-            person: '#d97706',
-            address: '#059669',
-            parent: '#4f46e5',
-            birth: '#ea580c',
-            phone: '#2563eb',
-            iban: '#7c3aed',
-            plate: '#0891b2',
-            email: '#0284c7',
-            sicil: '#475569'
-        };
-
-        findings.forEach((f, idx) => {
-            const badgeColor = badgeColors[f.type] || '#64748b';
-            const sourceBadge = f.source === 'ai' 
-                ? '<span style="display:inline-block; padding:1px 5px; border-radius:3px; background:#f5f3ff; color:#7c3aed; font-weight:600; font-size:10px;">🤖 AI</span>'
-                : '<span style="display:inline-block; padding:1px 5px; border-radius:3px; background:#f1f5f9; color:#64748b; font-weight:600; font-size:10px;">⚡ Kural</span>';
-
-            tableHtml += `
-                <tr style="border-bottom:1px solid #f1f5f9;">
-                    <td style="padding:5px 6px; text-align:center;">
-                        <input type="checkbox" class="kvkk-item-chk" data-idx="${idx}" checked>
-                    </td>
-                    <td style="padding:5px 6px;">
-                        <span style="display:inline-block; padding:2px 6px; border-radius:3px; background:${badgeColor}18; color:${badgeColor}; font-weight:600; font-size:10.5px;">${escapeText(f.label)}</span>
-                    </td>
-                    <td style="padding:5px 6px;">
-                        ${sourceBadge}
-                    </td>
-                    <td style="padding:5px 6px; font-family:monospace; color:#334155; word-break:break-word;">
-                        <b>${escapeText(f.original)}</b> <span style="font-size:10px; color:#94a3b8;">(${f.count} adet)</span>
-                    </td>
-                    <td style="padding:5px 6px;">
-                        <input type="text" class="ax-input kvkk-row-rep" data-idx="${idx}" value="${escapeText(f.replacement)}" style="width:100%; box-sizing:border-box; font-size:11px; padding:3px 6px;">
-                    </td>
-                </tr>
-            `;
+    if (kvkkProfileSelect) {
+        kvkkProfileSelect.addEventListener('change', () => {
+            const p = window.UkiKvkk && window.UkiKvkk.profiles && window.UkiKvkk.profiles[kvkkProfileSelect.value];
+            if (p) {
+                if (kvkkOptCaseNo) kvkkOptCaseNo.checked = p.includeCategories.includes('case_no');
+                if (kvkkOptCourtCity) kvkkOptCourtCity.checked = p.includeCategories.includes('court_city');
+                if (kvkkOptTechId) kvkkOptTechId.checked = p.includeCategories.includes('tech_id');
+                if (kvkkOptStripMeta) kvkkOptStripMeta.checked = !!p.stripVerifyAndQr;
+            }
+            runKvkkScan(false);
         });
-
-        tableHtml += '</tbody></table>';
-        kvkkFindingsList.innerHTML = tableHtml;
+    }
+    [kvkkOptCaseNo, kvkkOptCourtCity, kvkkOptTechId, kvkkOptStripMeta].forEach(el => {
+        if (el) el.addEventListener('change', () => runKvkkScan(false));
+    });
+    if (kvkkBtnAddCustom) {
+        kvkkBtnAddCustom.addEventListener('click', () => {
+            if (!window.UkiKvkk || !kvkkCustomOrig) return;
+            const orig = kvkkCustomOrig.value.trim();
+            if (orig.length < 2) return;
+            const rep = (kvkkCustomRep && kvkkCustomRep.value.trim()) || '[GİZLENDİ]';
+            window.UkiKvkk.lastScanResults = window.UkiKvkk.lastScanResults || [];
+            window.UkiKvkk.lastScanResults.unshift({
+                type: 'custom',
+                label: 'Manuel Eklendi',
+                original: orig,
+                replacement: rep,
+                count: 1,
+                source: 'custom'
+            });
+            // Çok kelimeli manuel isimlerde tekil ad/soyad ve G. SOYAD / Ad S. varyantlarını da otomatik ekle
+            if (orig.includes(' ') && typeof window.UkiKvkk.buildNameVariants === 'function') {
+                const vars = window.UkiKvkk.buildNameVariants(orig);
+                const edText = (document.getElementById('editor')?.textContent || '');
+                vars.forEach(v => {
+                    const foldedHay = window.UkiKvkk.foldTurkish ? window.UkiKvkk.foldTurkish(edText) : edText.toLowerCase();
+                    const foldedNeedle = window.UkiKvkk.foldTurkish ? window.UkiKvkk.foldTurkish(v.text) : v.text.toLowerCase();
+                    if (foldedHay.includes(foldedNeedle)) {
+                        window.UkiKvkk.lastScanResults.push({
+                            type: 'person',
+                            label: v.kind === 'token' ? 'Manuel Varyant (Tekil)' : 'Manuel Kısaltma',
+                            original: v.text,
+                            replacement: rep,
+                            count: 1,
+                            source: 'variant'
+                        });
+                    }
+                });
+            }
+            kvkkCustomOrig.value = '';
+            renderKvkkFindingsTable(window.UkiKvkk.lastScanResults);
+        });
+    }
+    if (btnKvkkExportAudit) {
+        btnKvkkExportAudit.addEventListener('click', () => {
+            const report = lastKvkkAudit || (window.UkiKvkk && window.UkiKvkk.buildAuditReport ? window.UkiKvkk.buildAuditReport(window.UkiKvkk.lastScanResults || [], 0) : null);
+            if (!report) return;
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `kvkk-islem-tutanagi-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+            showToast('KVKK işlem tutanağı indirildi (orijinal veri içermez).', 'success');
+        });
     }
 
     if (btnKvkkScan) {
@@ -5133,21 +5280,22 @@ function openColorPicker(pickerId, ev) {
 
     if (btnKvkkApply) {
         btnKvkkApply.addEventListener('click', () => {
-            if (!window.UkiKvkk || !window.UkiKvkk.lastScanResults) return;
+            if (!window.UkiKvkk) return;
             const editorEl = document.getElementById('editor');
             if (!editorEl) return;
 
             const chks = document.querySelectorAll('.kvkk-item-chk');
             const selectedReplacements = [];
-
             chks.forEach(chk => {
                 if (chk.checked) {
                     const idx = parseInt(chk.getAttribute('data-idx'), 10);
-                    const item = window.UkiKvkk.lastScanResults[idx];
+                    const item = (window.UkiKvkk.lastScanResults || [])[idx];
                     if (item) {
                         const repInput = document.querySelector(`.kvkk-row-rep[data-idx="${idx}"]`);
                         const customRep = repInput ? repInput.value.trim() : item.replacement;
                         selectedReplacements.push({
+                            type: item.type,
+                            count: item.count,
                             original: item.original,
                             replacement: customRep !== undefined && customRep !== null ? customRep : item.replacement
                         });
@@ -5155,7 +5303,8 @@ function openColorPicker(pickerId, ev) {
                 }
             });
 
-            if (!selectedReplacements.length) {
+            const stripMeta = !kvkkOptStripMeta || kvkkOptStripMeta.checked;
+            if (!selectedReplacements.length && !stripMeta) {
                 showToast('Maskelenecek veri seçilmedi.', 'warning');
                 return;
             }
@@ -5164,9 +5313,42 @@ function openColorPicker(pickerId, ev) {
                 window.UkiHistory.recordSnapshot();
             }
 
-            const count = window.UkiKvkk.applyRedaction(editorEl, selectedReplacements);
+            const count = window.UkiKvkk.applyRedaction(editorEl, selectedReplacements, {
+                stripMeta,
+                onPurgeMeta: () => {
+                    if (currentDocModel) {
+                        currentDocModel.webId = '';
+                        currentDocModel.isSigned = false;
+                        currentDocModel.signatures = [];
+                        if (currentDocModel.docProperties) {
+                            delete currentDocModel.docProperties.uyapsicil;
+                            delete currentDocModel.docProperties.uyapdogrulamakodu;
+                        }
+                        if (currentDocModel.footerElement && Array.isArray(currentDocModel.footerElement.paragraphs)) {
+                            currentDocModel.footerElement.paragraphs.forEach(p => {
+                                (p.runs || []).forEach(r => {
+                                    selectedReplacements.forEach(it => {
+                                        if (r.text && it.original) r.text = r.text.split(it.original).join(it.replacement);
+                                    });
+                                });
+                            });
+                        }
+                    }
+                    renderWatermark('', false);
+                    renderElectronicSeal([]);
+                    if (signatureBadge) signatureBadge.style.display = 'none';
+                    setSignedReadOnly(false);
+                    if (window.UkiPages && typeof window.UkiPages.setFooter === 'function') {
+                        window.UkiPages.setFooter({ webId: '', qrCode: '', showFooter: true });
+                    }
+                    if (window.UkiPages && currentDocModel && typeof window.UkiPages.configure === 'function') {
+                        window.UkiPages.configure(currentDocModel);
+                    }
+                }
+            });
+            lastKvkkAudit = window.UkiKvkk.buildAuditReport ? window.UkiKvkk.buildAuditReport(selectedReplacements, count) : null;
             closeModal(modalKvkkSetup);
-            showToast(`${count} adet kişisel veri başarıyla maskelendi.`, 'success');
+            showToast(`${count} öğe / meta iz KVKK kapsamında temizlendi. (Tutanak için KVKK penceresindeki "Tutanak İndir" butonunu kullanabilirsiniz.)`, 'success');
         });
     }
 

@@ -815,26 +815,57 @@
         const btn = document.getElementById('ude-btn-convert');
         const menu = document.getElementById('ude-convert-menu');
         if (!btn || !menu) return;
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const isHidden = menu.hidden;
-            menu.hidden = !isHidden;
-            btn.setAttribute('aria-expanded', String(isHidden));
-        });
-        menu.querySelectorAll('[data-convert]').forEach(el => {
-            el.addEventListener('click', (e) => {
-                e.stopPropagation();
-                menu.hidden = true;
-                btn.setAttribute('aria-expanded', 'false');
-                convertTo(el.getAttribute('data-convert'));
-            });
-        });
-        document.addEventListener('click', () => {
+        // #ude-top-viewer-toolbar overflow:auto nedeniyle menü kırpılmasın diye body'ye taşı ve fixed konumlandır
+        if (menu.parentElement !== document.body) {
+            document.body.appendChild(menu);
+        }
+        function positionMenu() {
+            const r = btn.getBoundingClientRect();
+            const mw = Math.max(195, menu.offsetWidth || 195);
+            let left = Math.round(r.left);
+            if (left + mw > window.innerWidth - 8) left = Math.max(8, window.innerWidth - mw - 8);
+            const mh = menu.offsetHeight || 280;
+            let top = Math.round(r.bottom + 4);
+            if (top + mh > window.innerHeight - 8 && r.top > mh + 8) {
+                top = Math.round(r.top - mh - 4);
+            }
+            menu.style.position = 'fixed';
+            menu.style.top = top + 'px';
+            menu.style.left = left + 'px';
+            menu.style.right = 'auto';
+        }
+        function closeMenu() {
             if (!menu.hidden) {
                 menu.hidden = true;
                 btn.setAttribute('aria-expanded', 'false');
             }
+        }
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const opening = menu.hidden;
+            if (opening) {
+                document.dispatchEvent(new CustomEvent('uki-menu-open', { detail: 'convert' }));
+                menu.hidden = false;
+                positionMenu();
+                btn.setAttribute('aria-expanded', 'true');
+            } else {
+                closeMenu();
+            }
         });
+        menu.querySelectorAll('[data-convert]').forEach(el => {
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeMenu();
+                convertTo(el.getAttribute('data-convert'));
+            });
+        });
+        document.addEventListener('click', (e) => {
+            if (!menu.contains(e.target) && !btn.contains(e.target)) closeMenu();
+        });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+        document.addEventListener('uki-menu-open', (e) => { if (e.detail !== 'convert') closeMenu(); });
+        window.addEventListener('resize', () => { if (!menu.hidden) positionMenu(); });
+        window.addEventListener('scroll', () => { if (!menu.hidden) positionMenu(); }, true);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initConvertMenu);

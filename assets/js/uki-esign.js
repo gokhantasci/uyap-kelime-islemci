@@ -1,14 +1,60 @@
-/* E-İmza ile imzalama (yerel "Adalet E-İmza" istemcisi üzerinden).
- * Tarayıcı kart/token'a doğrudan erişemez; resmî UDE ile aynı yöntemle bilgisayarda kurulu
- * Adalet E-İmza uygulamasına http://localhost:5975/ üzerinden bağlanılır. Belge ve PIN yalnızca
- * bu yerel uygulamaya gider; hiçbir sunucuya gönderilmez, PIN saklanmaz. */
+/* E-İmza, Mobil İmza (F8), Toplu İmzala (5.3.00) ve APDU / PKCS#11 Ayarları (5.4.06)
+ * Tarayıcı USB akıllı karta veya GSM SIM karta doğrudan erişemez; resmî UDE ile aynı mimariyle
+ * bilgisayarda kurulu Adalet E-İmza istemcisine (varsayılan http://localhost:5975/) bağlanır.
+ * Belge ve PIN yalnızca kullanıcının seçtiği yerel uygulamaya gider; hiçbir harici sunucuya
+ * gönderilmez, PIN ve TCKN kesinlikle saklanmaz. */
 (function (window, document) {
     'use strict';
-    var BASE = 'http://localhost:5975/';
-    var URLS = {
-        certs: BASE + 'api/v1/signature/getCertificates',
-        signUdf: BASE + 'api/v1/docsignature/signUdf'
+
+    var LS_KEY = 'uki_esign_settings_v1';
+    var DEFAULT_SETTINGS = {
+        bridgeUrl: 'http://localhost:5975/',
+        mobileGatewayUrl: 'http://localhost:5975/api/v1/mobilesignature/signUdf',
+        apduActive: false,
+        pkcs11Library: 'auto',
+        fastSignEnabled: false // UYAP 5.4.02: imzalama aşamasında hızlı imza varsayılan kapalı
     };
+
+    // C:\Uyap\Uyap Kelime Islemci\editor_lib.jar -> smartcard-config.xml kütüphaneleri
+    var PKCS11_LIBS = [
+        { id: 'auto', label: 'Otomatik Algıla (Önerilen)' },
+        { id: 'akisp11', label: 'akisp11 — AKİS / Kamu SM (TÜBİTAK)' },
+        { id: 'eTPKCS11', label: 'eTPKCS11 — SafeNet / Aladdin eToken' },
+        { id: 'aetpkss1', label: 'aetpkss1 — SafeSign (e-Güven / Starcos)' },
+        { id: 'siecap11', label: 'siecap11 — CardOS / Siemens' },
+        { id: 'gclib', label: 'gclib — Gemalto / TÜRKTRUST' },
+        { id: 'cs2_pkcs11', label: 'cs2_pkcs11 — Utimaco / e-Tuğra' }
+    ];
+
+    var OPERATORS = [
+        { id: 'TURKCELL', label: 'Turkcell' },
+        { id: 'VODAFONE', label: 'Vodafone' },
+        { id: 'TURKTELEKOM', label: 'Türk Telekom' }
+    ];
+
+    var DOWNLOAD_URL = 'https://eimza.adalet.gov.tr/';
+
+    function loadSettings() {
+        try {
+            var raw = localStorage.getItem(LS_KEY);
+            var parsed = raw ? JSON.parse(raw) : {};
+            return Object.assign({}, DEFAULT_SETTINGS, parsed || {});
+        } catch (e) {
+            return Object.assign({}, DEFAULT_SETTINGS);
+        }
+    }
+
+    function saveSettings(s) {
+        try {
+            localStorage.setItem(LS_KEY, JSON.stringify(s));
+        } catch (e) {}
+    }
+
+    function normBase(url) {
+        var u = String(url || DEFAULT_SETTINGS.bridgeUrl).trim();
+        if (!/^https?:\/\//i.test(u)) u = DEFAULT_SETTINGS.bridgeUrl;
+        return u.endsWith('/') ? u : (u + '/');
+    }
 
     function el(tag, cls, text) {
         var e = document.createElement(tag);
@@ -17,20 +63,25 @@
         return e;
     }
 
-    function clientActive(timeout) {
+    function clientActive(timeout, customBase) {
+        var base = normBase(customBase || loadSettings().bridgeUrl);
         var c = new AbortController();
-        var t = setTimeout(function () { c.abort(); }, timeout || 3000);
-        return fetch(BASE, { method: 'HEAD', mode: 'no-cors', signal: c.signal })
-            .then(function () { return true; }, function () { return false; })
-            .then(function (v) { clearTimeout(t); return v; });
+        var t = setTimeout(function () { c.abort(); }, timeout || 2800);
+        return fetch(base, { method: 'HEAD', mode: 'no-cors', signal: c.signal })
+            .then(function () { clearTimeout(t); return true; }, function () { clearTimeout(t); return false; });
     }
 
     function request(url, opts) {
-        return fetch(url, opts).then(function (r) { return r.json(); }).then(function (j) {
-            if (j && j.metadata && j.metadata.STATUS === 'ERROR') {
-                throw new Error(j.metadata.MESSAGE || 'Adalet E-İmza uygulamasında bilinmeyen bir hata oluştu.');
+        return fetch(url, opts).then(function (r) {
+            if (!r.ok && r.status !== 400 && r.status !== 422) {
+                throw new Error('Yerel servis HTTP ' + r.status + ' döndürdü.');
             }
-            return j && j.data;
+            return r.json();
+        }).then(function (j) {
+            if (j && j.metadata && j.metadata.STATUS === 'ERROR') {
+                throw new Error(j.metadata.MESSAGE || 'E-İmza uygulamasında bilinmeyen bir hata oluştu.');
+            }
+            return j && (j.data !== undefined ? j.data : j);
         });
     }
 
@@ -49,121 +100,223 @@
         return new Blob([u], { type: 'application/octet-stream' });
     }
 
-    function maskCert(c) {
-        var serial = c.subjectSerial || '', subj = c.subject || '';
-        return serial.slice(0, 2) + ' ***** ' + serial.slice(9, 11) + ' ' + subj.slice(0, 2) + ' ***** ' + subj.slice(-2);
+    function triggerDownload(blob, name) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
     }
 
-    var backdrop = null;
+    function maskCert(c) {
+        var serial = c.subjectSerial || '', subj = c.subject || '';
+        if (serial.length >= 11 && subj.length >= 4) {
+            return serial.slice(0, 2) + ' ***** ' + serial.slice(9, 11) + ' ' + subj.slice(0, 2) + ' ***** ' + subj.slice(-2);
+        }
+        return (subj || 'Sertifika') + (serial ? ' (' + serial.slice(0, 2) + '***)' : '');
+    }
 
-    function close() { if (backdrop) { backdrop.remove(); backdrop = null; } }
+    function isCurrentDocEmpty() {
+        var ed = document.getElementById('editor');
+        if (!ed) return true;
+        var clone = ed.cloneNode(true);
+        clone.querySelectorAll('.page-boundaries-layer, .a4-watermark-layer, .a4-antet-layer, .ude-page-seal-ribbon, .pb-spacer').forEach(function (n) { n.remove(); });
+        return (clone.textContent || '').trim().length === 0 && !clone.querySelector('img, svg');
+    }
 
-    function open() {
-        close();
-        backdrop = el('div', 'ax-modal-backdrop');
-        backdrop.style.display = 'flex';
-        var dlg = el('div', 'ax-modal-dialog');
-        dlg.setAttribute('role', 'dialog');
-        dlg.setAttribute('aria-modal', 'true');
-        dlg.style.maxWidth = '520px';
-        var head = el('div', 'ax-modal-header');
-        head.appendChild(el('h3', null, 'Evrak İmzalama'));
-        var x = el('button', 'tool-btn-secondary', '✕');
-        x.type = 'button';
-        x.setAttribute('aria-label', 'Kapat');
-        x.addEventListener('click', close);
-        head.appendChild(x);
-        var body = el('div', 'ax-modal-body');
-        var foot = el('div', 'ax-modal-footer');
-        var closeBtn = el('button', 'tool-btn-secondary', 'Kapat');
-        closeBtn.type = 'button';
-        closeBtn.addEventListener('click', close);
-        foot.appendChild(closeBtn);
-        dlg.appendChild(head);
-        dlg.appendChild(body);
-        dlg.appendChild(foot);
-        backdrop.appendChild(dlg);
-        backdrop.addEventListener('mousedown', function (e) { if (e.target === backdrop) close(); });
-        document.body.appendChild(backdrop);
-        check(body, foot);
+    async function sha256Short(blob) {
+        try {
+            if (window.crypto && window.crypto.subtle) {
+                var buf = await blob.arrayBuffer();
+                var hash = await window.crypto.subtle.digest('SHA-256', buf);
+                var arr = Array.from(new Uint8Array(hash)).slice(0, 8);
+                return arr.map(function (b) { return b.toString(16).padStart(2, '0'); }).join('').toUpperCase();
+            }
+        } catch (e) {}
+        return 'ÖLÇÜLEMEDİ';
     }
 
     function message(body, kind, title, text) {
         body.textContent = '';
         var box = el('div');
-        box.style.cssText = 'text-align:center;padding:8px 4px;';
-        var icon = el('div', null, kind === 'error' ? '⚠️' : kind === 'ok' ? '✅' : '⏳');
-        icon.style.fontSize = '30px';
+        box.style.cssText = 'text-align:center;padding:10px 6px;';
+        var icon = el('div', null, kind === 'error' ? '⚠️' : kind === 'ok' ? '✅' : kind === 'warn' ? 'ℹ️' : '⏳');
+        icon.style.fontSize = '28px';
         var h = el('div', null, title);
-        h.style.cssText = 'font-weight:700;margin:8px 0 4px;';
+        h.style.cssText = 'font-weight:700;margin:8px 0 4px;font-size:14px;';
         var p = el('div', null, text);
-        p.style.cssText = 'font-size:13px;color:#475569;line-height:1.5;';
+        p.style.cssText = 'font-size:12.5px;color:#475569;line-height:1.5;';
         box.appendChild(icon);
         box.appendChild(h);
         box.appendChild(p);
         body.appendChild(box);
+        return box;
     }
 
-    function check(body, foot) {
-        var retry = foot.querySelector('.uki-esign-retry');
-        if (retry) retry.remove();
-        message(body, 'wait', 'Adalet E-İmza uygulaması aranıyor…', 'Kartınızın/token’ınızın takılı olduğundan emin olun.');
-        clientActive().then(function (ok) {
-            if (!ok) return notFound(body, foot);
-            return request(URLS.certs, { method: 'GET' }).then(function (certs) {
-                if (!Array.isArray(certs) || !certs.length) {
-                    return fail(body, foot, 'Takılı kart bulunamadı', 'E-imza kartınızı/token’ınızı takıp tekrar deneyin.');
-                }
-                form(body, foot, certs);
-            }, function (err) { fail(body, foot, 'Sertifikalar okunamadı', err.message); });
-        });
-    }
-
-    var DOWNLOAD_URL = 'https://eimza.adalet.gov.tr/';
-
-    function notFound(body, foot) {
-        fail(body, foot, 'Adalet E-İmza Uygulaması Bulunamadı',
-            'İmzalama yapabilmek için Adalet E-İmza client uygulamasının bilgisayarınızda kurulu ve çalışıyor olması gerekir.');
+    function installGuide(body, onRetry) {
         var guide = el('div');
-        guide.style.cssText = 'margin-top:12px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;line-height:1.55;color:#334155;text-align:left;';
-        var h = el('div', null, 'Nasıl kurulur?');
+        guide.style.cssText = 'margin-top:12px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;line-height:1.55;color:#334155;text-align:left;';
+        var h = el('div', null, 'Web’den E-İmza / Mobil İmza Nasıl Çalışır?');
         h.style.cssText = 'font-weight:700;margin-bottom:4px;';
         guide.appendChild(h);
         var ol = el('ol');
         ol.style.cssText = 'margin:0;padding-left:18px;';
         [
-            'Aşağıdaki bağlantıdan Adalet E-İmza uygulamasını indirip kurun.',
-            'E-imza kartınızı/token\u2019ınızı bilgisayara takın ve kart okuyucu sürücüsünün kurulu olduğundan emin olun.',
-            'Uygulamayı başlatın ve çalışır durumda bırakın (arka planda açık olmalı).',
-            'Bu pencerede \u201cTekrar Dene\u201d düğmesine basın.'
+            'Adalet E-İmza istemcisini indirip kurun (resmî UDE / UYAP Web ile aynı yerel servis: localhost:5975).',
+            'Akıllı kart / USB token’ınızı takın ve sürücüsünün (AKİS, SafeSign, eToken vb.) kurulu olduğundan emin olun.',
+            'Sorun yaşarsanız "Ayarlar" sekmesinden APDU modunu veya PKCS#11 kütüphanesini seçin.',
+            'Arka planda çalışır durumdayken "Tekrar Dene" düğmesine tıklayın.'
         ].forEach(function (t) { ol.appendChild(el('li', null, t)); });
         guide.appendChild(ol);
-        var a = el('a', null, '\u2B07 Adalet E-İmza Uygulamasını İndir');
+        var row = el('div');
+        row.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap;';
+        var a = el('a', null, '⬇ Adalet E-İmza Uygulamasını İndir');
         a.href = DOWNLOAD_URL;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        a.style.cssText = 'display:inline-block;margin-top:8px;font-weight:600;color:#2563eb;text-decoration:none;';
-        guide.appendChild(a);
-        var note = el('div', null, 'Uygulama kurulu ama bağlantı kurulamıyorsa tarayıcının \u201cyerel ağa erişim\u201d iznini isteyip istemediğine bakın ve izin verin.');
-        note.style.cssText = 'margin-top:6px;font-size:11.5px;color:#64748b;';
-        guide.appendChild(note);
+        a.style.cssText = 'font-weight:600;color:#2563eb;text-decoration:none;';
+        row.appendChild(a);
+        if (onRetry) {
+            var rb = el('button', 'tool-btn-secondary', '↻ Tekrar Dene');
+            rb.type = 'button';
+            rb.addEventListener('click', onRetry);
+            row.appendChild(rb);
+        }
+        guide.appendChild(row);
         body.appendChild(guide);
     }
 
-    function fail(body, foot, title, text) {
-        message(body, 'error', title, text);
-        var old = foot.querySelector('.uki-esign-retry');
-        if (old) old.remove();
-        var b = el('button', 'tool-btn-secondary uki-esign-retry', '↻ Tekrar Dene');
-        b.type = 'button';
-        b.addEventListener('click', function () { check(body, foot); });
-        foot.insertBefore(b, foot.firstChild);
+    var backdrop = null;
+    function close() { if (backdrop) { backdrop.remove(); backdrop = null; } }
+
+    function open(initialTab) {
+        close();
+        var activeTab = initialTab || 'card';
+
+        backdrop = el('div', 'ax-modal-backdrop');
+        backdrop.style.display = 'flex';
+        var dlg = el('div', 'ax-modal-dialog');
+        dlg.setAttribute('role', 'dialog');
+        dlg.setAttribute('aria-modal', 'true');
+        dlg.style.maxWidth = '580px';
+        dlg.style.width = '95%';
+
+        var head = el('div', 'ax-modal-header');
+        var hTitle = el('h3', null, 'İmzalama Merkezi (E-İmza • Mobil • Toplu)');
+        hTitle.style.fontSize = '15px';
+        head.appendChild(hTitle);
+        var x = el('button', 'tool-btn-secondary', '✕');
+        x.type = 'button';
+        x.setAttribute('aria-label', 'Kapat');
+        x.addEventListener('click', close);
+        head.appendChild(x);
+
+        var tabBar = el('div');
+        tabBar.style.cssText = 'display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid #e2e8f0;background:#f8fafc;flex-wrap:wrap;';
+        var body = el('div', 'ax-modal-body');
+        body.style.minHeight = '220px';
+        var foot = el('div', 'ax-modal-footer');
+        var closeBtn = el('button', 'tool-btn-secondary', 'Kapat');
+        closeBtn.type = 'button';
+        closeBtn.addEventListener('click', close);
+        foot.appendChild(closeBtn);
+
+        var tabs = [
+            { id: 'card', label: '🔑 E-İmza (Kart)' },
+            { id: 'mobile', label: '📱 Mobil İmza (F8)' },
+            { id: 'batch', label: '📦 Toplu İmzala' },
+            { id: 'settings', label: '⚙️ APDU / Kütüphane' }
+        ];
+        var tabButtons = {};
+
+        function switchTab(id) {
+            activeTab = id;
+            tabs.forEach(function (t) {
+                var b = tabButtons[t.id];
+                var on = t.id === id;
+                b.style.background = on ? '#ffffff' : 'transparent';
+                b.style.color = on ? '#1d4ed8' : '#475569';
+                b.style.borderBottom = on ? '2px solid #2563eb' : '2px solid transparent';
+                b.style.fontWeight = on ? '700' : '500';
+            });
+            if (id === 'card') renderCardTab(body);
+            else if (id === 'mobile') renderMobileTab(body);
+            else if (id === 'batch') renderBatchTab(body);
+            else renderSettingsTab(body);
+        }
+
+        tabs.forEach(function (t) {
+            var b = el('button', null, t.label);
+            b.type = 'button';
+            b.style.cssText = 'border:0;padding:8px 12px;font-size:12px;cursor:pointer;border-radius:6px 6px 0 0;';
+            b.addEventListener('click', function () { switchTab(t.id); });
+            tabButtons[t.id] = b;
+            tabBar.appendChild(b);
+        });
+
+        dlg.appendChild(head);
+        dlg.appendChild(tabBar);
+        dlg.appendChild(body);
+        dlg.appendChild(foot);
+        backdrop.appendChild(dlg);
+        backdrop.addEventListener('mousedown', function (e) { if (e.target === backdrop) close(); });
+        document.body.appendChild(backdrop);
+
+        switchTab(activeTab);
     }
 
-    function form(body, foot, certs) {
+    function renderCardTab(body) {
+        // UYAP 5.0.00: Boş belge imzalanmak istendiğinde önce kaydetme / içerik uyarısı
+        if (isCurrentDocEmpty()) {
+            message(body, 'warn', 'Boş Belge İmzalanamaz',
+                'UYAP kuralı (5.0.00) gereği boş bir belge imzalanmadan önce içerik girilmeli ve kaydedilmelidir.');
+            var saveBtn = el('button', 'tool-btn-primary', 'Belgeyi Kaydet (Ctrl+S)');
+            saveBtn.type = 'button';
+            saveBtn.style.marginTop = '10px';
+            saveBtn.addEventListener('click', function () {
+                close();
+                var b = document.getElementById('btn-save');
+                if (b) b.click();
+            });
+            body.firstChild.appendChild(saveBtn);
+            return;
+        }
+
+        var cfg = loadSettings();
+        var base = normBase(cfg.bridgeUrl);
+        message(body, 'wait', 'Yerel E-İmza servisi aranıyor…', 'Adres: ' + base + ' • APDU: ' + (cfg.apduActive ? 'Etkin' : 'Kapalı') + ' • Kütüphane: ' + cfg.pkcs11Library);
+
+        clientActive(2600, base).then(function (ok) {
+            if (!ok) {
+                message(body, 'error', 'Adalet E-İmza Uygulaması Bulunamadı',
+                    'Bilgisayarınızda çalışan yerel e-imza servisine (' + base + ') ulaşılamadı.');
+                installGuide(body, function () { renderCardTab(body); });
+                return;
+            }
+            var qs = cfg.pkcs11Library && cfg.pkcs11Library !== 'auto'
+                ? ('?library=' + encodeURIComponent(cfg.pkcs11Library) + '&apdu=' + (cfg.apduActive ? '1' : '0'))
+                : '';
+            return request(base + 'api/v1/signature/getCertificates' + qs, { method: 'GET' }).then(function (certs) {
+                if (!Array.isArray(certs) || !certs.length) {
+                    message(body, 'error', 'Takılı Akıllı Kart Bulunamadı', 'E-imza kartınızı/token’ınızı takıp tekrar deneyin.');
+                    installGuide(body, function () { renderCardTab(body); });
+                    return;
+                }
+                renderCardForm(body, certs, cfg);
+            }, function (err) {
+                message(body, 'error', 'Sertifikalar Okunamadı', (err && err.message) || 'Servis hatası');
+                installGuide(body, function () { renderCardTab(body); });
+            });
+        });
+    }
+
+    function renderCardForm(body, certs, cfg) {
         body.textContent = '';
         var wrap = el('div');
-        wrap.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
+        wrap.style.cssText = 'display:flex;flex-direction:column;gap:9px;';
         var l1 = el('label', null, 'Sertifika');
         l1.style.cssText = 'font-size:12px;font-weight:600;';
         var sel = el('select', 'ax-input');
@@ -172,50 +325,380 @@
             o.value = c.certificateId;
             sel.appendChild(o);
         });
-        var l2 = el('label', null, 'PIN');
+        var l2 = el('label', null, 'Kart PIN');
         l2.style.cssText = 'font-size:12px;font-weight:600;';
         var pin = el('input', 'ax-input');
         pin.type = 'password';
         pin.autocomplete = 'off';
-        pin.placeholder = 'Kart PIN’i';
-        var note = el('div', null, 'Belge ve PIN yalnızca bilgisayarınızdaki e-imza uygulamasına iletilir; sunucuya gönderilmez.');
-        note.style.cssText = 'font-size:11.5px;color:#64748b;';
-        var go = el('button', 'tool-btn-primary', 'İmzala');
+        pin.placeholder = 'Kart PIN kodunuz (saklanmaz)';
+
+        var meta = el('div', null, 'APDU: ' + (cfg.apduActive ? 'Etkin' : 'Kapalı') + ' • PKCS#11: ' + cfg.pkcs11Library + ' • Hızlı imza: Kapalı (5.4.02 güvenliği)');
+        meta.style.cssText = 'font-size:11px;color:#475569;background:#f1f5f9;padding:6px 8px;border-radius:6px;';
+
+        var go = el('button', 'tool-btn-primary', 'Belgeyi E-İmza ile İmzala');
         go.type = 'button';
-        [l1, sel, l2, pin, note, go].forEach(function (n) { wrap.appendChild(n); });
+        [l1, sel, l2, pin, meta, go].forEach(function (n) { wrap.appendChild(n); });
         body.appendChild(wrap);
         pin.focus();
+
         go.addEventListener('click', function () {
             if (!pin.value) { pin.focus(); return; }
             go.disabled = true;
             go.textContent = 'İmzalanıyor…';
             var certId = sel.value, pinVal = pin.value;
             pin.value = '';
+            var base = normBase(cfg.bridgeUrl);
             Promise.resolve(window.__ukiBuildUdfBlob()).then(toBase64).then(function (content) {
-                return request(URLS.signUdf, {
+                return request(base + 'api/v1/docsignature/signUdf', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ certificateId: certId, pin: pinVal, content: content })
+                    body: JSON.stringify({
+                        certificateId: certId,
+                        pin: pinVal,
+                        content: content,
+                        apduActive: !!cfg.apduActive,
+                        pkcs11Library: cfg.pkcs11Library === 'auto' ? undefined : cfg.pkcs11Library,
+                        fastSign: false
+                    })
                 });
             }).then(function (data) {
                 var signed = data && (data.signedData || data.signedUdf || data.content);
                 if (!signed) throw new Error('E-imza uygulamasından geçersiz yanıt alındı.');
                 var name = (window.__ukiDocTitle ? window.__ukiDocTitle() : 'belge').replace(/\.udf$/i, '') + '-imzali.udf';
-                var url = URL.createObjectURL(b64ToBlob(signed));
-                var a = document.createElement('a');
-                a.href = url;
-                a.download = name;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-                message(body, 'ok', 'Belge imzalandı', '"' + name + '" indirildi.');
+                triggerDownload(b64ToBlob(signed), name);
+                message(body, 'ok', 'Belge E-İmza ile İmzalandı', '"' + name + '" indirildi.');
                 if (window.showToast) window.showToast('Belge e-imza ile imzalandı.', 'success');
             }).catch(function (err) {
-                fail(body, foot, 'İmzalama başarısız', (err && err.message) || 'Bilinmeyen hata');
+                message(body, 'error', 'İmzalama Başarısız', (err && err.message) || 'Bilinmeyen hata');
+                installGuide(body, function () { renderCardTab(body); });
             });
         });
     }
 
-    window.UkiEsign = { open: open, isClientActive: clientActive };
+    function renderMobileTab(body) {
+        body.textContent = '';
+        var cfg = loadSettings();
+        var wrap = el('div');
+        wrap.style.cssText = 'display:flex;flex-direction:column;gap:9px;';
+
+        var info = el('div', null, 'Mobil imza (F8), GSM operatörü SIM kartı üzerinden doğrulama kodu (parmak izi) ile çalışır. Telefon/TCKN hiçbir yere kaydedilmez; istek yalnız yukarıdaki "APDU / Kütüphane" sekmesinde ayarlanan yerel/kurumsal servise gönderilir.');
+        info.style.cssText = 'font-size:11.5px;color:#334155;background:#eff6ff;border:1px solid #bfdbfe;padding:8px 10px;border-radius:6px;line-height:1.45;';
+        wrap.appendChild(info);
+
+        var rowOp = el('div');
+        rowOp.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
+
+        var opWrap = el('div');
+        var opLbl = el('label', null, 'GSM Operatörü');
+        opLbl.style.cssText = 'font-size:12px;font-weight:600;display:block;margin-bottom:3px;';
+        var opSel = el('select', 'ax-input');
+        opSel.style.width = '100%';
+        OPERATORS.forEach(function (op) {
+            var o = el('option', null, op.label);
+            o.value = op.id;
+            opSel.appendChild(o);
+        });
+        opWrap.appendChild(opLbl);
+        opWrap.appendChild(opSel);
+
+        var telWrap = el('div');
+        var telLbl = el('label', null, 'Cep Telefonu (5XXXXXXXXX)');
+        telLbl.style.cssText = 'font-size:12px;font-weight:600;display:block;margin-bottom:3px;';
+        var tel = el('input', 'ax-input');
+        tel.type = 'tel';
+        tel.autocomplete = 'off';
+        tel.placeholder = '5XX XXX XX XX';
+        tel.style.width = '100%';
+        telWrap.appendChild(telLbl);
+        telWrap.appendChild(tel);
+
+        rowOp.appendChild(opWrap);
+        rowOp.appendChild(telWrap);
+        wrap.appendChild(rowOp);
+
+        var tcLbl = el('label', null, 'T.C. Kimlik No (İsteğe bağlı — operatör gerektirirse)');
+        tcLbl.style.cssText = 'font-size:12px;font-weight:600;';
+        var tc = el('input', 'ax-input');
+        tc.type = 'text';
+        tc.inputMode = 'numeric';
+        tc.maxLength = 11;
+        tc.autocomplete = 'off';
+        tc.placeholder = '11 haneli TCKN (saklanmaz)';
+        tc.style.cssText = 'width:100%;box-sizing:border-box;';
+        wrap.appendChild(tcLbl);
+        wrap.appendChild(tc);
+
+        var fpBox = el('div');
+        fpBox.style.cssText = 'font-size:11.5px;color:#475569;font-family:monospace;background:#f8fafc;border:1px solid #e2e8f0;padding:6px 8px;border-radius:6px;';
+        fpBox.textContent = 'Parmak izi hesaplanıyor…';
+        wrap.appendChild(fpBox);
+
+        var statusBox = el('div');
+        statusBox.style.cssText = 'font-size:12px;color:#475569;min-height:16px;';
+        wrap.appendChild(statusBox);
+
+        var go = el('button', 'tool-btn-primary', '📱 Mobil İmza İsteği Gönder');
+        go.type = 'button';
+        wrap.appendChild(go);
+        body.appendChild(wrap);
+
+        if (window.__ukiBuildUdfBlob) {
+            Promise.resolve(window.__ukiBuildUdfBlob()).then(sha256Short).then(function (fp) {
+                fpBox.textContent = 'Belge SHA-256 parmak izi: ' + fp + '  •  Uç: ' + cfg.mobileGatewayUrl;
+            }).catch(function () {
+                fpBox.textContent = 'Uç: ' + cfg.mobileGatewayUrl;
+            });
+        } else {
+            fpBox.textContent = 'Uç: ' + cfg.mobileGatewayUrl;
+        }
+
+        go.addEventListener('click', function () {
+            if (isCurrentDocEmpty()) {
+                statusBox.style.color = '#b45309';
+                statusBox.textContent = 'Boş belge imzalanamaz (UYAP 5.0.00). Önce içerik ekleyin.';
+                return;
+            }
+            var digits = tel.value.replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '');
+            if (!/^5\d{9}$/.test(digits)) {
+                statusBox.style.color = '#dc2626';
+                statusBox.textContent = 'Geçerli bir cep telefonu numarası girin (5XXXXXXXXX).';
+                tel.focus();
+                return;
+            }
+            go.disabled = true;
+            go.textContent = 'Telefonunuza onay bildirimi gönderiliyor…';
+            statusBox.style.color = '#1d4ed8';
+            statusBox.textContent = 'Mobil imza servisi bekleniyor: ' + cfg.mobileGatewayUrl;
+            var tcVal = tc.value.replace(/\D/g, '');
+            tc.value = '';
+            Promise.resolve(window.__ukiBuildUdfBlob()).then(toBase64).then(function (content) {
+                return request(cfg.mobileGatewayUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        operator: opSel.value,
+                        phoneNumber: digits,
+                        identityNumber: tcVal || undefined,
+                        content: content
+                    })
+                });
+            }).then(function (data) {
+                var signed = data && (data.signedData || data.signedUdf || data.content);
+                if (!signed) throw new Error('Mobil imza servisinden geçerli imzalı UDF dönmedi.');
+                var name = (window.__ukiDocTitle ? window.__ukiDocTitle() : 'belge').replace(/\.udf$/i, '') + '-mobil-imzali.udf';
+                triggerDownload(b64ToBlob(signed), name);
+                message(body, 'ok', 'Belge Mobil İmza ile İmzalandı', '"' + name + '" indirildi.');
+            }).catch(function (err) {
+                go.disabled = false;
+                go.textContent = '📱 Mobil İmza İsteği Gönder';
+                statusBox.style.color = '#b91c1c';
+                statusBox.textContent = 'Mobil imza servisine ulaşılamadı: ' + ((err && err.message) || 'Bağlantı hatası') + ' (Tarayıcı GSM SIM’e doğrudan erişemez; yerel Adalet E-İmza mobil uç noktası veya kurum MSSP ağ geçidi gereklidir.)';
+            });
+        });
+    }
+
+    function renderBatchTab(body) {
+        body.textContent = '';
+        var cfg = loadSettings();
+        var wrap = el('div');
+        wrap.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
+
+        var desc = el('div', null, 'UYAP 5.3.00 Toplu İmzalama: Birden fazla .udf belgesi seçin; yerel Adalet E-İmza servisiyle sırayla imzalanıp tek ZIP arşivi olarak indirilir.');
+        desc.style.cssText = 'font-size:12px;color:#475569;line-height:1.45;';
+        wrap.appendChild(desc);
+
+        var fileInp = el('input');
+        fileInp.type = 'file';
+        fileInp.accept = '.udf';
+        fileInp.multiple = true;
+        wrap.appendChild(fileInp);
+
+        var listBox = el('div');
+        listBox.style.cssText = 'max-height:140px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px;padding:8px;font-size:11.5px;color:#334155;';
+        listBox.textContent = 'Henüz dosya seçilmedi.';
+        wrap.appendChild(listBox);
+
+        var pinInp = el('input', 'ax-input');
+        pinInp.type = 'password';
+        pinInp.autocomplete = 'off';
+        pinInp.placeholder = 'Kart PIN kodu (yalnız bu işlem için yerel servise gönderilir)';
+        wrap.appendChild(pinInp);
+
+        var go = el('button', 'tool-btn-primary', 'Seçili Belgeleri Toplu İmzala');
+        go.type = 'button';
+        wrap.appendChild(go);
+        body.appendChild(wrap);
+
+        var selectedFiles = [];
+        fileInp.addEventListener('change', function () {
+            selectedFiles = Array.from(fileInp.files || []).filter(function (f) { return /\.udf$/i.test(f.name); });
+            if (!selectedFiles.length) {
+                listBox.textContent = 'Lütfen en az bir .udf dosyası seçin.';
+                return;
+            }
+            listBox.textContent = '';
+            selectedFiles.forEach(function (f, i) {
+                var row = el('div', null, (i + 1) + '. ' + f.name + ' (' + Math.max(1, Math.round(f.size / 1024)) + ' KB)');
+                row.dataset.idx = String(i);
+                row.style.padding = '2px 0';
+                listBox.appendChild(row);
+            });
+        });
+
+        go.addEventListener('click', async function () {
+            if (!selectedFiles.length) { listBox.textContent = 'Önce .udf dosyalarını seçin.'; return; }
+            if (!pinInp.value) { pinInp.focus(); return; }
+            var base = normBase(cfg.bridgeUrl);
+            var pinVal = pinInp.value;
+            pinInp.value = '';
+            go.disabled = true;
+            go.textContent = 'Sertifika okunuyor…';
+
+            try {
+                var ok = await clientActive(2500, base);
+                if (!ok) throw new Error('Yerel Adalet E-İmza servisi (' + base + ') çalışmıyor.');
+                var certs = await request(base + 'api/v1/signature/getCertificates', { method: 'GET' });
+                if (!Array.isArray(certs) || !certs.length) throw new Error('Takılı akıllı kart bulunamadı.');
+                var certId = certs[0].certificateId;
+                var zip = window.JSZip ? new window.JSZip() : null;
+                var successCount = 0;
+
+                for (var i = 0; i < selectedFiles.length; i++) {
+                    var f = selectedFiles[i];
+                    var row = listBox.querySelector('[data-idx="' + i + '"]');
+                    if (row) row.textContent = '⏳ ' + f.name + ' imzalanıyor…';
+                    try {
+                        var b64 = await toBase64(f);
+                        var res = await request(base + 'api/v1/docsignature/signUdf', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                certificateId: certId,
+                                pin: pinVal,
+                                content: b64,
+                                apduActive: !!cfg.apduActive,
+                                pkcs11Library: cfg.pkcs11Library === 'auto' ? undefined : cfg.pkcs11Library,
+                                fastSign: false
+                            })
+                        });
+                        var signed = res && (res.signedData || res.signedUdf || res.content);
+                        if (!signed) throw new Error('Boş yanıt');
+                        var outName = f.name.replace(/\.udf$/i, '') + '-imzali.udf';
+                        if (zip) zip.file(outName, b64ToBlob(signed));
+                        else triggerDownload(b64ToBlob(signed), outName);
+                        successCount++;
+                        if (row) { row.style.color = '#15803d'; row.textContent = '✅ ' + outName; }
+                    } catch (fe) {
+                        if (row) { row.style.color = '#b91c1c'; row.textContent = '❌ ' + f.name + ': ' + (fe.message || 'Hata'); }
+                    }
+                }
+                if (zip && successCount > 0) {
+                    var zBlob = await zip.generateAsync({ type: 'blob' });
+                    triggerDownload(zBlob, 'imzali-belgeler.zip');
+                }
+                go.disabled = false;
+                go.textContent = 'Tamamlandı (' + successCount + '/' + selectedFiles.length + ')';
+            } catch (err) {
+                go.disabled = false;
+                go.textContent = 'Seçili Belgeleri Toplu İmzala';
+                var errDiv = el('div', null, '⚠️ ' + (err.message || 'Toplu imzalama başlatılamadı.'));
+                errDiv.style.cssText = 'color:#b91c1c;font-size:12px;margin-top:6px;';
+                wrap.appendChild(errDiv);
+            }
+        });
+    }
+
+    function renderSettingsTab(body) {
+        body.textContent = '';
+        var cfg = loadSettings();
+        var wrap = el('div');
+        wrap.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
+
+        var lLib = el('label', null, 'PKCS#11 E-İmza Kütüphanesi (UYAP 5.4.06)');
+        lLib.style.cssText = 'font-size:12px;font-weight:600;';
+        var selLib = el('select', 'ax-input');
+        PKCS11_LIBS.forEach(function (lib) {
+            var o = el('option', null, lib.label);
+            o.value = lib.id;
+            if (lib.id === cfg.pkcs11Library) o.selected = true;
+            selLib.appendChild(o);
+        });
+
+        var apduRow = el('label');
+        apduRow.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;';
+        var apduChk = el('input');
+        apduChk.type = 'checkbox';
+        apduChk.checked = !!cfg.apduActive;
+        apduRow.appendChild(apduChk);
+        apduRow.appendChild(el('span', null, 'APDU Modu Etkin (UYAP 5.4.06 — akıllı kart iletişim sorunlarında açın)'));
+
+        var lBridge = el('label', null, 'Yerel E-İmza Servis Adresi');
+        lBridge.style.cssText = 'font-size:12px;font-weight:600;';
+        var inpBridge = el('input', 'ax-input');
+        inpBridge.type = 'url';
+        inpBridge.value = cfg.bridgeUrl;
+
+        var lMob = el('label', null, 'Mobil İmza Servis / Ağ Geçidi URL');
+        lMob.style.cssText = 'font-size:12px;font-weight:600;';
+        var inpMob = el('input', 'ax-input');
+        inpMob.type = 'url';
+        inpMob.value = cfg.mobileGatewayUrl;
+
+        var btnRow = el('div');
+        btnRow.style.cssText = 'display:flex;gap:8px;margin-top:4px;';
+        var btnSave = el('button', 'tool-btn-primary', 'Ayarları Kaydet');
+        btnSave.type = 'button';
+        var btnTest = el('button', 'tool-btn-secondary', 'Bağlantıyı Sına');
+        btnTest.type = 'button';
+        btnRow.appendChild(btnSave);
+        btnRow.appendChild(btnTest);
+
+        var st = el('div');
+        st.style.cssText = 'font-size:12px;color:#475569;';
+
+        [lLib, selLib, apduRow, lBridge, inpBridge, lMob, inpMob, btnRow, st].forEach(function (n) { wrap.appendChild(n); });
+        body.appendChild(wrap);
+
+        btnSave.addEventListener('click', function () {
+            saveSettings({
+                bridgeUrl: normBase(inpBridge.value),
+                mobileGatewayUrl: String(inpMob.value || DEFAULT_SETTINGS.mobileGatewayUrl).trim(),
+                apduActive: apduChk.checked,
+                pkcs11Library: selLib.value,
+                fastSignEnabled: false
+            });
+            st.style.color = '#15803d';
+            st.textContent = '✓ Ayarlar tarayıcıya kaydedildi.';
+        });
+        btnTest.addEventListener('click', function () {
+            st.style.color = '#1d4ed8';
+            st.textContent = 'Sınanıyor…';
+            clientActive(2500, normBase(inpBridge.value)).then(function (ok) {
+                st.style.color = ok ? '#15803d' : '#b91c1c';
+                st.textContent = ok
+                    ? '✓ Yerel E-İmza servisi erişilebilir.'
+                    : '✗ Servise ulaşılamadı. Adalet E-İmza uygulamasının açık olduğundan emin olun.';
+            });
+        });
+    }
+
+    // UYAP 5.0.02: F8 kısayolu ile Mobil İmza ekranını aç
+    if (document && document.addEventListener) {
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'F8' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                e.preventDefault();
+                open('mobile');
+            }
+        });
+    }
+
+    window.UkiEsign = {
+        open: function () { open('card'); },
+        openMobile: function () { open('mobile'); },
+        openBatch: function () { open('batch'); },
+        openSettings: function () { open('settings'); },
+        isClientActive: clientActive,
+        getSettings: loadSettings,
+        PKCS11_LIBS: PKCS11_LIBS
+    };
 })(window, document);

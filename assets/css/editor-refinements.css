@@ -1733,17 +1733,17 @@ body.ude-signed-readonly #editor { cursor: default; }
 
 .ude-convert-wrap { position: relative; display: inline-flex; align-items: center; }
 .ude-convert-menu {
-    position: absolute;
-    top: calc(100% + 4px);
+    position: fixed;
+    top: 0;
     left: 0;
-    min-width: 185px;
+    min-width: 195px;
     background: var(--ax-surface-panel, #ffffff);
     color: var(--ax-text-primary, #1f2937);
     border: 1px solid var(--ax-border, #d1d5db);
     border-radius: 8px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
     padding: 4px;
-    z-index: 1200;
+    z-index: 99999;
     display: flex;
     flex-direction: column;
     gap: 1px;

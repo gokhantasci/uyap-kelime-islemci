@@ -173,8 +173,8 @@
     }
     </script>
 
-    <link rel="stylesheet" href="assets/css/style.css?v=20261221">
-    <link rel="stylesheet" href="assets/css/editor-refinements.css?v=20261221c">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261221k">
+    <link rel="stylesheet" href="assets/css/editor-refinements.css?v=20261221k">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%231e40af%22/><text y=%2265%22 x=%2250%22 font-size=%2250%22 font-family=%22sans-serif%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22white%22>U</text></svg>">
 </head>
 <body>
@@ -2705,40 +2705,68 @@
          MODAL: KVKK KİŞİSEL VERİLERDEN ARINDIRMA (MASKELEME)
          ========================================================================== -->
     <div id="modal-kvkk-setup" class="ax-modal-backdrop" style="display: none;">
-        <div class="ax-modal-dialog" style="max-width: 720px;">
+        <div class="ax-modal-dialog" style="max-width: 820px; width: 96%;">
             <div class="ax-modal-header">
                 <div>
                     <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">
-                        <span>🔒 Kişisel Verilerden Arındırma &amp; Maskeleme (KVKK)</span>
+                        <span>🔒 Kişisel Verilerden Arındırma &amp; Maskeleme (KVKK v2.0)</span>
                     </h3>
                     <div style="font-size: 11px; color: var(--ax-color-neutral-500); margin-top: 2px;">
-                        T.C. Kimlik No, taraf/şahıs isimleri, adres, anne/baba adı, doğum bilgisi, telefon, IBAN ve plakaları belgeden arındırır.
+                        6698 sayılı KVKK (m.3/1-ç, m.6 [7499/2024], m.7), Yargıtay/Emsal/AYM ve UYAP 1.8 şema standartlarıyla %100 yerel analiz.
                     </div>
                 </div>
                 <button type="button" class="ax-modal-close" onclick="document.getElementById('modal-kvkk-setup').style.display='none'">&times;</button>
             </div>
-            <div class="ax-modal-body" style="padding: 14px 16px;">
-                <fieldset class="ax-fieldset" style="margin-bottom: 12px;">
-                    <legend>Özel Maskeleme Kalıpları</legend>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+            <div class="ax-modal-body" style="padding: 12px 16px; max-height: 76vh; overflow-y: auto;">
+                <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-bottom: 10px; align-items: end;">
+                    <div>
+                        <label for="kvkk-profile-select" style="font-size: 11px; font-weight: 700; color: #334155; display: block; margin-bottom: 3px;">Anonimleştirme Profili:</label>
+                        <select id="kvkk-profile-select" class="ax-select" style="width: 100%; box-sizing: border-box; font-size: 11.5px;">
+                            <option value="yargi" selected>Yargıtay / Emsal / AYM Karar Standardı</option>
+                            <option value="tam">Tam Anonimleştirme (KVKK m.3/1-ç — Mahkeme/İl/Dosya No dahil)</option>
+                            <option value="disiplin">İdari / Disiplin / Personel Yazısı (Muhakkik, İ.K.M., Sicil)</option>
+                            <option value="yayin_hizli">Hızlı Temizlik (Yalnız Doğrudan Tanımlayıcılar + QR/Filigran)</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
+                        <button type="button" id="btn-kvkk-scan" class="tool-btn-secondary" style="font-size: 11.5px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 5px;" title="Kural ve UYAP şema tabanlı yerel hızlı tarama">
+                            <span>⚡</span> Tara
+                        </button>
+                        <button type="button" id="btn-kvkk-ai-scan" class="tool-btn-primary" style="background: linear-gradient(135deg, #4f46e5, #7c3aed); border: none; color: #fff; font-size: 11.5px; padding: 6px 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;" title="Yerleşik yapay zeka ile bağlamsal derin tarama">
+                            <span>🤖</span> AI ile Tara
+                        </button>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px;">
+                    <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="kvkk-opt-case-no" checked> Dosya / Esas / Karar No</label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="kvkk-opt-court-city"> Mahkeme / İl / Cezaevi</label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="kvkk-opt-tech-id" checked> Teknik ID (USER ID/IP/IMEI)</label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="kvkk-opt-strip-meta" checked> <b>QR, Doğrulama Kodu, Filigran ve E-İmza Temizle</b></label>
+                </div>
+
+                <fieldset class="ax-fieldset" style="margin-bottom: 10px;">
+                    <legend>Maskeleme Kalıpları</legend>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
                         <div>
-                            <label style="font-size: 11px; color: #64748b; display: block; margin-bottom: 2px;">TC Kimlik Maskesi:</label>
+                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">TC Kimlik Maskesi:</label>
                             <input type="text" id="kvkk-mask-tc" class="ax-input" value="[TC NO GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                         <div>
-                            <label style="font-size: 11px; color: #64748b; display: block; margin-bottom: 2px;">Taraf / Şahıs Adı Maskesi:</label>
+                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">Kişi / Taraf / Heyet Maskesi:</label>
                             <select id="kvkk-mask-person" class="ax-select" style="width: 100%; box-sizing: border-box; font-size: 11px;">
-                                <option value="initials" selected>Baş Harfler (A*** Y***)</option>
+                                <option value="initials" selected>Baş Harfler (A*** K***)</option>
+                                <option value="pseudonym">Takma Ad (Sanık-1, Tanık-1)</option>
                                 <option value="[KİŞİ ADI GİZLENDİ]">[KİŞİ ADI GİZLENDİ]</option>
                                 <option value="***">Yıldız (***)</option>
                             </select>
                         </div>
                         <div>
-                            <label style="font-size: 11px; color: #64748b; display: block; margin-bottom: 2px;">Adres / Yerleşim Yeri:</label>
+                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">Adres / Yerleşim Yeri:</label>
                             <input type="text" id="kvkk-mask-address" class="ax-input" value="[ADRES GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                         <div>
-                            <label style="font-size: 11px; color: #64748b; display: block; margin-bottom: 2px;">Anne / Baba Adı (Soybağı):</label>
+                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">Anne / Baba Adı (Soybağı):</label>
                             <select id="kvkk-mask-parent" class="ax-select" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                                 <option value="initials" selected>Baş Harfler (A*** ve B*** kızı/oğlu)</option>
                                 <option value="[ANNE/BABA BİLGİSİ GİZLENDİ]">[ANNE/BABA BİLGİSİ GİZLENDİ]</option>
@@ -2746,54 +2774,58 @@
                             </select>
                         </div>
                         <div>
-                            <label style="font-size: 11px; color: #64748b; display: block; margin-bottom: 2px;">Doğum Tarihi / Yeri:</label>
+                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">Doğum Tarihi / Yeri:</label>
                             <input type="text" id="kvkk-mask-birth" class="ax-input" value="[DOĞUM BİLGİSİ GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                         <div>
-                            <label style="font-size: 11px; color: #64748b; display: block; margin-bottom: 2px;">Telefon Maskesi:</label>
+                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">Telefon / Faks:</label>
                             <input type="text" id="kvkk-mask-phone" class="ax-input" value="[TELEFON GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                         <div>
-                            <label style="font-size: 11px; color: #64748b; display: block; margin-bottom: 2px;">IBAN Maskesi:</label>
-                            <input type="text" id="kvkk-mask-iban" class="ax-input" value="[IBAN GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
+                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">IBAN / Hesap / Kart:</label>
+                            <input type="text" id="kvkk-mask-iban" class="ax-input" value="[IBAN/HESAP GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                         <div>
-                            <label style="font-size: 11px; color: #64748b; display: block; margin-bottom: 2px;">Plaka Maskesi:</label>
+                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">Plaka:</label>
                             <input type="text" id="kvkk-mask-plate" class="ax-input" value="[PLAKA GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                         <div>
-                            <label style="font-size: 11px; color: #64748b; display: block; margin-bottom: 2px;">E-Posta Maskesi:</label>
-                            <input type="text" id="kvkk-mask-email" class="ax-input" value="[E-POSTA GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
+                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">E-Posta / KEP:</label>
+                            <input type="text" id="kvkk-mask-email" class="ax-input" value="[E-POSTA/KEP GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                     </div>
                 </fieldset>
 
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
-                    <div style="display: flex; gap: 8px; align-items: center;">
-                        <button type="button" id="btn-kvkk-scan" class="tool-btn-secondary" style="font-size: 11.5px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 5px;" title="Kural ve şablon tabanlı yerel hızlı tarama">
-                            <span>⚡</span> Hızlı Tara
-                        </button>
-                        <button type="button" id="btn-kvkk-ai-scan" class="tool-btn-primary" style="background: linear-gradient(135deg, #4f46e5, #7c3aed); border: none; color: #fff; font-size: 11.5px; padding: 5px 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 1px 3px rgba(79,70,229,0.3); cursor: pointer;" title="Yapay zeka (Gemini Nano / Akıllı Hukuk Modeli) ile bağlamsal derin kişisel veri taraması">
-                            <span style="font-size: 13px;">🤖</span> Yapay Zeka ile Akıllı Arındır
-                        </button>
+                <div id="kvkk-special-warnings" style="display: none; margin-bottom: 8px; padding: 8px 10px; border-radius: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 11px; line-height: 1.45;"></div>
+                <div id="kvkk-meta-summary" style="display: none; margin-bottom: 8px; padding: 7px 10px; border-radius: 6px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 11px; line-height: 1.45;"></div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; flex-wrap: wrap;">
+                    <span id="kvkk-scan-status" style="font-size: 11.5px; color: #64748b; font-weight: 600;">Henüz taranmadı</span>
+                    <div style="display: flex; gap: 4px; align-items: center;">
+                        <input type="text" id="kvkk-custom-orig" class="ax-input" placeholder="Manuel eklenecek ifade…" style="width: 170px; font-size: 11px; padding: 3px 6px;">
+                        <input type="text" id="kvkk-custom-rep" class="ax-input" placeholder="[GİZLENDİ]" style="width: 110px; font-size: 11px; padding: 3px 6px;">
+                        <button type="button" id="kvkk-btn-add-custom" class="tool-btn-secondary" style="font-size: 11px; padding: 3px 8px;">+ Ekle</button>
                     </div>
-                    <span id="kvkk-scan-status" style="font-size: 11px; color: #64748b; font-weight: 500;">Henüz taranmadı</span>
                 </div>
 
                 <fieldset class="ax-fieldset">
-                    <legend>Tespit Edilen Kişisel Veriler</legend>
-                    <div id="kvkk-findings-list" style="max-height: 220px; overflow-y: auto; font-size: 11.5px;">
-                        <p style="color: #94a3b8; margin: 8px 0; text-align: center;">Belgeyi taramak için yukarıdaki butonlardan birine tıklayın.</p>
+                    <legend>Tespit Edilen Kişisel Veriler &amp; Meta Veriler</legend>
+                    <div id="kvkk-findings-list" style="max-height: 240px; overflow-y: auto; font-size: 11.5px;">
+                        <p style="color: #94a3b8; margin: 8px 0; text-align: center;">Belgeyi taramak için "Tara" düğmesine tıklayın.</p>
                     </div>
                 </fieldset>
+                <div style="font-size: 10.5px; color: #64748b; margin-top: 6px; line-height: 1.4;">
+                    ℹ️ <b>KVKK m.3/1-ç Uyarısı:</b> Maskeleme tek başına tam anonimleştirme garantisi vermez; kalan dolaylı tanımlayıcıları (tarih/yer/olay kombinasyonu) mutlaka gözden geçirin. İmha/maskeleme işlem kayıtları Yönetmelik gereği <b>en az 3 yıl</b> saklanmalıdır.
+                </div>
             </div>
-            <div class="ax-modal-footer" style="display: flex; justify-content: space-between;">
+            <div class="ax-modal-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <label style="font-size: 11.5px; display: flex; align-items: center; gap: 6px; cursor: pointer;">
                     <input type="checkbox" id="kvkk-check-all" checked> Tümünü Seç / Kaldır
                 </label>
-                <div style="display: flex; gap: 8px;">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" id="btn-kvkk-export-audit" class="tool-btn-secondary" style="font-size: 11.5px;" title="Kişisel veri içermeyen KVKK işlem tutanağını JSON olarak indir">📄 Tutanak İndir</button>
                     <button type="button" class="tool-btn-secondary" onclick="document.getElementById('modal-kvkk-setup').style.display='none'">Kapat</button>
-                    <button type="button" id="btn-kvkk-apply" class="tool-btn-primary" style="background: #10b981; border-color: #10b981;">🛡️ Seçilenleri Maskele</button>
+                    <button type="button" id="btn-kvkk-apply" class="tool-btn-primary" style="background: #10b981; border-color: #10b981;">🛡️ Seçilenleri Maskele &amp; Temizle</button>
                 </div>
             </div>
         </div>
@@ -3191,7 +3223,7 @@
     <!-- Betikler -->
     <script src="assets/vendor/jszip.min.js"></script>
     <script src="assets/vendor/tesseract.min.js"></script>
-    <script src="assets/js/uki-core.js?v=20261221g"></script>
+    <script src="assets/js/uki-core.js?v=20261221k"></script>
     <script src="assets/js/uki-table.js"></script>
     <script src="assets/js/site-config.js"></script>
     <script src="assets/js/uki-stats.js"></script>
@@ -3200,11 +3232,11 @@
     <script src="assets/js/uki-editor.js"></script>
     <script src="assets/js/uki-embed.js"></script>
     <script src="assets/vendor/qrcode-generator.js"></script>
-    <script src="assets/js/uki-pages.js?v=20261221b"></script>
-    <script src="assets/js/uki-seal.js"></script>
+    <script src="assets/js/uki-pages.js?v=20261221k"></script>
+    <script src="assets/js/uki-seal.js?v=20261221k"></script>
     <script src="assets/js/uki-dialog.js?v=20261201"></script>
     <script src="assets/js/uki-odt.js"></script>
-    <script src="assets/js/uki-filemenu.js?v=20261128"></script>
+    <script src="assets/js/uki-filemenu.js?v=20261221k"></script>
     <script src="assets/js/uki-topbar.js?v=20261128"></script>
     <script src="assets/js/uki-print-snapshot.js"></script>
     <script src="assets/js/uki-print.js"></script>
@@ -3217,7 +3249,7 @@
     <script src="assets/js/uki-spellcheck.js"></script>
     <script src="assets/js/uki-quick-styles.js"></script>
     <script src="assets/js/uki-ai.js"></script>
-    <script src="assets/js/uki-kvkk.js"></script>
+    <script src="assets/js/uki-kvkk.js?v=20261221k"></script>
     <script src="assets/js/uki-typing.js"></script>
     <script src="assets/js/uki-templates.js"></script>
     <script src="assets/js/uki-layout-debugger.js"></script>
@@ -3232,9 +3264,9 @@
     <script src="assets/js/uki-linter.js"></script>
     <script src="assets/js/uki-legal-glossary.js"></script>
     <script src="assets/js/uki-petitions.js"></script>
-    <script src="assets/js/uki-formats.js?v=20261221"></script>
-    <script src="assets/js/app.js?v=20261221c"></script>
-    <script src="assets/js/uki-esign.js"></script>
+    <script src="assets/js/uki-formats.js?v=20261221k"></script>
+    <script src="assets/js/app.js?v=20261221k"></script>
+    <script src="assets/js/uki-esign.js?v=20261221k"></script>
     <script src="assets/js/uki-window-drag.js"></script>
     <script src="assets/js/uki-toolbar-compact.js"></script>
 </body>

@@ -315,7 +315,9 @@
         const spaceAbove = parseFloat(rawSpaceAbove || '0');
         const spaceBelow = parseFloat(rawSpaceBelow || '0');
         const lineSpacing = parseFloat(rawLineSpacing || '0');
-        const tabSet = pNode.getAttribute('TabSet') || '';
+        const rawTabSet = pNode.getAttribute('TabSet');
+        const hasTabSet = rawTabSet !== null;
+        const tabSet = rawTabSet || '';
         const hanging = parseFloat(rawHanging || '0');
         const repeatingLabel = pNode.getAttribute('RepeatingLabel') || '';
         const groupName = pNode.getAttribute('GroupName') || '';
@@ -430,6 +432,7 @@
             repeatingLabel,
             groupName,
             tabSet,
+            hasTabSet,
             primaryTabStop,
             tabAlign,
             bulleted,
@@ -660,7 +663,7 @@
         pEl.setAttribute('data-spaceabove', p.rawSpaceAbove !== null && p.rawSpaceAbove !== undefined ? p.rawSpaceAbove : String(p.spaceAbove !== undefined ? p.spaceAbove : 1.0));
         pEl.setAttribute('data-spacebelow', p.rawSpaceBelow !== null && p.rawSpaceBelow !== undefined ? p.rawSpaceBelow : String(p.spaceBelow !== undefined ? p.spaceBelow : 1.0));
         pEl.setAttribute('data-linespacing', p.rawLineSpacing !== null && p.rawLineSpacing !== undefined ? p.rawLineSpacing : String(p.lineSpacing || 0.0));
-        if (p.tabSet) pEl.setAttribute('data-tabset', p.tabSet);
+        if (p.hasTabSet || p.tabSet) pEl.setAttribute('data-tabset', p.tabSet || '');
         if (p.repeatingLabel) pEl.setAttribute('data-repeatinglabel', p.repeatingLabel);
         if (p.groupName) pEl.setAttribute('data-groupname', p.groupName);
         if (p.bulleted) {
@@ -675,18 +678,19 @@
         if (p.listLevel) pEl.setAttribute('data-listlevel', String(p.listLevel));
 
         const firstSize = (runs.find(r => r.size) || {}).size || 12;
-        const effFirstSize = +(firstSize * 0.98).toFixed(2);
+        const effFirstSize = +Number(firstSize).toFixed(2);
         const hasUnderline = runs.some(r => r.underline);
         if (hasUnderline) pEl.setAttribute('data-underline', 'true');
 
-        const effFli = +((p.firstLineIndent || 0) * 0.98).toFixed(2);
-        const effLi = +((p.leftIndent || 0) * 0.98).toFixed(2);
-        const effRi = +((p.rightIndent || 0) * 0.98).toFixed(2);
+        const effFli = +(p.firstLineIndent || 0).toFixed(2);
+        const effLi = +(p.leftIndent || 0).toFixed(2);
+        const effRi = +(p.rightIndent || 0).toFixed(2);
 
         pEl.style.textAlign = p.alignment || 'left';
         pEl.style.margin = `0 ${effRi}pt 0 ${effLi}pt`;
         pEl.style.padding = `${p.spaceAbove !== undefined ? p.spaceAbove : 1.0}pt 0 ${p.spaceBelow !== undefined ? p.spaceBelow : 1.0}pt 0`;
-        pEl.style.lineHeight = String(1.1633 + (p.lineSpacing || 0.0));
+        pEl.style.lineHeight = String(1.15 + (p.lineSpacing || 0.0));
+        pEl.style.fontSize = `${effFirstSize}pt`;
 
         const hanging = p.hanging || 0;
         if (hanging > 0) {
@@ -760,11 +764,11 @@
                 const bgMark = document.createElement('span');
                 bgMark.className = 'udf-empty-mark';
                 bgMark.setAttribute('contenteditable', 'false');
-                bgMark.style.cssText = 'display:inline-block;width:2px;height:1.1633em;vertical-align:top;background-color:' + bgRun.background + ';';
+                bgMark.style.cssText = 'display:inline-block;width:2px;height:1.15em;vertical-align:top;background-color:' + bgRun.background + ';';
                 pEl.insertBefore(bgMark, pEl.firstChild);
             }
             pEl.style.fontSize = effFirstSize + 'pt';
-            pEl.style.lineHeight = '1.1633';
+            pEl.style.lineHeight = '1.15';
             return pEl;
         }
 
@@ -806,7 +810,7 @@
                 if (!(wPx > 0) && !(hPx > 0)) {
                     const applyNaturalSize = () => {
                         if (!img.naturalWidth || img.hasAttribute('width') || img.style.width) return;
-                        const k = 0.98 * 96 / 72;
+                        const k = 96 / 72;
                         img.style.width = Math.round(img.naturalWidth * k * 100) / 100 + 'px';
                         img.style.height = Math.round(img.naturalHeight * k * 100) / 100 + 'px';
                     };
@@ -840,7 +844,7 @@
         t.style.display = 'inline-block';
         if (run && run.size) {
             t.setAttribute('data-size', String(run.size));
-            const effPt = +(run.size * 0.98).toFixed(2);
+            const effPt = +Number(run.size).toFixed(2);
             t.style.fontSize = effPt + 'pt';
         }
         if (run && run.bold) t.style.fontWeight = 'bold';
@@ -853,7 +857,7 @@
             const f = part.split(':');
             const rawPos = parseFloat(f[0]);
             if (!isNaN(rawPos) && rawPos > 0) {
-                stops.push({ pos: +(rawPos * 0.98).toFixed(2), rawPos, align: parseInt(f[1], 10) || 0 });
+                stops.push({ pos: +rawPos.toFixed(2), rawPos, align: parseInt(f[1], 10) || 0 });
             }
         });
         stops.sort((a, b) => a.pos - b.pos);
@@ -880,6 +884,7 @@
         paras.forEach(p => {
             const tabs = Array.from(p.querySelectorAll('.udf-tab'));
             if (!tabs.length) return;
+            const hasTabSetAttr = p.hasAttribute && p.hasAttribute('data-tabset');
             const stops = parseTabStops(p.getAttribute('data-tabset'));
             const rootRect = p.getBoundingClientRect();
             const scale = p.offsetWidth ? rootRect.width / p.offsetWidth : 1;
@@ -908,9 +913,9 @@
                 let width = 0;
                 if (!stop) {
                     // Java Swing ParagraphView.nextTabStop paritesi:
-                    // TabSet tanımlıysa son duraktan sonraki her sekme yalnız +5pt ilerler;
-                    // TabSet yoksa varsayılan sekme aralığı 72pt (1 inç) olarak kullanılır.
-                    const next = stops.length > 0
+                    // TabSet tanımlıysa (boş TabSet="" dahil!) son duraktan sonraki her sekme yalnız +5pt ilerler;
+                    // TabSet özniteliği hiç yoksa varsayılan sekme aralığı 72pt (1 inç) olarak kullanılır.
+                    const next = (stops.length > 0 || hasTabSetAttr)
                         ? (x + 5.0)
                         : ((Math.floor((x + 3.0) / 72) + 1) * 72);
                     stop = { pos: next, align: 0 };
@@ -1008,7 +1013,7 @@
         if (run.superscript) span.style.verticalAlign = 'super';
         if (run.size) {
             span.setAttribute('data-size', String(run.size));
-            const effPt = +(run.size * 0.98).toFixed(2);
+            const effPt = +Number(run.size).toFixed(2);
             span.style.fontSize = `${effPt}pt`;
         }
         if (run.family) span.style.fontFamily = `"${run.family}", Times New Roman, serif`;
@@ -1212,8 +1217,9 @@
                 }
             }
 
-            const tabSetAttr = pEl.getAttribute && pEl.getAttribute('data-tabset') || '';
-            const tabSetXml = tabSetAttr ? ` TabSet="${tabSetAttr}"` : '';
+            const hasTabSetAttr = pEl.hasAttribute && pEl.hasAttribute('data-tabset');
+            const tabSetAttr = hasTabSetAttr ? (pEl.getAttribute('data-tabset') || '') : '';
+            const tabSetXml = hasTabSetAttr ? ` TabSet="${tabSetAttr}"` : '';
             let hangAttr = (pEl.getAttribute && pEl.getAttribute('data-hanging')) || '0.0';
             if (hangAttr === '0.0' && parseFloat(pEl.style.paddingLeft) > 0 && parseFloat(pEl.style.textIndent) < 0) {
                 hangAttr = String(parseFloat(pEl.style.paddingLeft));
@@ -1470,7 +1476,7 @@
                     if (!isNaN(pt)) style.size = pt;
                 } else if (node.style.fontSize) {
                     const pt = parseFloat(node.style.fontSize);
-                    if (!isNaN(pt)) style.size = Math.round(pt / 0.98);
+                    if (!isNaN(pt)) style.size = Math.round(pt);
                 }
                 if (node.style.fontFamily) {
                     style.family = node.style.fontFamily.replace(/["']/g, '').split(',')[0].trim();

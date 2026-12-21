@@ -179,6 +179,27 @@
         subDl.appendChild(item(ICON.word, 'Tablolar (.csv)', '', () => window.UkiFormats && window.UkiFormats.convertTo('csv')));
         menu.appendChild(withSub(item(ICON.download, 'Belgeyi indir', '', null, { sub: true }), subDl));
         menu.appendChild(item(ICON.print, 'Yazdır', 'Ctrl+P', () => window.print()));
+        menu.appendChild(item(ICON.print, 'Toplu yazdır…', '', () => {
+            if (window.showToast) window.showToast('Toplu yazdırma için birden fazla .udf seçin; sırayla yazdırma penceresi açılır.', 'info');
+            const inp = document.createElement('input');
+            inp.type = 'file'; inp.accept = '.udf,.pdf,.docx'; inp.multiple = true;
+            inp.addEventListener('change', async () => {
+                const files = Array.from(inp.files || []);
+                for (let i = 0; i < files.length; i++) {
+                    if (openFile(files[i])) {
+                        await new Promise(r => setTimeout(r, 900));
+                        window.print();
+                    }
+                }
+            });
+            inp.click();
+        }));
+        menu.appendChild(divider());
+        menu.appendChild(group('İmzalama (UYAP 5.3 / 5.4)'));
+        menu.appendChild(item(ICON.udf, 'E-İmza / Kart ile imzala', '', () => window.UkiEsign && window.UkiEsign.open()));
+        menu.appendChild(item(ICON.udf, 'Mobil imza ile imzala', 'F8', () => window.UkiEsign && window.UkiEsign.openMobile && window.UkiEsign.openMobile()));
+        menu.appendChild(item(ICON.udf, 'Toplu imzala (çoklu .udf)', '', () => window.UkiEsign && window.UkiEsign.openBatch && window.UkiEsign.openBatch()));
+        menu.appendChild(item(ICON.udf, 'APDU / PKCS#11 ayarları', '', () => window.UkiEsign && window.UkiEsign.openSettings && window.UkiEsign.openSettings()));
 
         root.appendChild(trigger);
         root.appendChild(menu);

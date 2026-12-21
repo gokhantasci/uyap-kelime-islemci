@@ -825,9 +825,9 @@ body {
     color: #000000;
     outline: none;
     user-select: text;
-    line-height: 1.1633;
+    line-height: 1.15;
     font-family: var(--ax-font-serif);
-    font-size: 11.76pt;
+    font-size: 12pt;
     position: relative;
     box-sizing: border-box;
 }
@@ -835,8 +835,8 @@ body {
 .a4-page p {
     margin: 0;
     padding: 0;
-    line-height: 1.1633;
-    min-height: 1.1633em;
+    line-height: 1.15;
+    min-height: 1.15em;
     white-space: pre-wrap;
     overflow-wrap: break-word;
     box-sizing: border-box;

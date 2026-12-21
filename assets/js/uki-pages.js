@@ -144,8 +144,8 @@
             W, H, GAP, S: H + GAP,
             MtRaw: px(cs.paddingTop),
             Mt: Math.max(px(cs.paddingTop), cfg.antetTop || 0), Mb: px(cs.paddingBottom),
-            // Alt bilgi varsa metin, alt bilginin üstünde biter (UYAP: footerFOffset + alt bilgi yüksekliği ~96pt / 128px)
-            MbEff: Math.max(cfg.reserve ? Math.max(px(cs.paddingBottom), (cfg.footerOffsetPt + 36) * 96 / 72) : px(cs.paddingBottom), cfg.antetBottom || 0),
+            // Alt bilgi varsa metin, alt bilginin üstünde biter (zengin footer: +36pt; yalnız tek satır webID barı: +12pt / 1080px)
+            MbEff: Math.max(cfg.reserve ? Math.max(px(cs.paddingBottom), (cfg.footerOffsetPt + (cfg.footerEl ? 36 : 12)) * 96 / 72) : px(cs.paddingBottom), cfg.antetBottom || 0),
             Ml: px(cs.paddingLeft), Mr: px(cs.paddingRight)
         };
         lastGeom = g;
@@ -312,7 +312,8 @@
             list[0].parentNode.insertBefore(top, list[0]);
         }
 
-        for (const block of list) {
+        for (let bIdx = 0; bIdx < list.length; bIdx++) {
+            const block = list[bIdx];
             // Manuel sayfa kesmesi (Ctrl+Enter / Sayfa Kesmesi Ekle)
             if (block.classList && (block.classList.contains('udf-page-break') || block.getAttribute('data-page-break') === '1')) {
                 const r0 = block.getBoundingClientRect();
@@ -353,6 +354,18 @@
                 const limit = k * g.S + g.H - g.MbEff;
                 const nextTop = (k + 1) * g.S + g.Mt;
                 if (bottom <= limit + 0.5) break;
+
+                // İmza/yerleşim tablosundan hemen sonra gelen belge sonundaki tamamen boş paragraflar tek başına boş sayfa açmaz
+                const prevBlockTag = bIdx > 0 ? list[bIdx - 1].tagName.toLowerCase() : '';
+                const isEmptyPara = block.tagName.toLowerCase() === 'p'
+                    && !(block.textContent || '').trim()
+                    && !block.querySelector('img, svg, .udf-barcode, .udf-underline-dot');
+                if (isEmptyPara && prevBlockTag === 'table') {
+                    const hasContentAfter = list.slice(bIdx + 1).some(nb =>
+                        (nb.textContent || '').trim().length > 0 || nb.querySelector('img, svg, .udf-barcode, .udf-underline-dot')
+                    );
+                    if (!hasContentAfter) break;
+                }
 
                 const atPageTop = topPage === k && top <= k * g.S + g.Mt + 2;
                 const tag = block.tagName.toLowerCase();
@@ -760,7 +773,7 @@
 
                 const hStyle = cfg.header && cfg.header.style;
                 if (hStyle) {
-                    h.style.setProperty('font-size', (hStyle.size * 0.98).toFixed(2) + 'pt', 'important');
+                    h.style.setProperty('font-size', Number(hStyle.size).toFixed(2) + 'pt', 'important');
                     h.style.setProperty('color', hStyle.color || '#000', 'important');
                     h.style.setProperty('font-weight', hStyle.bold ? '700' : '400', 'important');
                     leftEl.style.setProperty('font-weight', hStyle.bold ? '700' : '400', 'important');
@@ -874,7 +887,7 @@
                             pEl.style.padding = '0';
                             const runs = p.runs || [];
                             const minSz = runs.reduce((m, r) => (r.size && r.size < m ? r.size : m), 12);
-                            if (minSz < 12) pEl.style.fontSize = +(minSz * 0.98).toFixed(2) + 'pt';
+                            if (minSz < 12) pEl.style.fontSize = +Number(minSz).toFixed(2) + 'pt';
                             const rawLine = runs.map(r => r.text || '').join('').replace(/[\r\n]+/g, '');
                             if (/^_{10,}$/.test(rawLine.trim())) {
                                 pEl.classList.add('pb-footer-rule');

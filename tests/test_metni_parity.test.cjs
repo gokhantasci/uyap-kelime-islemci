@@ -159,8 +159,8 @@ test('örnek karar.udf: Roundtrip export Hanging=190.0, RepeatingLabel ve edf st
     const pBeraat = Array.from(ed.querySelectorAll('p')).find(p => p.textContent.includes('BERAAT - C.V.Y.O'));
     assert.ok(pBeraat, 'BERAAT - C.V.Y.O paragrafı bulunmalı');
     assert.equal(pBeraat.getAttribute('data-fli'), '345.23813', 'FirstLineIndent ham değeri korunmalı');
-    // DOM'da 0.98 ölçekli: 345.23813 * 0.98 = 338.33pt
-    assert.equal(pBeraat.style.textIndent, '338.33pt', 'BERAAT - C.V.Y.O metin girintisi 0.98 ölçekli 338.33pt olmalı');
+    // DOM'da gerçek Swing 1.00x pt ölçeği: 345.23813 -> 345.24pt
+    assert.equal(pBeraat.style.textIndent, '345.24pt', 'BERAAT - C.V.Y.O metin girintisi 1.00 ölçekli 345.24pt olmalı');
 
     env.close();
 });
