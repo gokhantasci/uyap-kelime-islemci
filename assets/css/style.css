@@ -871,7 +871,7 @@ body {
 .a4-page table.udf-table td,
 .a4-page table.udf-table th {
     vertical-align: top;
-    padding: 0 6pt;
+    padding: 0 1.5pt;
 }
 
 .a4-page table.udf-table[data-border="borderNone"] td,

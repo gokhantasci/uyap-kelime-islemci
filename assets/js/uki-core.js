@@ -651,6 +651,10 @@
         const columnCount = parseInt(tNode.getAttribute('columnCount') || '1', 10);
         const columnSpans = (tNode.getAttribute('columnSpans') || '').split(',').map(s => parseFloat(s) || 100);
         const border = tNode.getAttribute('border') || 'borderCell';
+        const borderColor = argbToHex(tNode.getAttribute('borderColor')) || '';
+        const borderSpec = tNode.getAttribute('borderSpec') || '';
+        const borderStyle = tNode.getAttribute('borderStyle') || '';
+        const borderWidth = parseFloat(tNode.getAttribute('borderWidth') || '0') || 0;
 
         const rows = [];
         const rowNodes = tNode.querySelectorAll(':scope > row');
@@ -712,6 +716,10 @@
             columnCount,
             columnSpans,
             border,
+            borderColor,
+            borderSpec,
+            borderStyle,
+            borderWidth,
             rows
         };
     }
@@ -949,6 +957,7 @@
             let numText = count + '.';
             if (p.numberType === 'NUMBER_TYPE_NUMBER_PARANTHESE_2') numText = count + ')';
             else if (p.numberType === 'NUMBER_TYPE_NUMBER_PARANTHESE_1') numText = '(' + count + ')';
+            else if (p.numberType === 'NUMBER_TYPE_NUMBER_TRE') numText = count + '-';
             else if (p.numberType === 'NUMBER_TYPE_LETTER_LOWER_DOT') numText = String.fromCharCode(96 + count) + '.';
             else if (p.numberType === 'NUMBER_TYPE_LETTER_LOWER_PARANTHESE_2') numText = String.fromCharCode(96 + count) + ')';
             else if (p.numberType === 'NUMBER_TYPE_LETTER_UPPER_DOT') numText = String.fromCharCode(64 + count) + '.';
@@ -974,11 +983,11 @@
                     '<span class="udf-underline-dot" data-udf-dot="true" style="display:inline-block;cursor:text;user-select:text;">.</span>'
                 ));
             } else {
-                const specialRun = runs.find(r => r.strikethrough || r.underline || r.superscript);
-                if (specialRun) {
+                const specialRun = runs.find(r => (r.strikethrough && r.foreground) || (r.underline && r.foreground) || r.superscript);
+                if (specialRun && specialRun.foreground) {
                     const mark = document.createElement('span');
                     mark.className = 'udf-empty-mark';
-                    mark.style.cssText = `display:inline-block;width:4pt;height:12pt;border-left:2px solid ${specialRun.foreground || '#f00'};vertical-align:${specialRun.superscript ? 'super' : 'baseline'};`;
+                    mark.style.cssText = `display:inline-block;width:4pt;height:12pt;border-left:2px solid ${specialRun.foreground};vertical-align:${specialRun.superscript ? 'super' : 'baseline'};`;
                     pEl.appendChild(mark);
                 } else if (!p.bulleted && !p.numbered) {
                     pEl.innerHTML = '<br>';
@@ -1143,7 +1152,7 @@
                     // TabSet özniteliği hiç yoksa varsayılan sekme aralığı 72pt (1 inç) olarak kullanılır.
                     const next = (stops.length > 0 || hasTabSetAttr)
                         ? (x + 5.0)
-                        : ((Math.floor((x + 3.0) / 72) + 1) * 72);
+                        : ((Math.floor((x + 0.5) / 72) + 1) * 72);
                     stop = { pos: next, align: 0 };
                 }
                 let segW = 0;
@@ -1304,11 +1313,17 @@
                 const hasNestedTable = blocks.some(b => b.type === 'table');
                 const hasOnlyBorderedNested = hasNestedTable && blocks.every(b => b.type === 'table' && b.border !== 'borderNone');
 
-                td.style.border = isBorderNone ? 'none' : '1px solid #777';
-                td.style.padding = (isBorderNone || hasNestedTable) ? '0' : '1pt 4pt';
+                const borderCol = tbl.borderColor || '#777';
+                const borderW = tbl.borderWidth > 0 ? Math.max(0.5, Math.min(3, tbl.borderWidth)) + 'pt' : '1px';
+                const borderSt = tbl.borderStyle === 'borderStyle-dashed' ? 'dashed'
+                    : tbl.borderStyle === 'borderStyle-dotted' ? 'dotted'
+                    : 'solid';
+                td.style.border = isBorderNone ? 'none' : `${borderW} ${borderSt} ${borderCol}`;
+                td.style.padding = (isBorderNone || hasNestedTable) ? '0' : '1pt 1.5pt';
                 td.style.verticalAlign = 'top';
                 td.style.boxSizing = 'border-box';
                 td.style.overflowWrap = 'break-word';
+                td.style.wordBreak = 'normal';
                 if (hasNestedTable) td.style.height = '100%';
 
                 let cellSpan = 0;
