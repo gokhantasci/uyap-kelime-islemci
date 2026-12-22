@@ -338,12 +338,12 @@
                     <!-- İki Kolonlu Çalışma Alanı (Sol: Görsel Önizleme / Sağ: OCR Çıktısı) -->
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 260px;">
                         <!-- Sol: Görsel Önizleme -->
-                        <div style="border: 1px dashed var(--ax-border-default); border-radius: 8px; background: var(--ax-surface-subtle); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; position: relative; overflow: hidden; min-height: 240px;" id="ocr-drop-zone">
+                        <div style="border: 1px dashed var(--ax-border-default); border-radius: 8px; background: var(--ax-surface-subtle); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; position: relative; overflow: hidden; min-height: 240px; cursor: pointer;" id="ocr-drop-zone" title="Görsel seçmek için tıklayın veya dosya sürükleyip bırakın">
                             <img id="ocr-preview-img" style="max-width: 100%; max-height: 240px; object-fit: contain; display: none; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);" alt="Önizleme">
                             <div id="ocr-empty-hint" style="text-align: center; color: var(--ax-color-neutral-500); padding: 20px;">
-                                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 8px; opacity: 0.7;"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                                <p style="font-size: 12px; margin: 0 0 4px;">Bir görsel yükleyin veya buraya sürükleyin</p>
-                                <span style="font-size: 10.5px; opacity: 0.8;">Ekran görüntüsü aldıysanız doğrudan <strong>Ctrl+V</strong> yapabilirsiniz</span>
+                                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 8px; opacity: 0.7;" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                <p style="font-size: 12px; font-weight: 600; margin: 0 0 4px;">Görseli buraya sürükleyip bırakın ya da tıklayarak seçin</p>
+                                <span style="font-size: 10.5px; opacity: 0.85;">PNG, JPG, TIFF, BMP, WebP • Ekran görüntüsü için <strong>Ctrl+V</strong> • İşlem cihazınızda yapılır</span>
                             </div>
                         </div>
 
@@ -401,18 +401,26 @@
             }
         });
 
-        // Sürükle Bırak
+        // Sürükle Bırak & Tıklayarak Seç
         const dropZone = document.getElementById('ocr-drop-zone');
+        dropZone.addEventListener('click', (e) => {
+            if (e.target && e.target.id === 'ocr-preview-img') return;
+            const input = document.getElementById('ocr-file-input');
+            if (input) input.click();
+        });
         dropZone.addEventListener('dragover', (e) => {
             e.preventDefault();
             dropZone.style.borderColor = '#2563eb';
+            dropZone.style.background = 'rgba(37, 99, 235, 0.06)';
         });
         dropZone.addEventListener('dragleave', () => {
             dropZone.style.borderColor = 'var(--ax-border-default)';
+            dropZone.style.background = 'var(--ax-surface-subtle)';
         });
         dropZone.addEventListener('drop', (e) => {
             e.preventDefault();
             dropZone.style.borderColor = 'var(--ax-border-default)';
+            dropZone.style.background = 'var(--ax-surface-subtle)';
             if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
                 handleSelectedImage(e.dataTransfer.files[0]);
             }

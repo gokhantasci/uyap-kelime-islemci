@@ -277,6 +277,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // ----------------------------------------------------
     window.addEventListener('keydown', (e) => {
         const key = e.key.toLowerCase();
+        const target = e.target;
+        const inModalFormField = !!(
+            target &&
+            target.nodeType === 1 &&
+            (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') &&
+            target.closest &&
+            target.closest('.ax-modal-backdrop, [role="dialog"], dialog')
+        );
+        if (inModalFormField) return;
 
         // Alt + Q: Kısayolları Görüntüle
         if (e.altKey && key === 'q') {
@@ -330,9 +339,6 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (key === 'p') {
                 e.preventDefault();
                 window.print();
-            } else if (key === 'f' || key === 'h') {
-                e.preventDefault();
-                openModal(modalFindReplace);
             } else if (key === 'k') {
                 // UYAP Kalın Kısayolu (Ctrl + K)
                 e.preventDefault();
@@ -1574,23 +1580,50 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnReplaceOne = document.getElementById('btn-replace-one');
     const btnReplaceAll = document.getElementById('btn-replace-all');
 
-    function switchFindReplaceMode(mode) {
-        if (mode === 'replace') {
-            if (tabBtnReplace) tabBtnReplace.classList.add('active');
-            if (tabBtnFind) tabBtnFind.classList.remove('active');
-            if (replaceFieldGroup) replaceFieldGroup.style.display = 'flex';
-            if (replaceActionsGroup) replaceActionsGroup.style.display = 'flex';
-        } else {
-            if (tabBtnFind) tabBtnFind.classList.add('active');
-            if (tabBtnReplace) tabBtnReplace.classList.remove('active');
-            if (replaceFieldGroup) replaceFieldGroup.style.display = 'none';
-            if (replaceActionsGroup) replaceActionsGroup.style.display = 'none';
+    const findReplacePanel = document.getElementById('find-replace-panel');
+
+    function switchFindReplaceMode(mode, shouldFocus = false) {
+        const isReplace = mode === 'replace';
+        if (tabBtnReplace) {
+            tabBtnReplace.classList.toggle('active', isReplace);
+            tabBtnReplace.setAttribute('aria-selected', isReplace ? 'true' : 'false');
+            tabBtnReplace.tabIndex = isReplace ? 0 : -1;
+        }
+        if (tabBtnFind) {
+            tabBtnFind.classList.toggle('active', !isReplace);
+            tabBtnFind.setAttribute('aria-selected', isReplace ? 'false' : 'true');
+            tabBtnFind.tabIndex = isReplace ? -1 : 0;
+        }
+        if (findReplacePanel) {
+            findReplacePanel.setAttribute('aria-labelledby', isReplace ? 'tab-btn-replace' : 'tab-btn-find');
+        }
+        if (replaceFieldGroup) replaceFieldGroup.style.display = isReplace ? 'flex' : 'none';
+        if (replaceActionsGroup) replaceActionsGroup.style.display = isReplace ? 'flex' : 'none';
+        if (shouldFocus) {
+            const activeTab = isReplace ? tabBtnReplace : tabBtnFind;
+            if (activeTab) activeTab.focus();
         }
         updateFindCount();
     }
 
-    if (tabBtnFind) tabBtnFind.addEventListener('click', () => switchFindReplaceMode('find'));
-    if (tabBtnReplace) tabBtnReplace.addEventListener('click', () => switchFindReplaceMode('replace'));
+    if (tabBtnFind) tabBtnFind.addEventListener('click', () => switchFindReplaceMode('find', false));
+    if (tabBtnReplace) tabBtnReplace.addEventListener('click', () => switchFindReplaceMode('replace', false));
+    if (tabBtnFind && tabBtnReplace) {
+        const onFindTabKeydown = (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                switchFindReplaceMode(e.target === tabBtnFind ? 'replace' : 'find', true);
+            } else if (e.key === 'Home') {
+                e.preventDefault();
+                switchFindReplaceMode('find', true);
+            } else if (e.key === 'End') {
+                e.preventDefault();
+                switchFindReplaceMode('replace', true);
+            }
+        };
+        tabBtnFind.addEventListener('keydown', onFindTabKeydown);
+        tabBtnReplace.addEventListener('keydown', onFindTabKeydown);
+    }
 
     function openFindReplaceModal(mode = 'find') {
         switchFindReplaceMode(mode);
@@ -6480,30 +6513,43 @@ function openColorPicker(pickerId, ev) {
     const sidebarOutlineContent = document.getElementById('sidebar-outline-content');
 
     if (tabBtnPages && tabBtnOutline) {
-        tabBtnPages.addEventListener('click', () => {
-            tabBtnPages.classList.add('active');
-            tabBtnOutline.classList.remove('active');
-            tabBtnPages.style.background = '#ffffff';
-            tabBtnPages.style.borderColor = '#cbd5e1';
-            tabBtnOutline.style.background = 'transparent';
-            tabBtnOutline.style.borderColor = 'transparent';
-            if (thumbnailsList) thumbnailsList.style.display = 'block';
-            if (sidebarOutlineContent) sidebarOutlineContent.style.display = 'none';
-        });
-
-        tabBtnOutline.addEventListener('click', () => {
-            tabBtnOutline.classList.add('active');
-            tabBtnPages.classList.remove('active');
-            tabBtnOutline.style.background = '#ffffff';
-            tabBtnOutline.style.borderColor = '#cbd5e1';
-            tabBtnPages.style.background = 'transparent';
-            tabBtnPages.style.borderColor = 'transparent';
-            if (thumbnailsList) thumbnailsList.style.display = 'none';
+        const switchSidebarTab = (mode, shouldFocus = false) => {
+            const isOutline = mode === 'outline';
+            tabBtnPages.classList.toggle('active', !isOutline);
+            tabBtnOutline.classList.toggle('active', isOutline);
+            tabBtnPages.setAttribute('aria-selected', isOutline ? 'false' : 'true');
+            tabBtnOutline.setAttribute('aria-selected', isOutline ? 'true' : 'false');
+            tabBtnPages.tabIndex = isOutline ? -1 : 0;
+            tabBtnOutline.tabIndex = isOutline ? 0 : -1;
+            tabBtnPages.style.background = isOutline ? 'transparent' : '#ffffff';
+            tabBtnPages.style.borderColor = isOutline ? 'transparent' : '#cbd5e1';
+            tabBtnOutline.style.background = isOutline ? '#ffffff' : 'transparent';
+            tabBtnOutline.style.borderColor = isOutline ? '#cbd5e1' : 'transparent';
+            if (thumbnailsList) thumbnailsList.style.display = isOutline ? 'none' : 'block';
             if (sidebarOutlineContent) {
-                sidebarOutlineContent.style.display = 'block';
-                if (window.UkiOutline && window.UkiOutline.refresh) window.UkiOutline.refresh();
+                sidebarOutlineContent.style.display = isOutline ? 'block' : 'none';
+                if (isOutline && window.UkiOutline && window.UkiOutline.refresh) window.UkiOutline.refresh();
             }
-        });
+            if (shouldFocus) (isOutline ? tabBtnOutline : tabBtnPages).focus();
+        };
+
+        const onSidebarTabKeydown = (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                switchSidebarTab(e.target === tabBtnPages ? 'outline' : 'pages', true);
+            } else if (e.key === 'Home') {
+                e.preventDefault();
+                switchSidebarTab('pages', true);
+            } else if (e.key === 'End') {
+                e.preventDefault();
+                switchSidebarTab('outline', true);
+            }
+        };
+
+        tabBtnPages.addEventListener('click', () => switchSidebarTab('pages', false));
+        tabBtnOutline.addEventListener('click', () => switchSidebarTab('outline', false));
+        tabBtnPages.addEventListener('keydown', onSidebarTabKeydown);
+        tabBtnOutline.addEventListener('keydown', onSidebarTabKeydown);
     }
 
     // Snippets Modal Yönetimi
