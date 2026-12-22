@@ -116,6 +116,7 @@
 
         const stylesNode = xmlDoc.querySelector('template > styles');
         const originalStylesXml = stylesNode ? stylesNode.outerHTML : '';
+        const stylesMap = parseStylesMap(stylesNode);
 
         // CDATA ham metin havuzu
         const contentNode = xmlDoc.querySelector('template > content');
@@ -180,18 +181,18 @@
                 const tagName = child.tagName.toLowerCase();
 
                 if (tagName === 'paragraph') {
-                    const p = parseParagraphNode(child, rawContent, rootData, rootData);
+                    const p = parseParagraphNode(child, rawContent, rootData, rootData, stylesMap);
                     if (p._expandedTables && p._expandedTables.length > 0) {
                         p._expandedTables.forEach(t => elements.push(t));
                     } else if (!p._hiddenByData) {
                         elements.push(p);
                     }
                 } else if (tagName === 'table') {
-                    elements.push(parseTableNode(child, rawContent, rootData, rootData));
+                    elements.push(parseTableNode(child, rawContent, rootData, rootData, stylesMap));
                 } else if (tagName === 'header') {
-                    headerElement = parseHeaderFooterNode(child, rawContent, 'header');
+                    headerElement = parseHeaderFooterNode(child, rawContent, 'header', stylesMap);
                 } else if (tagName === 'footer') {
-                    footerElement = parseHeaderFooterNode(child, rawContent, 'footer');
+                    footerElement = parseHeaderFooterNode(child, rawContent, 'footer', stylesMap);
                 }
             }
         }
@@ -211,6 +212,7 @@
             webId,
             rawWebId,
             originalStylesXml,
+            styles: stylesMap,
             originalXmlText: xmlText,
             sgnRawBytes,
             editorSettings,
@@ -551,16 +553,79 @@
         }
     }
 
-    function parseParagraphNode(pNode, rawContent, dataScope = null, rootData = null) {
-        const alignmentCode = pNode.getAttribute('Alignment') || '0';
+    function parseStylesMap(stylesNode) {
+        const rawMap = Object.create(null);
+        if (!stylesNode) return Object.create(null);
+
+        const styleNodes = stylesNode.querySelectorAll('style');
+        for (let i = 0; i < styleNodes.length; i++) {
+            const st = styleNodes[i];
+            const name = st.getAttribute('name');
+            if (!name) continue;
+            const attrs = Object.create(null);
+            if (st.attributes) {
+                for (let j = 0; j < st.attributes.length; j++) {
+                    const a = st.attributes[j];
+                    if (a.name === 'name' || a.name === 'FONT_ATTRIBUTE_KEY') continue;
+                    attrs[a.name] = a.value;
+                }
+            }
+            rawMap[name] = attrs;
+        }
+
+        const resolvedMap = Object.create(null);
+        const visiting = new Set();
+
+        function resolveOne(styleName) {
+            if (!styleName || !rawMap[styleName]) return null;
+            if (resolvedMap[styleName]) return resolvedMap[styleName];
+            if (visiting.has(styleName)) return Object.assign(Object.create(null), rawMap[styleName]);
+            visiting.add(styleName);
+            const own = rawMap[styleName];
+            const parentName = own.resolver;
+            const parent = (parentName && parentName !== styleName) ? resolveOne(parentName) : null;
+            visiting.delete(styleName);
+            const merged = Object.create(null);
+            if (parent) Object.assign(merged, parent);
+            Object.assign(merged, own);
+            delete merged.resolver;
+            resolvedMap[styleName] = merged;
+            return merged;
+        }
+
+        for (const name of Object.keys(rawMap)) {
+            resolveOne(name);
+        }
+        return resolvedMap;
+    }
+
+    function getEffectiveAttr(node, attrName, resolvedStyle) {
+        if (node.hasAttribute(attrName)) return node.getAttribute(attrName);
+        if (resolvedStyle && Object.prototype.hasOwnProperty.call(resolvedStyle, attrName)) {
+            return resolvedStyle[attrName];
+        }
+        return null;
+    }
+
+    function sanitizeFontFamily(family) {
+        return String(family || '')
+            .replace(/["'\\;{}<>\r\n]/g, '')
+            .trim();
+    }
+
+    function parseParagraphNode(pNode, rawContent, dataScope = null, rootData = null, stylesMap = null) {
+        const pResolver = pNode.getAttribute('resolver') || '';
+        const pStyle = (stylesMap && pResolver && stylesMap[pResolver]) ? stylesMap[pResolver] : null;
+
+        const alignmentCode = getEffectiveAttr(pNode, 'Alignment', pStyle) || '0';
         const alignment = UDF_CONSTANTS.ALIGNMENTS[alignmentCode] || 'left';
-        const rawLeftIndent = pNode.getAttribute('LeftIndent');
-        const rawRightIndent = pNode.getAttribute('RightIndent');
-        const rawFirstLineIndent = pNode.getAttribute('FirstLineIndent');
-        const rawSpaceAbove = pNode.getAttribute('SpaceAbove');
-        const rawSpaceBelow = pNode.getAttribute('SpaceBelow');
-        const rawLineSpacing = pNode.getAttribute('LineSpacing');
-        const rawHanging = pNode.getAttribute('Hanging');
+        const rawLeftIndent = getEffectiveAttr(pNode, 'LeftIndent', pStyle);
+        const rawRightIndent = getEffectiveAttr(pNode, 'RightIndent', pStyle);
+        const rawFirstLineIndent = getEffectiveAttr(pNode, 'FirstLineIndent', pStyle);
+        const rawSpaceAbove = getEffectiveAttr(pNode, 'SpaceAbove', pStyle);
+        const rawSpaceBelow = getEffectiveAttr(pNode, 'SpaceBelow', pStyle);
+        const rawLineSpacing = getEffectiveAttr(pNode, 'LineSpacing', pStyle);
+        const rawHanging = getEffectiveAttr(pNode, 'Hanging', pStyle);
 
         const leftIndent = parseFloat(rawLeftIndent || '0');
         const rightIndent = parseFloat(rawRightIndent || '0');
@@ -568,22 +633,22 @@
         const spaceAbove = parseFloat(rawSpaceAbove || '0');
         const spaceBelow = parseFloat(rawSpaceBelow || '0');
         const lineSpacing = parseFloat(rawLineSpacing || '0');
-        const rawTabSet = pNode.getAttribute('TabSet');
+        const rawTabSet = getEffectiveAttr(pNode, 'TabSet', pStyle);
         const hasTabSet = rawTabSet !== null;
         const tabSet = rawTabSet || '';
         const hanging = parseFloat(rawHanging || '0');
-        const repeatingLabel = pNode.getAttribute('RepeatingLabel') || '';
-        const groupName = pNode.getAttribute('GroupName') || '';
+        const repeatingLabel = getEffectiveAttr(pNode, 'RepeatingLabel', pStyle) || '';
+        const groupName = getEffectiveAttr(pNode, 'GroupName', pStyle) || '';
 
-        const bulleted = pNode.getAttribute('Bulleted') === 'true';
-        const bulletType = pNode.getAttribute('BulletType') || '';
-        const numbered = pNode.getAttribute('Numbered') === 'true';
-        const listId = pNode.getAttribute('ListId') || '';
-        const listLevel = parseInt(pNode.getAttribute('ListLevel') || '1', 10);
+        const bulleted = getEffectiveAttr(pNode, 'Bulleted', pStyle) === 'true';
+        const bulletType = getEffectiveAttr(pNode, 'BulletType', pStyle) || '';
+        const numbered = getEffectiveAttr(pNode, 'Numbered', pStyle) === 'true';
+        const listId = getEffectiveAttr(pNode, 'ListId', pStyle) || '';
+        const listLevel = parseInt(getEffectiveAttr(pNode, 'ListLevel', pStyle) || '1', 10);
         const secListTypes = [];
-        for (let lv = 1; lv <= 6; lv++) secListTypes.push(pNode.getAttribute('SecListTypeLevel' + lv) || '');
-        const numberType = pNode.getAttribute('NumberType') || secListTypes[Math.max(0, Math.min(5, (listLevel || 1) - 1))] || secListTypes[0] || '';
-        const listColor = argbToHex(pNode.getAttribute('ListColor')) || '';
+        for (let lv = 1; lv <= 6; lv++) secListTypes.push(getEffectiveAttr(pNode, 'SecListTypeLevel' + lv, pStyle) || '');
+        const numberType = getEffectiveAttr(pNode, 'NumberType', pStyle) || secListTypes[Math.max(0, Math.min(5, (listLevel || 1) - 1))] || secListTypes[0] || '';
+        const listColor = argbToHex(getEffectiveAttr(pNode, 'ListColor', pStyle)) || '';
 
         let primaryTabStop = null;
         let tabAlign = 0; // 0=left, 1=center, 2=right
@@ -624,22 +689,26 @@
                 text = ' ';
             }
 
-            const bold = child.getAttribute('bold') === 'true';
-            const italic = child.getAttribute('italic') === 'true';
-            const underline = child.getAttribute('underline') === 'true';
-            const strikethrough = child.getAttribute('strikethrough') === 'true';
-            const subscript = child.getAttribute('subscript') === 'true';
-            const superscript = child.getAttribute('superscript') === 'true';
+            const resolver = child.getAttribute('resolver') || '';
+            const childStyle = (stylesMap && resolver && stylesMap[resolver])
+                ? stylesMap[resolver]
+                : pStyle;
+
+            const bold = getEffectiveAttr(child, 'bold', childStyle) === 'true';
+            const italic = getEffectiveAttr(child, 'italic', childStyle) === 'true';
+            const underline = getEffectiveAttr(child, 'underline', childStyle) === 'true';
+            const strikethrough = getEffectiveAttr(child, 'strikethrough', childStyle) === 'true';
+            const subscript = getEffectiveAttr(child, 'subscript', childStyle) === 'true';
+            const superscript = getEffectiveAttr(child, 'superscript', childStyle) === 'true';
             const barcodeData = childTag === 'barcode' ? (child.getAttribute('barcodeData') || '') : '';
-            const size = parseInt(child.getAttribute('size') || '12', 10);
-            const family = child.getAttribute('family') || UDF_CONSTANTS.DEFAULT_FONT_FAMILY;
-            const foreground = argbToHex(child.getAttribute('foreground'));
-            const background = argbToHex(child.getAttribute('background'));
+            const size = parseInt(getEffectiveAttr(child, 'size', childStyle) || '12', 10);
+            const family = getEffectiveAttr(child, 'family', childStyle) || UDF_CONSTANTS.DEFAULT_FONT_FAMILY;
+            const foreground = argbToHex(getEffectiveAttr(child, 'foreground', childStyle));
+            const background = argbToHex(getEffectiveAttr(child, 'background', childStyle));
 
             const fieldName = child.getAttribute('fieldName') || '';
             const fieldType = child.getAttribute('fieldType') || '';
             const isList = child.getAttribute('isList') || '';
-            const resolver = child.getAttribute('resolver') || '';
 
             const imageData = childTag === 'image' ? (child.getAttribute('imageData') || '').split(/\s/).join('') : '';
             const imgWidth = childTag === 'image' ? (child.getAttribute('width') || '') : '';
@@ -757,7 +826,7 @@
         return names;
     }
 
-    function parseTableNode(tNode, rawContent, dataScope = null, rootData = null) {
+    function parseTableNode(tNode, rawContent, dataScope = null, rootData = null, stylesMap = null) {
         const tableName = tNode.getAttribute('tableName') || 'Tablo';
         const columnCount = parseInt(tNode.getAttribute('columnCount') || '1', 10);
         const columnSpans = (tNode.getAttribute('columnSpans') || '').split(',').map(s => parseFloat(s) || 100);
@@ -795,7 +864,7 @@
                         const child = cellNode.children[k];
                         const tag = child.tagName.toLowerCase();
                         if (tag === 'paragraph') {
-                            const p = parseParagraphNode(child, rawContent, rowScope, rootData);
+                            const p = parseParagraphNode(child, rawContent, rowScope, rootData, stylesMap);
                             if (p._expandedTables && p._expandedTables.length > 0) {
                                 p._expandedTables.forEach(t => blocks.push(t));
                             } else if (!p._hiddenByData) {
@@ -803,7 +872,7 @@
                                 paragraphs.push(p);
                             }
                         } else if (tag === 'table') {
-                            blocks.push(parseTableNode(child, rawContent, rowScope, rootData));
+                            blocks.push(parseTableNode(child, rawContent, rowScope, rootData, stylesMap));
                         }
                     }
 
@@ -850,14 +919,14 @@
         };
     }
 
-    function parseHeaderFooterNode(node, rawContent, type) {
+    function parseHeaderFooterNode(node, rawContent, type, stylesMap = null) {
         const startPage = parseInt(node.getAttribute('startPage') || '1', 10);
         const rawStopPage = node.getAttribute('stopPage');
         const stopPage = rawStopPage ? (parseInt(rawStopPage, 10) || 0) : 0;
         const paragraphs = [];
         const pNodes = node.querySelectorAll(':scope > paragraph');
         for (let p = 0; p < pNodes.length; p++) {
-            paragraphs.push(parseParagraphNode(pNodes[p], rawContent));
+            paragraphs.push(parseParagraphNode(pNodes[p], rawContent, null, null, stylesMap));
         }
 
         const attrs = {};
@@ -1056,17 +1125,16 @@
         pEl.style.textAlign = p.alignment || 'left';
         pEl.style.margin = `0 ${effRi}pt 0 ${effLi}pt`;
         pEl.style.padding = `${p.spaceAbove !== undefined ? p.spaceAbove : 1.0}pt 0 ${p.spaceBelow !== undefined ? p.spaceBelow : 1.0}pt 0`;
-        pEl.style.lineHeight = String(1.15 + (p.lineSpacing || 0.0));
+        // UYAP'ın standart 12 punto metninde satır adımı 14 puntodur.
+        const baseHeight = effFirstSize === 12 && !p.lineSpacing ? 14 / 12 : 1.15;
+        pEl.style.lineHeight = String(baseHeight + (p.lineSpacing || 0.0));
         pEl.style.fontSize = `${effFirstSize}pt`;
 
         const hanging = p.hanging || 0;
         if (hanging > 0) {
-            // UYAP standardı: Eğer paragrafın TabSet'i varsa (örn: 183pt), asılı girinti (hanging)
-            // sonraki satırların iki nokta sonrasındaki metinle tam hizalanması için
-            // tab durağı + iki nokta genişliği (183pt + 3.12pt = 186.12pt) ile hizalanır.
-            const effHang = p.primaryTabStop && Math.abs(p.primaryTabStop - hanging) <= 15 ? (p.primaryTabStop + 3.12) : hanging;
-            pEl.style.paddingLeft = effHang + 'pt';
-            pEl.style.textIndent = (-effHang + effFli) + 'pt';
+            // Devam satırları belgede yazılı asılı girintiyi izler.
+            pEl.style.paddingLeft = hanging + 'pt';
+            pEl.style.textIndent = (-hanging + effFli) + 'pt';
         } else if (p.firstLineIndent) {
             pEl.style.textIndent = effFli + 'pt';
         }
@@ -1092,6 +1160,8 @@
             marker.setAttribute('contenteditable', 'false');
             marker.style.cssText = 'user-select:none;display:inline-block;width:18pt;font-weight:' + (markerBold ? 'bold' : 'normal') + ';'
                 + (p.listColor ? 'color:' + p.listColor + ';' : '');
+            // Numara, metnin sol girintisi içinde kalmalı.
+            if (!hanging && !effFli && effLi >= 18) marker.style.marginLeft = '-18pt';
             marker.textContent = numText + ' ';
             pEl.appendChild(marker);
         }
@@ -1377,7 +1447,10 @@
             const effPt = +Number(run.size).toFixed(2);
             span.style.fontSize = `${effPt}pt`;
         }
-        if (run.family) span.style.fontFamily = `"${run.family}", Times New Roman, serif`;
+        if (run.family) {
+            const safeFamily = sanitizeFontFamily(run.family);
+            if (safeFamily) span.style.fontFamily = `"${safeFamily}", Times New Roman, serif`;
+        }
         if (run.foreground) {
             span.style.color = run.foreground;
             if (isDarkColorHex(run.foreground)) {

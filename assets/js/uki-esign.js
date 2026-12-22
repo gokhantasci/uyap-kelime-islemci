@@ -71,18 +71,86 @@
             .then(function () { clearTimeout(t); return true; }, function () { clearTimeout(t); return false; });
     }
 
-    function request(url, opts) {
-        return fetch(url, opts).then(function (r) {
-            if (!r.ok && r.status !== 400 && r.status !== 422) {
-                throw new Error('Yerel servis HTTP ' + r.status + ' döndürdü.');
+    function buildCertQuery(cfg) {
+        var params = [];
+        if (cfg && cfg.pkcs11Library && cfg.pkcs11Library !== 'auto') {
+            params.push('library=' + encodeURIComponent(cfg.pkcs11Library));
+        }
+        if (cfg && cfg.apduActive) {
+            params.push('apdu=1');
+        } else if (params.length) {
+            params.push('apdu=0');
+        }
+        return params.length ? ('?' + params.join('&')) : '';
+    }
+
+    function normalizeCertsResponse(data) {
+        if (Array.isArray(data)) return data;
+        if (!data || typeof data !== 'object') return [];
+        if (Array.isArray(data.certificates)) return data.certificates;
+        if (Array.isArray(data.data)) return data.data;
+        if (data.data && Array.isArray(data.data.certificates)) return data.data.certificates;
+        return [];
+    }
+
+    function isNetworkFetchError(err) {
+        if (!err) return false;
+        var msg = String(err.message || '');
+        return (err.name === 'TypeError' && /failed to fetch|networkerror|load failed/i.test(msg)) || /failed to fetch/i.test(msg);
+    }
+
+    function formatCertError(err, base) {
+        if (isNetworkFetchError(err)) {
+            return 'Tarayıcı, HTTPS sayfasından yerel Adalet E-İmza servisine (' + base + ') erişemedi. ' +
+                'Olası nedenler: servisten Access-Control-Allow-Origin (CORS) başlığı dönmemesi, Chrome Yerel Ağ Erişimi (Private Network Access) izninin engellenmesi veya Adalet E-İmza uygulamasının çalışmaması. ' +
+                'Uygulamanın açık olduğunu ve tarayıcı yerel ağ iznini kontrol edin; sorun sürerse resmî https://udf.adalet.gov.tr adresinde test edebilirsiniz.';
+        }
+        return (err && err.message) || 'Servis hatası';
+    }
+
+    async function request(url, opts) {
+        var options = Object.assign({}, opts || {});
+        var timeoutMs = options.timeoutMs || 8000;
+        delete options.timeoutMs;
+        var controller = null;
+        var timer = null;
+        if (!options.signal && typeof AbortController !== 'undefined') {
+            controller = new AbortController();
+            options.signal = controller.signal;
+            timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+        }
+        var r;
+        try {
+            r = await fetch(url, options);
+        } catch (err) {
+            if (err && err.name === 'AbortError') {
+                var toErr = new Error('Yerel E-İmza servisi zaman aşımına uğradı (' + Math.round(timeoutMs / 1000) + ' sn): ' + url);
+                toErr.code = 'TIMEOUT';
+                throw toErr;
             }
-            return r.json();
-        }).then(function (j) {
-            if (j && j.metadata && j.metadata.STATUS === 'ERROR') {
-                throw new Error(j.metadata.MESSAGE || 'E-İmza uygulamasında bilinmeyen bir hata oluştu.');
+            throw err;
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
+
+        var text = await r.text();
+        if (!r.ok && r.status !== 400 && r.status !== 422) {
+            var httpSnippet = text.replace(/\s+/g, ' ').trim().slice(0, 140);
+            throw new Error('Yerel servis HTTP ' + r.status + ' döndürdü.' + (httpSnippet ? ' Yanıt: ' + httpSnippet : ''));
+        }
+        var j = null;
+        if (text) {
+            try {
+                j = JSON.parse(text);
+            } catch (parseErr) {
+                var snippet = text.replace(/\s+/g, ' ').trim().slice(0, 140);
+                throw new Error('Yerel servisten JSON dışı yanıt alındı (HTTP ' + r.status + ').' + (snippet ? ' Özet: ' + snippet : ''));
             }
-            return j && (j.data !== undefined ? j.data : j);
-        });
+        }
+        if (j && j.metadata && j.metadata.STATUS === 'ERROR') {
+            throw new Error(j.metadata.MESSAGE || 'E-İmza uygulamasında bilinmeyen bir hata oluştu.');
+        }
+        return j && (j.data !== undefined ? j.data : j);
     }
 
     function toBase64(blob) {
@@ -215,8 +283,12 @@
         head.appendChild(x);
 
         var tabBar = el('div');
+        tabBar.setAttribute('role', 'tablist');
+        tabBar.setAttribute('aria-label', 'İmzalama seçenekleri');
         tabBar.style.cssText = 'display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid #e2e8f0;background:#f8fafc;flex-wrap:wrap;';
         var body = el('div', 'ax-modal-body');
+        body.id = 'uki-esign-tabpanel';
+        body.setAttribute('role', 'tabpanel');
         body.style.minHeight = '220px';
         var foot = el('div', 'ax-modal-footer');
         var closeBtn = el('button', 'tool-btn-secondary', 'Kapat');
@@ -232,16 +304,22 @@
         ];
         var tabButtons = {};
 
-        function switchTab(id) {
+        function switchTab(id, shouldFocus) {
             activeTab = id;
             tabs.forEach(function (t) {
                 var b = tabButtons[t.id];
                 var on = t.id === id;
+                b.setAttribute('aria-selected', on ? 'true' : 'false');
+                b.tabIndex = on ? 0 : -1;
                 b.style.background = on ? '#ffffff' : 'transparent';
                 b.style.color = on ? '#1d4ed8' : '#475569';
                 b.style.borderBottom = on ? '2px solid #2563eb' : '2px solid transparent';
                 b.style.fontWeight = on ? '700' : '500';
             });
+            if (tabButtons[id]) {
+                body.setAttribute('aria-labelledby', tabButtons[id].id);
+                if (shouldFocus) tabButtons[id].focus();
+            }
             if (id === 'card') renderCardTab(body);
             else if (id === 'mobile') renderMobileTab(body);
             else if (id === 'batch') renderBatchTab(body);
@@ -251,10 +329,28 @@
         tabs.forEach(function (t) {
             var b = el('button', null, t.label);
             b.type = 'button';
+            b.id = 'uki-esign-tab-' + t.id;
+            b.setAttribute('role', 'tab');
+            b.setAttribute('aria-controls', body.id);
+            b.setAttribute('aria-selected', 'false');
+            b.tabIndex = -1;
             b.style.cssText = 'border:0;padding:8px 12px;font-size:12px;cursor:pointer;border-radius:6px 6px 0 0;';
-            b.addEventListener('click', function () { switchTab(t.id); });
+            b.addEventListener('click', function () { switchTab(t.id, false); });
             tabButtons[t.id] = b;
             tabBar.appendChild(b);
+        });
+
+        tabBar.addEventListener('keydown', function (e) {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+            var idx = tabs.findIndex(function (t) { return t.id === activeTab; });
+            if (idx < 0) idx = 0;
+            var nextIdx = idx;
+            if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+            else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+            else if (e.key === 'Home') nextIdx = 0;
+            else if (e.key === 'End') nextIdx = tabs.length - 1;
+            e.preventDefault();
+            switchTab(tabs[nextIdx].id, true);
         });
 
         dlg.appendChild(head);
@@ -289,27 +385,21 @@
         var base = normBase(cfg.bridgeUrl);
         message(body, 'wait', 'Yerel E-İmza servisi aranıyor…', 'Adres: ' + base + ' • APDU: ' + (cfg.apduActive ? 'Etkin' : 'Kapalı') + ' • Kütüphane: ' + cfg.pkcs11Library);
 
-        clientActive(2600, base).then(function (ok) {
-            if (!ok) {
-                message(body, 'error', 'Adalet E-İmza Uygulaması Bulunamadı',
-                    'Bilgisayarınızda çalışan yerel e-imza servisine (' + base + ') ulaşılamadı.');
+        var qs = buildCertQuery(cfg);
+        request(base + 'api/v1/signature/getCertificates' + qs, { method: 'GET' }).then(function (data) {
+            var certs = normalizeCertsResponse(data);
+            if (!certs.length) {
+                message(body, 'error', 'Takılı Akıllı Kart Bulunamadı', 'E-imza kartınızı/token’ınızı takıp tekrar deneyin.');
                 installGuide(body, function () { renderCardTab(body); });
                 return;
             }
-            var qs = cfg.pkcs11Library && cfg.pkcs11Library !== 'auto'
-                ? ('?library=' + encodeURIComponent(cfg.pkcs11Library) + '&apdu=' + (cfg.apduActive ? '1' : '0'))
-                : '';
-            return request(base + 'api/v1/signature/getCertificates' + qs, { method: 'GET' }).then(function (certs) {
-                if (!Array.isArray(certs) || !certs.length) {
-                    message(body, 'error', 'Takılı Akıllı Kart Bulunamadı', 'E-imza kartınızı/token’ınızı takıp tekrar deneyin.');
-                    installGuide(body, function () { renderCardTab(body); });
-                    return;
-                }
-                renderCardForm(body, certs, cfg);
-            }, function (err) {
-                message(body, 'error', 'Sertifikalar Okunamadı', (err && err.message) || 'Servis hatası');
-                installGuide(body, function () { renderCardTab(body); });
-            });
+            renderCardForm(body, certs, cfg);
+        }, function (err) {
+            var title = (isNetworkFetchError(err) || (err && err.code === 'TIMEOUT'))
+                ? 'Adalet E-İmza Servisine Ulaşılamadı'
+                : 'Sertifikalar Okunamadı';
+            message(body, 'error', title, formatCertError(err, base));
+            installGuide(body, function () { renderCardTab(body); });
         });
     }
 
@@ -555,10 +645,9 @@
             go.textContent = 'Sertifika okunuyor…';
 
             try {
-                var ok = await clientActive(2500, base);
-                if (!ok) throw new Error('Yerel Adalet E-İmza servisi (' + base + ') çalışmıyor.');
-                var certs = await request(base + 'api/v1/signature/getCertificates', { method: 'GET' });
-                if (!Array.isArray(certs) || !certs.length) throw new Error('Takılı akıllı kart bulunamadı.');
+                var certData = await request(base + 'api/v1/signature/getCertificates' + buildCertQuery(cfg), { method: 'GET' });
+                var certs = normalizeCertsResponse(certData);
+                if (!certs.length) throw new Error('Takılı akıllı kart bulunamadı.');
                 var certId = certs[0].certificateId;
                 var zip = window.JSZip ? new window.JSZip() : null;
                 var successCount = 0;
@@ -601,7 +690,7 @@
             } catch (err) {
                 go.disabled = false;
                 go.textContent = 'Seçili Belgeleri Toplu İmzala';
-                var errDiv = el('div', null, '⚠️ ' + (err.message || 'Toplu imzalama başlatılamadı.'));
+                var errDiv = el('div', null, '⚠️ ' + formatCertError(err, base));
                 errDiv.style.cssText = 'color:#b91c1c;font-size:12px;margin-top:6px;';
                 wrap.appendChild(errDiv);
             }

@@ -837,20 +837,20 @@
             <!-- SAYFA GEZİNTİ VE KÜÇÜK ÖNİZLEME BÖLMESİ (PAGE THUMBNAILS & OUTLINE SIDEBAR) -->
             <aside id="thumbnails-sidebar" class="thumbnails-sidebar" aria-label="Sayfa Önizlemeleri ve Belge Taslağı">
                 <div class="thumbnails-header">
-                    <div class="sidebar-tab-buttons" style="display: flex; gap: 4px;">
-                        <button type="button" id="tab-btn-pages" class="sidebar-tab-btn active" style="padding: 4px 8px; font-size: 11px; font-weight: 600; border-radius: 4px; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer;">
+                    <div class="sidebar-tab-buttons" role="tablist" aria-label="Gezinti bölmeleri" style="display: flex; gap: 4px;">
+                        <button type="button" id="tab-btn-pages" class="sidebar-tab-btn active" role="tab" aria-selected="true" aria-controls="thumbnails-list" tabindex="0" style="padding: 4px 8px; font-size: 11px; font-weight: 600; border-radius: 4px; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer;">
                             📄 Sayfalar (<span id="thumb-count-badge">1</span>)
                         </button>
-                        <button type="button" id="tab-btn-outline" class="sidebar-tab-btn" style="padding: 4px 8px; font-size: 11px; font-weight: 600; border-radius: 4px; border: 1px solid transparent; background: transparent; cursor: pointer;">
+                        <button type="button" id="tab-btn-outline" class="sidebar-tab-btn" role="tab" aria-selected="false" aria-controls="sidebar-outline-content" tabindex="-1" style="padding: 4px 8px; font-size: 11px; font-weight: 600; border-radius: 4px; border: 1px solid transparent; background: transparent; cursor: pointer;">
                             📑 Belge Taslağı
                         </button>
                     </div>
                     <button type="button" id="btn-close-thumbnails" class="thumbnails-close-btn" title="Gezinti Bölmesini Kapat">&times;</button>
                 </div>
-                <div id="thumbnails-list" class="thumbnails-list">
+                <div id="thumbnails-list" class="thumbnails-list" role="tabpanel" aria-labelledby="tab-btn-pages">
                     <!-- Dinamik küçük sayfa önizleme kartları buraya yüklenir -->
                 </div>
-                <div id="sidebar-outline-content" class="sidebar-outline-content" style="display: none; padding: 6px; overflow-y: auto;">
+                <div id="sidebar-outline-content" class="sidebar-outline-content" role="tabpanel" aria-labelledby="tab-btn-outline" style="display: none; padding: 6px; overflow-y: auto;">
                     <!-- Belge taslağı başlıkları buraya yüklenir -->
                 </div>
             </aside>
@@ -1608,13 +1608,13 @@
     <div id="modal-find-replace" class="ax-modal-backdrop" style="display: none;">
         <div class="ax-modal-dialog" style="max-width: 460px;">
             <div class="ax-modal-header">
-                <div class="find-replace-tabs">
-                    <button type="button" class="find-tab-btn active" id="tab-btn-find">Bul (Ctrl+F)</button>
-                    <button type="button" class="find-tab-btn" id="tab-btn-replace">Değiştir (Ctrl+H)</button>
+                <div class="find-replace-tabs" role="tablist" aria-label="Bul ve Değiştir sekmeleri">
+                    <button type="button" class="find-tab-btn active" id="tab-btn-find" role="tab" aria-selected="true" aria-controls="find-replace-panel" tabindex="0">Bul (Ctrl+F)</button>
+                    <button type="button" class="find-tab-btn" id="tab-btn-replace" role="tab" aria-selected="false" aria-controls="find-replace-panel" tabindex="-1">Değiştir (Ctrl+H)</button>
                 </div>
                 <button type="button" class="ax-modal-close" data-close-modal>&times;</button>
             </div>
-            <div class="ax-modal-body" style="padding: 16px;">
+            <div id="find-replace-panel" class="ax-modal-body" role="tabpanel" aria-labelledby="tab-btn-find" style="padding: 16px;">
                 <div class="find-field-group">
                     <label for="find-input" class="find-label">Aranan:</label>
                     <div class="find-input-wrapper">
@@ -3237,7 +3237,7 @@
     <!-- Betikler -->
     <script src="assets/vendor/jszip.min.js"></script>
     <script src="assets/vendor/tesseract.min.js"></script>
-    <script src="assets/js/uki-core.js?v=20261221r"></script>
+    <script src="assets/js/uki-core.js?v=20261221s"></script>
     <script src="assets/js/uki-table.js"></script>
     <script src="assets/js/site-config.js"></script>
     <script src="assets/js/uki-stats.js"></script>
@@ -3246,7 +3246,7 @@
     <script src="assets/js/uki-editor.js"></script>
     <script src="assets/js/uki-embed.js"></script>
     <script src="assets/vendor/qrcode-generator.js"></script>
-    <script src="assets/js/uki-pages.js?v=20261221r"></script>
+    <script src="assets/js/uki-pages.js?v=20261221s"></script>
     <script src="assets/js/uki-seal.js?v=20261221k"></script>
     <script src="assets/js/uki-dialog.js?v=20261201"></script>
     <script src="assets/js/uki-odt.js"></script>

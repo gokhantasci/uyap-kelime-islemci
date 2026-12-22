@@ -30,6 +30,41 @@ function createEnv(initialHtml = '<div id="editor" class="a4-page"></div>') {
     };
 }
 
+test('Belge girintisi, standart satır adımı ve numara yeri korunur', (t) => {
+    const env = createEnv();
+    t.after(env.close);
+    env.load('uki-core');
+    const para = props => env.w.UkiCore.paragraphToDom({ runs: [{ size: 12, text: 'Örnek' }], ...props }, 0, {});
+    const p = para({ hanging: 189, primaryTabStop: 183 });
+    assert.equal(p.style.paddingLeft, '189pt');
+    assert.equal(p.style.textIndent, '-189pt');
+    assert.equal(Number(p.style.lineHeight), 14 / 12);
+    const marker = props => para({ numbered: true, leftIndent: 24, ...props }).querySelector('.udf-list-marker');
+    assert.equal(marker({}).style.marginLeft, '-18pt');
+    assert.equal(marker({ hanging: 18 }).style.marginLeft, '');
+    assert.equal(marker({ leftIndent: 0 }).style.marginLeft, '');
+});
+
+test('QR şeridi sayfaya sığar, zengin alt bilgi kendi ölçülerini korur', (t) => {
+    for (const rich of [false, true]) {
+        const env = createEnv();
+        t.after(env.close);
+        env.load('uki-core');
+        env.load('uki-pages');
+        const editor = env.w.document.getElementById('editor');
+        Object.defineProperty(editor, 'offsetWidth', { value: 794 });
+        const pages = env.w.UkiPages;
+        pages.init(editor);
+        pages.configure({ webId: 'demo', docProperties: { uyapdogrulamakodu: 'demo' },
+            footerElement: { paragraphs: rich ? [{ runs: [{ text: 'Alt bilgi' }] }] : [] } });
+        const { footer, H } = pages.geometry();
+        assert.equal(footer.size, rich ? 66.72 : 40);
+        assert.ok(footer.qr + footer.size < H);
+        assert.ok(footer.page < footer.qr);
+        if (!rich) assert.ok(footer.bottom < footer.page);
+    }
+});
+
 test('test metni.udf: Liste işaretleri (●, 1., 1), 2)), barkod ve girintiler 1:1 render edilir', async () => {
     const env = createEnv();
     env.load('uki-core');
