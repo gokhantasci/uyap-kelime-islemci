@@ -2578,6 +2578,18 @@ kbd {
     background: #f8fafc !important;
 }
 
+/* Toplu Belge penceresi */
+.toplu-govde { display: grid; gap: 10px; padding: 16px 20px; font-size: 14px; line-height: 1.5; }
+.toplu-govde p { margin: 0; }
+.toplu-govde label { font-weight: 600; }
+.toplu-govde textarea.ax-input { display: block; width: 100%; height: 11em; min-height: 11em; padding: 10px 12px; text-align: left; box-sizing: border-box; font: 13px/1.5 Consolas, monospace; white-space: pre; resize: vertical; }
+.toplu-dosya { justify-self: start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; cursor: pointer; }
+.toplu-dosya input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.toplu-dosya:focus-within { outline: 2px solid var(--ax-color-primary, #2563eb); outline-offset: 2px; }
+.toplu-alt { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.toplu-alt button { min-height: 40px; }
+.toplu-alt button:disabled { opacity: .5; cursor: not-allowed; }
+
 /* Dosyadan gelen üst bilgi kendi paragraflarıyla çizilir; sol/sağ alanlar yalnız düzenlerken açılır. */
 .pb-header-rich { flex: 1; min-width: 0; white-space: break-spaces; }
 .pb-header-dosya:not(.pb-header-editing) { padding: 0; }
@@ -7200,6 +7212,7 @@ mark.find-hit.current {
     .ax-modal-backdrop {
         padding: 8px !important;
         align-items: flex-end !important;
+        z-index: 10600 !important; /* üst çubuk ve alttaki hızlı menü pencere düğmelerini örtmesin */
     }
 
     .ax-modal-dialog {

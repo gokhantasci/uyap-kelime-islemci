@@ -190,6 +190,8 @@ python print_to_udf.py --daemon
 
 - Yerleşim kuralları (satır yüksekliği, satır sonu, girinti, tablo, liste, sayfa sonu, üst/alt bilgi, sayfa numarası) kurulu UYAP Doküman Editörü'nün PDF çıktısıyla ölçülerek eşlendi; kurallar `tests/uyap_olcu.test.cjs` içinde sabit.
 - Barkod UYAP gibi Code 39 basılır; yatay belgeler yazdırılırken kesilmez.
+- **Toplu Belge** (Araçlar): `{{Alan}}` yazılı şablon, yapıştırılan liste ya da CSV ile doldurulur; her kayıt için UDF (ZIP) ya da tek baskı belgesi üretilir. İşlem tarayıcıda kalır.
+- Telefonda 34 pencerenin tümünde alt düğmeler erişilebilir.
 - İmzalı belge kaydedilirken e-imza rozetinin metni dosyaya sızmaz.
 
 ### Önceki sürüm v2.8.0 (Aralık 2026)

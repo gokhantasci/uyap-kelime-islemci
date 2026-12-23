@@ -2125,13 +2125,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    async function buildCurrentUdfBlob() {
+    async function buildCurrentUdfBlob(kok = editorEl) {
         const pageProps = currentDocModel ? (currentDocModel.pageProperties || {}) : {};
         const origZip = currentDocModel ? currentDocModel.zipInstance : null;
         const liveConfig = (window.UkiPages && window.UkiPages.getConfig) ? window.UkiPages.getConfig() : {};
         const liveHeader = (window.UkiPages && window.UkiPages.getHeader) ? window.UkiPages.getHeader() : null;
         const docWebId = liveConfig.webId || (currentDocModel && currentDocModel.webId) || '';
-        return UkiCore.exportUdfBlob(editorEl, Object.assign({}, pageProps, {
+        return UkiCore.exportUdfBlob(kok, Object.assign({}, pageProps, {
             headerInfo: liveHeader || (currentDocModel && (currentDocModel.headerInfo || currentDocModel.headerElement)),
             footerInfo: liveConfig,
             webId: docWebId,
@@ -2269,6 +2269,8 @@ DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağ
 3. **Barkod** — UYAP'ın kullandığı Code 39 biçimiyle basılır.
 4. **Yatay belgeler** — Yazdırırken ve PDF alırken sağ tarafın kesilmesi giderildi.
 5. **İmzalı belgeler** — Kaydederken e-imza rozetinin yazısı belgeye eklenmez.
+6. **Toplu Belge** — Belgeye {{Ad Soyad}} gibi alanlar yazın, Excel listenizi yapıştırın; her kayıt için ayrı UDF ya da tek baskı belgesi hazırlanır.
+7. **Telefon** — Pencerelerin alt düğmeleri artık alttaki menünün arkasında kalmaz.
 
 ## ÖNCEKİ SÜRÜM (v2.8.0)
 1. **Belge düzeni** — Şablon alanları, iç içe tablolar, sekmeler, üst ve alt bilgi yerleşimi iyileştirildi.
