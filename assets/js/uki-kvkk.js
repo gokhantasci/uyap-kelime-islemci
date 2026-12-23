@@ -481,7 +481,7 @@
     }
 
     const belgeYorumlari = (kok) => { const C = window.UkiCore; return C && C.bagliYorumlar ? C.bagliYorumlar(kok).map((i) => C.yorumlar.get(i)) : []; };
-    /** Meta veri temizliğinde açıklamaları kaldırır; aksi hâlde metnini ve yazan kişinin adını da karartır. */
+    /** Meta veri temizliğinde açıklamaları kaldırır; aksi hâlde metnini karartır. Yazan kişinin adı her durumda silinir. */
     function yorumlariKarart(kok, liste, kaldir) {
         const C = window.UkiCore;
         if (!C || !C.bagliYorumlar) return 0;
@@ -489,14 +489,15 @@
         C.bagliYorumlar(kok).forEach((id) => {
             if (kaldir) { C.yorumlar.delete(id); adet++; return; }
             const y = C.yorumlar.get(id);
-            ['metin', 'kullanici'].forEach((alan) => liste.forEach((it) => {
+            if (y.kullanici) { y.kullanici = ''; adet++; }
+            liste.forEach((it) => {
                 const yeni = it.replacement;
                 if (!it.original || yeni === undefined || yeni === null || it.original === yeni) return;
                 const p = document.createElement('p');
-                p.textContent = y[alan] || '';
+                p.textContent = y.metin || '';
                 adet += replaceTextInElement(p, it.original, yeni, true, Boolean(it.requireUpperStart)) || 0;
-                y[alan] = p.textContent;
-            }));
+                y.metin = p.textContent;
+            });
         });
         if (kaldir) kok.querySelectorAll('[data-yorum]').forEach((e) => { if (e.attributes.length === 1) e.replaceWith(...e.childNodes); else e.removeAttribute('data-yorum'); });
         return adet;

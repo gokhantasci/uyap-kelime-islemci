@@ -59,7 +59,8 @@ test('KVKK: açıklama metni ve yazan kişi karartılır, meta temizliğinde aç
   w.UkiKvkk.applyRedaction(ed, degisim, { stripMeta: false });
   const y = await (await paket(w, ed)).file('comments.xml').async('string');
   assert.ok(!/YILMAZ|10000000146/.test(y), y);
-  assert.match(y, /usr="A\. Y\."/);
+  assert.match(y, /usr=""/, 'yazan kişinin adı taramada seçilmese de silinir');
+  assert.match(y, /Tanık A\. Y\. aransın, \[TCKN\]/);
   ({ w, ed } = hazirla());
   w.UkiKvkk.applyRedaction(ed, degisim, { stripMeta: true, onPurgeMeta() {} });
   assert.equal((await paket(w, ed)).file('comments.xml'), null);

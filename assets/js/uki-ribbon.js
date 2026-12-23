@@ -13,7 +13,7 @@
         satir: svg('<rect x="3" y="3" width="18" height="8" rx="1"/><path d="M12 15v6M9 18h6"/>'), satirAlt: svg('<rect x="3" y="13" width="18" height="8" rx="1"/><path d="M12 3v6M9 6h6"/>'), satirSil: svg('<rect x="3" y="8" width="18" height="8" rx="1"/><path d="m9 10 6 4M15 10l-6 4"/>'),
         sutun: svg('<rect x="13" y="3" width="8" height="18" rx="1"/><path d="M6 9v6M3 12h6"/>'), sutunSag: svg('<rect x="3" y="3" width="8" height="18" rx="1"/><path d="M18 9v6M15 12h6"/>'), sutunSil: svg('<rect x="8" y="3" width="8" height="18" rx="1"/><path d="m10 9 4 6M14 9l-4 6"/>'),
         birles: svg('<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M6 12h4M18 12h-4M8 10l2 2-2 2M16 10l-2 2 2 2"/>'), bol: svg('<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M9 12H5M15 12h4"/>'), cerceve: svg('<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'), cercevesiz: svg('<path stroke-dasharray="2 3" d="M4 4h16v16H4zM4 12h16M12 4v16"/>'),
-        cop: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), paragraf: svg('<path d="M4 5h16M4 9h16M12 14v6M9 17h6"/>'), sec: svg('<path stroke-dasharray="3 3" d="M4 4h16v16H4z"/><path d="M8 12h8"/>'), harf: svg('<path d="M3 18 8 6l5 12M5 14h6M16 18v-6M16 14a2.5 2.5 0 0 1 5 0v4M16 16h5"/>'), sekme: svg('<path d="M4 6v12M8 12h11M15 8l4 4-4 4"/>'), pilcrow: svg('<path d="M13 4v16M17 4v16M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/>'), izle: svg('<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4M14 20h6"/>'), onay: svg('<path d="M5 12l5 5L20 7"/>'), yorum: svg('<path d="M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5"/>'), kayit: svg('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="currentColor"/>'), dur: svg('<rect x="6" y="6" width="12" height="12" rx="1"/>'), calis: svg('<path d="M7 5l12 7-12 7z"/>'), asagi: svg('<path d="m7 10 5 5 5-5"/>'), aralik: svg('<path d="M12 6h8M12 12h8M12 18h8M6 4v16M3.5 6.5 6 4l2.5 2.5M3.5 17.5 6 20l2.5-2.5"/>'), cevir: svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'), diger: svg('<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'), geri: svg('<path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>'), ileri: svg('<path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6"/>'), topla: svg('<path d="m6 15 6-6 6 6"/>')
+        cop: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), paragraf: svg('<path d="M4 5h16M4 9h16M12 14v6M9 17h6"/>'), sec: svg('<path stroke-dasharray="3 3" d="M4 4h16v16H4z"/><path d="M8 12h8"/>'), harf: svg('<path d="M3 18 8 6l5 12M5 14h6M16 18v-6M16 14a2.5 2.5 0 0 1 5 0v4M16 16h5"/>'), sekme: svg('<path d="M4 6v12M8 12h11M15 8l4 4-4 4"/>'), pilcrow: svg('<path d="M13 4v16M17 4v16M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/>'), izle: svg('<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4M14 20h6"/>'), onay: svg('<path d="M5 12l5 5L20 7"/>'), posta: svg('<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/>'), takvim: svg('<rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M8 3v4M16 3v4"/>'), metin: svg('<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>'), yorum: svg('<path d="M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5"/>'), kayit: svg('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="currentColor"/>'), dur: svg('<rect x="6" y="6" width="12" height="12" rx="1"/>'), calis: svg('<path d="M7 5l12 7-12 7z"/>'), asagi: svg('<path d="m7 10 5 5 5-5"/>'), aralik: svg('<path d="M12 6h8M12 12h8M12 18h8M6 4v16M3.5 6.5 6 4l2.5 2.5M3.5 17.5 6 20l2.5-2.5"/>'), cevir: svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'), diger: svg('<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'), geri: svg('<path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>'), ileri: svg('<path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6"/>'), topla: svg('<path d="m6 15 6-6 6 6"/>')
     };
     const D = () => window.UkiDuzen;
     const T = (ad, ...a) => () => D().Tablo[ad](...a);
@@ -24,7 +24,7 @@
         ['Dosya', [
             ['Belge', { b: ['id:btn-new|Yeni', 'id:btn-open|Aç'] }],
             ['Kaydet', { b: ['id:btn-save|Kaydet', 'id:ude-pill-docx|Word kaydet', { cevir: 1 }] }],
-            ['Çıktı', { b: ['id:btn-print|Yazdır', 'id:ude-btn-pdf|PDF olarak kaydet'] }],
+            ['Çıktı', { b: ['id:btn-print|Yazdır', 'id:ude-btn-pdf|PDF olarak kaydet', { ad: 'E-posta ile gönder', simge: S.posta, is: () => D().eposta() }] }],
             ['Yedekler ve diğerleri', { b: [{ dosya: 1 }] }]
         ]],
         ['Giriş', [
@@ -40,7 +40,7 @@
             ['Sayfa yapısı', { b: ['m:Sayfa yapısı…|Sayfa yapısı'] }]
         ], 'klasik'],
         ['Ekle', [
-            ['Sayfalar / Nesneler', { b: ['m:Resim ekle / düzenle…|Resim', 'm:Tablo ekle…|Tablo', 'm:Sayfa kesmesi (sonraki sayfa)|Sayfa sonu', 'm:Sembol ekle…|Simge'] }],
+            ['Sayfalar / Nesneler', { b: ['m:Resim ekle / düzenle…|Resim', 'm:Tablo ekle…|Tablo', 'm:Sayfa kesmesi (sonraki sayfa)|Sayfa sonu', 'm:Sembol ekle…|Simge', { ref: { ad: 'Tarih', simge: S.takvim, is: () => D().tarih('gun') }, liste: [['Bugünün tarihi (gg.aa.yyyy)', () => D().tarih('gun')], ['Tarih yazıyla (1 Ocak 2027)', () => D().tarih('uzun')], ['Tarih ve saat', () => D().tarih('saat')]] }] }],
             ['Üst/Alt Bilgi', { o: ['m:Üst yazı (üst bilgi)…|Üst bilgi', 'm:Alt yazı (alt bilgi)…|Alt bilgi', 'm:Sayfa numarası…|Sayfa no', 'm:Tab (sekme boşluğu)|Tab'], k: ['m:Üst yazıyı kaldır|Üst bilgiyi kaldır', 'm:Alt yazıyı kaldır|Alt bilgiyi kaldır'] }],
             ['Bağlantı', { b: ['m:Köprü ekle…|Köprü', 'm:Barkod ekle…|Barkod'] }],
             ['Antet', { b: ['m:Kurum anteti / arka plan resmi…|Kurum anteti', 'm:Avukat antet hazırlayıcı…|Avukat anteti'] }]
@@ -78,12 +78,14 @@
         ]],
         ['Şablon', [
             ['Dilekçe ve yazı şablonları', { d: ['#template-select'] }],
+            ['Otomatik metin', { b: [{ ad: 'Otomatik metinler', simge: S.metin, is: () => window.openTemplatesManagerModal() }, { ad: 'Metni kaydet', simge: S.yorum, is: () => window.openTemplateShareModal() }, { ad: 'Hazır kalıplar', simge: S.metin, is: () => window.openSnippetsModal() }] }],
             ['Kişisel veri', { b: ['id:btn-quick-kvkk|KVKK arındır'] }]
         ]],
         ['657 Araçları', [
             ['Yapay zekâ', { b: ['id:ude-pill-ai|AI Asistan'] }],
             ['Paylaşım', { b: ['id:ude-pill-share|UDF paylaş', 'id:ude-pill-access-code|Kodla aç'] }],
             ['Kişisel veri', { b: ['id:ude-pill-kvkk|KVKK merkezi'] }],
+            ['Hukuk', { b: [{ ad: 'Hukuki kısaltmalar', simge: S.metin, is: () => window.UkiLegalGlossary.openModal() }] }],
             ['Yardım', { k: ['m:Neler yeni?', 'm:Gizlilik ve güvenlik|Gizlilik', 'm:Hakkında / geliştirici|Hakkında'] }]
         ]],
         ['Kişisel', [['Kişisel menü', { kisisel: 1 }]]]
@@ -128,7 +130,7 @@
             if (x.tur) return listeMenusu(x.tur);
             if (x.makro) { const b = dugme({ ad: 'Makro çalıştır', simge: S.calis, is: () => {} }, 'kucuk'), k = acilir(b, []); b.addEventListener('mousedown', () => window.UkiMakro.listele(k.querySelector('.rb-liste'))); b.addEventListener('focus', () => window.UkiMakro.listele(k.querySelector('.rb-liste'))); return k; }
             if (x.stil) return stilKutusu();
-            if (x.liste) { const k = el('div', 'rb-ikili'), a = dugme({ ad: 'Seçenekler: ' + x.ref.split('|').pop().replace('m:', ''), simge: S.asagi, is: () => {} }, 'mini'); k.append(coz(x.ref, tur), acilir(a, x.liste.map(([ad, is]) => dugme({ ad, is }, 'kucuk')))); return k; }
+            if (x.liste) { const k = el('div', 'rb-ikili'), a = dugme({ ad: 'Seçenekler: ' + (x.ref.ad || x.ref.split('|').pop().replace('m:', '')), simge: S.asagi, is: () => {} }, 'mini'); k.append(coz(x.ref, tur), acilir(a, x.liste.map(([ad, is]) => dugme({ ad, is }, 'kucuk')))); return k; }
             return dugme(x, tur);
         }
         if (x[0] === '#') { const d = $(x.slice(1)); if (d) kullanilan.add(d); return d; }

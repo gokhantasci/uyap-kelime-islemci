@@ -364,5 +364,23 @@
     });
     function imlec2(p) { const r = document.createRange(), s = window.getSelection(); r.setStart(p, 0); r.collapse(true); s.removeAllRanges(); s.addRange(r); }
 
-    window.UkiDuzen = { liste, listeDuzeyi, imleriYenile, MADDE, NUMARA, satirAraligi, duzYapistir, puntoAdim, simge, temizle, harf, vurgu: (renk) => stil('Vurgu', { backgroundColor: renk }), Tablo, izgara };
+    /** İmlecin olduğu yere bugünün tarihini yazar. */
+    function tarih(bicim) {
+        const d = new Date();
+        const s = bicim === 'uzun' ? d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+            : d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + (bicim === 'saat' ? ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '');
+        uygula('Tarih', () => { ed().focus(); return document.execCommand('insertText', false, s); });
+    }
+    /** Tarayıcı dosyayı doğrudan paylaşabiliyorsa paylaşır; yoksa belgeyi indirip boş bir e-posta açar. */
+    async function eposta() {
+        const b = await window.__ukiBuildUdfBlob(), t = document.getElementById('doc-title');
+        const ad = ((t && t.value.trim()) || 'belge').replace(/\.udf$/i, ''), dosya = new File([b], ad + '.udf', { type: 'application/octet-stream' });
+        if (navigator.canShare && navigator.canShare({ files: [dosya] })) { try { await navigator.share({ files: [dosya], title: ad }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+        const a = document.createElement('a'), u = URL.createObjectURL(b);
+        a.href = u; a.download = ad + '.udf'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000);
+        uyar('Belge indirildi. Açılan e-postaya “' + ad + '.udf” dosyasını ekleyin.');
+        const m = document.createElement('a'); m.href = 'mailto:?subject=' + encodeURIComponent(ad); setTimeout(() => m.click(), 600);
+    }
+
+    window.UkiDuzen = { tarih, eposta, liste, listeDuzeyi, imleriYenile, MADDE, NUMARA, satirAraligi, duzYapistir, puntoAdim, simge, temizle, harf, vurgu: (renk) => stil('Vurgu', { backgroundColor: renk }), Tablo, izgara };
 })();

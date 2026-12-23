@@ -351,7 +351,7 @@
             };
             backingUp = true;
             let blob;
-            try { blob = await window.UkiCore.exportUdfBlob(ed, props, null); } finally { backingUp = false; }
+            try { blob = window.__ukiBuildUdfBlob ? await window.__ukiBuildUdfBlob() : await window.UkiCore.exportUdfBlob(ed, props, null); } finally { backingUp = false; }
             const titleEl = $('doc-title');
             const title = ((titleEl && titleEl.value) || 'belge').trim() || 'belge';
             await putItem('backup', { name: ensureUdfName(title), date: Date.now(), blob });
