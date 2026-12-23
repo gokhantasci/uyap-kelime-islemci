@@ -912,15 +912,16 @@ document.addEventListener('DOMContentLoaded', () => {
             editorEl.classList.remove('orientation-landscape');
         }
 
-        // Marjinleri doğrudan pt cinsinden padding olarak uygula
-        // UYAP Java Swing editör penceresi iç kenar boşluğu (gutter) 4mm / 11.23pt'tir;
-        // Sol marjin 2cm (56.69pt) olduğunda metin fiziksel olarak 67.92pt (2.4cm)'den başlar.
-        // Sağ marjin 2.5cm (70.87pt) olduğunda UYAP PDF metin sınırı 522.50pt (marjin 72.82pt)'dedir.
-        const leftEffPt = Math.abs(props.leftMargin - 56.69) < 2.0 ? 67.92 : props.leftMargin;
-        const rightEffPt = Math.abs(props.rightMargin - 70.87) < 2.0 ? 70.2 : props.rightMargin;
-        // Masaüstü UYAP PDF çıktısı (ölçüldü): 2.5cm üst kenarda ilk satır tabanı bizden ~1.5pt yukarıdadır
-        const topEffPt = Math.abs(props.topMargin - 70.87) < 2.0 ? props.topMargin - 1.5 : props.topMargin;
-        editorEl.style.padding = `${topEffPt}pt ${rightEffPt}pt ${props.bottomMargin}pt ${leftEffPt}pt`;
+        // UYAP Doküman Editörü'nün yerleşimi (kurulu motorun PDF çıktısında ölçüldü): metin tam puntoda başlar, satır genişliği yukarı,
+        // sayfaya sığan yükseklik aşağı yuvarlanır. A4 = 595.28 x 841.89 pt; ekranda genişlik çerçevesiz okunur.
+        const land = props.paperOrientation === 2;
+        const kagitW = land ? 841.89 : 595.28, kagitH = land ? 595.28 : 841.89;
+        const ekranW = (editorEl.clientWidth || kagitW * 96 / 72) * 72 / 96;
+        const sol = Math.floor(props.leftMargin) + 1, ust = Math.max(0, Math.floor(props.topMargin) - 1);
+        const metinW = Math.ceil(kagitW - props.leftMargin - props.rightMargin) + 0.2; // 0.2: tarayıcının piksel yuvarlama payı
+        const metinH = Math.floor(kagitH - props.topMargin - props.bottomMargin);
+        const sag = Math.max(0, ekranW - sol - metinW), alt = Math.max(0, kagitH - ust - metinH);
+        editorEl.style.padding = `${ust}pt ${sag.toFixed(2)}pt ${alt.toFixed(2)}pt ${sol}pt`;
 
         // Yatay Cetvel Marjin İşaretçilerini Güncelle
         updateRulerMarkers(parseFloat(props.leftMarginCm) || 2.0, parseFloat(props.rightMarginCm) || 2.5);
@@ -1290,7 +1291,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         else if (Math.abs(lsNum - 0.5) < 0.01) paraLineSpacing.value = '1.5';
                         else if (Math.abs(lsNum - 1.0) < 0.01) paraLineSpacing.value = '2.0';
                         else paraLineSpacing.value = (1.0 + lsNum).toFixed(1);
-                    } else if (p.style.lineHeight) {
+                    } else if (p.style.lineHeight && !/pt$/.test(p.style.lineHeight)) {
                         paraLineSpacing.value = p.style.lineHeight;
                     } else {
                         paraLineSpacing.value = '1.0';

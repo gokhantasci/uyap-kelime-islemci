@@ -836,10 +836,19 @@ body {
     margin: 0;
     padding: 0;
     line-height: 1.15;
-    min-height: 1.15em;
-    white-space: pre-wrap;
+    min-height: 1em;
+    /* UYAP satır sonundaki boşluğu da satır genişliğine sayar; kelime ancak boşluğuyla sığarsa kalır. */
+    white-space: break-spaces;
+    /* UYAP harf aralarını sıkıştırmaz ve bitişik harf kullanmaz. */
+    font-kerning: none;
+    font-variant-ligatures: none;
+    text-rendering: geometricPrecision;
     overflow-wrap: break-word;
     box-sizing: border-box;
+}
+
+.a4-page td.udf-cerceve > p:last-child {
+    margin-bottom: -1px !important;
 }
 
 .a4-page p span {

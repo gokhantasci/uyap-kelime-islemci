@@ -1108,6 +1108,7 @@
         try {
             const sel = saveSel();
             clearSpacers();
+            if (window.UkiCore && UkiCore.layoutLines) UkiCore.layoutLines(ed);
             n = paginate();
             if (n > 1 && !cfg.reserve) {
                 // Çok sayfalı belgede sayfa numarası/alt bilgi vardır: alanı ayırıp yeniden böl

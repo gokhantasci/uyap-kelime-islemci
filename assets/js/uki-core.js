@@ -1123,20 +1123,19 @@
         const effRi = +(p.rightIndent || 0).toFixed(2);
 
         pEl.style.textAlign = p.alignment || 'left';
-        pEl.style.margin = `0 ${effRi}pt 0 ${effLi}pt`;
-        pEl.style.padding = `${p.spaceAbove !== undefined ? p.spaceAbove : 1.0}pt 0 ${p.spaceBelow !== undefined ? p.spaceBelow : 1.0}pt 0`;
-        // UYAP'ın standart 12 punto metninde satır adımı 14 puntodur.
-        const baseHeight = effFirstSize === 12 && !p.lineSpacing ? 14 / 12 : 1.15;
-        pEl.style.lineHeight = String(baseHeight + (p.lineSpacing || 0.0));
+        // UYAP girinti ve paragraf boşluklarını tam puntoya indirir (ölçüldü: 2.83 → 2, 35.4 → 35).
+        const tam = v => Math.trunc(Number(v) || 0);
+        pEl.style.margin = `0 ${tam(effRi)}pt 0 ${tam(effLi)}pt`;
+        pEl.style.padding = `${tam(p.spaceAbove !== undefined ? p.spaceAbove : 1)}pt 0 ${tam(p.spaceBelow !== undefined ? p.spaceBelow : 1)}pt 0`;
         pEl.style.fontSize = `${effFirstSize}pt`;
 
         const hanging = p.hanging || 0;
         if (hanging > 0) {
             // Devam satırları belgede yazılı asılı girintiyi izler.
-            pEl.style.paddingLeft = hanging + 'pt';
-            pEl.style.textIndent = (-hanging + effFli) + 'pt';
+            pEl.style.paddingLeft = tam(hanging) + 'pt';
+            pEl.style.textIndent = (-tam(hanging) + tam(effFli)) + 'pt';
         } else if (p.firstLineIndent) {
-            pEl.style.textIndent = effFli + 'pt';
+            pEl.style.textIndent = tam(effFli) + 'pt';
         }
 
         // Masaüstü UYAP: madde işareti/numara, ilk metin parçasının kalınlığını taşır (düz metinde normal)
@@ -1200,7 +1199,9 @@
                 pEl.insertBefore(bgMark, pEl.firstChild);
             }
             pEl.style.fontSize = effFirstSize + 'pt';
-            pEl.style.lineHeight = '1.15';
+            const bosAile = sanitizeFontFamily((runs.find(r => r.family) || {}).family || '');
+            if (bosAile) pEl.style.fontFamily = `"${bosAile}", Times New Roman, serif`;
+            pEl.style.lineHeight = rowHeightPt(bosAile, effFirstSize, p.lineSpacing) + 'pt';
             return pEl;
         }
 
@@ -1265,7 +1266,49 @@
                 if (part !== '') pEl.appendChild(createRunSpan(Object.assign({}, run, { text: part })));
             });
         });
+        pEl.style.lineHeight = rowHeightPt('', effFirstSize, p.lineSpacing) + 'pt';
         return pEl;
+    }
+
+    // Yazı tipinin yükseklik katsayısı (hhea: çıkış + iniş + satır payı); UYAP satırı bununla kurar.
+    const FONT_HEIGHTS = {
+        'times new roman': 1.1499, 'arial': 1.1499, 'calibri': 1.2207, 'courier new': 1.1328, 'tahoma': 1.207,
+        'verdana': 1.2153, 'cambria': 1.1724, 'georgia': 1.1362, 'trebuchet ms': 1.1611, 'comic sans ms': 1.3936,
+        'segoe ui': 1.3301, 'consolas': 1.1709, 'palatino linotype': 1.3491, 'lucida console': 1, 'impact': 1.2197,
+        'microsoft sans serif': 1.1318, 'arial narrow': 1.1475, 'book antiqua': 1.2056, 'bookman old style': 1.1738,
+        'century': 1.2021, 'century gothic': 1.2261, 'garamond': 1.125, 'candara': 1.2207, 'corbel': 1.2075,
+        'constantia': 1.2207, 'sylfaen': 1.3169
+    };
+
+    /**
+     * UYAP Doküman Editörü'nün satır yüksekliği (pt). Kurulu 5.4.x motorunun PDF çıktısında altı yazı tipi,
+     * on bir boy ve dokuz satır aralığıyla ölçüldü: yükseklik yukarı yuvarlanır, aralık payı iki yana eşit ve tam eklenir.
+     */
+    function rowHeightPt(family, size, lineSpacing) {
+        const h = Math.ceil((FONT_HEIGHTS[String(family || '').toLowerCase()] || 1.1499) * (Number(size) || 12) - 0.001);
+        return h + 2 * Math.floor(h * Math.max(0, Number(lineSpacing) || 0) / 2 + 1e-6);
+    }
+
+    /** Paragrafların satır yüksekliğini yazı tipi, boy ve satır aralığına göre kurar; düzenleme sonrası da çağrılır. */
+    function layoutLines(root) {
+        if (!root) return;
+        const olcu = (el, ls) => {
+            const cs = getComputedStyle(el);
+            return rowHeightPt(cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(), Math.round(parseFloat(cs.fontSize) * 75) / 100, ls);
+        };
+        const isler = [];
+        root.querySelectorAll('p').forEach(p => {
+            const ls = p.getAttribute('data-linespacing');
+            // UDF dışından gelen ve kendi oranını taşıyan paragrafa dokunma.
+            if (ls === null && p.style.lineHeight && !/pt$/.test(p.style.lineHeight)) return;
+            const spans = Array.from(p.querySelectorAll('span')).filter(s => !s.closest('.udf-barcode') && !s.classList.contains('pb-spacer'));
+            const boylar = spans.map(s => [s, olcu(s, ls)]);
+            // Satırı içindeki en büyük parça belirler; paragrafın kendi payı en küçük parçayı aşmamalı.
+            const dolu = boylar.filter(([s]) => (s.textContent || '').trim() && !s.classList.contains('udf-list-marker')).map(x => x[1]);
+            const cipla = Array.from(p.childNodes).some(n => n.nodeType === 3 && n.nodeValue.trim());
+            isler.push([p, dolu.length && !cipla ? Math.min(...dolu) : olcu(p, ls)], ...boylar);
+        });
+        isler.forEach(([el, h]) => { const v = h + 'pt'; if (el.style.lineHeight !== v) el.style.lineHeight = v; });
     }
 
     function createTabSpan(run) {
@@ -1486,6 +1529,10 @@
         tableEl.setAttribute('data-col-count', String(nCols));
         const spanSum = spans.reduce((a, b) => a + b, 0);
         tableEl.style.tableLayout = 'fixed';
+        // Sabit yerleşimde genişliği ilk satır belirler; ilk satır birleşik hücreyse sütunlar eşit bölünmesin.
+        const colgroup = document.createElement('colgroup');
+        spans.forEach(v => { const col = document.createElement('col'); col.style.width = (v / spanSum * 100) + '%'; colgroup.appendChild(col); });
+        tableEl.appendChild(colgroup);
         const tableHasNested = tbl.rows.some(r => r.cells.some(c => {
             const bs = (c.blocks && c.blocks.length > 0) ? c.blocks : (c.paragraphs || []);
             return bs.some(b => b.type === 'table');
@@ -1528,7 +1575,9 @@
                     : 'solid';
                 if (effStyle === 'borderStyle-dottedDashed') td.setAttribute('data-border-style', 'dottedDashed');
                 td.style.border = cellNoBorder ? 'none' : `${borderW} ${borderSt} ${borderCol}`;
-                td.style.padding = (cellNoBorder || hasNestedTable) ? '0' : '1pt 1.5pt';
+                // UYAP'ta hücre iç boşluğu yoktur ve kenarlık çizgisi satırı yükseltmez.
+                td.style.padding = '0';
+                if (!cellNoBorder && !hasNestedTable) td.classList.add('udf-cerceve');
                 td.style.verticalAlign = 'top';
                 td.style.boxSizing = 'border-box';
                 td.style.overflowWrap = 'break-word';
@@ -3078,6 +3127,8 @@ ${footerInner}
         udfModelToHtml,
         paragraphToDom,
         layoutTabs,
+        layoutLines,
+        rowHeightPt,
         exportUdfBlob,
         exportDocxBlob,
         generateBarcodeSvg
