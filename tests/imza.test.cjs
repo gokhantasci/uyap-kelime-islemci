@@ -43,15 +43,23 @@ test('Açıldığında aşırı büyüyen paket reddedilir', async () => {
     await assert.rejects(w.UkiCore.parseUdf(b.subarray(0, b.indexOf(Buffer.from('PK\x01\x02', 'latin1')))), /sayısı çok fazla/);
 });
 
-test('E-imzala: belge uygulamaya tek kullanımlık anahtarla gider, PIN sayfada istenmez, uyuşmayan imza kaydedilmez', async () => {
+test('E-imzala: belge uygulamaya tek kullanımlık anahtarla gider, PIN sayfada istenmez, yabancı kapıya ve uyuşmayan yanıta güvenilmez', async () => {
   const dom = new JSDOM('<div id="document-container">Belge metni</div><div id="editor" contenteditable>Belge metni</div>', { url: 'https://udf.657.com.tr/', runScripts: 'outside-only' }), w = dom.window;
-  const istekler = []; let durum = 'uyusmuyor', indi = 0;
+  const paket = async metin => { const z = new JSZip(); z.file('content.xml', metin); return z.generateAsync({ type: 'uint8array' }); };
+  const crypto = require('node:crypto'), istekler = []; let durum = 'uyusmuyor', indi = 0, donen = 'BELGE';
+  const sonAnahtar = () => /anahtar=([0-9a-f]{32})$/.exec(w.document.querySelector('iframe').src)[1];
   Object.assign(w, {
-    __ukiBuildUdfBlob: async () => 'BELGE', __ukiDocTitle: () => 'Dilekçe.udf', UkiCore: { parseUdf: async () => ({ signatures: [{ durum }] }) },
+    JSZip, TextEncoder, __ukiBuildUdfBlob: () => paket('BELGE'), __ukiDocTitle: () => 'Dilekçe.udf', UkiCore: { parseUdf: async () => ({ signatures: [{ durum, name: 'AYŞE ÖRNEK' }] }) },
     fetch: async (url, o = {}) => {
       if (!String(url).startsWith('http://127.0.0.1:5657')) throw new TypeError('Failed to fetch');
       istekler.push({ url: String(url), h: o.headers, govde: o.body });
-      return { ok: true, blob: async () => new w.Blob(['x']), text: async () => '' };
+      if (String(url).endsWith('/durum')) {
+        assert.equal(o.headers['X-Imza-Anahtar'], undefined, 'anahtar kanıttan önce gönderilmez');
+        // 56570'te anahtarı bilmeyen yabancı bir program, 56571'de uygulama dinliyor
+        const k = String(url).includes(':56571/') ? sonAnahtar() : 'baska';
+        return { ok: true, text: async () => crypto.createHmac('sha256', k).update('durum:' + o.headers['X-Imza-Soru']).digest('hex') };
+      }
+      return { ok: true, blob: async () => paket(donen), text: async () => '' };
     }
   });
   Object.defineProperty(w, 'crypto', { value: globalThis.crypto, configurable: true });
@@ -63,8 +71,11 @@ test('E-imzala: belge uygulamaya tek kullanımlık anahtarla gider, PIN sayfada 
   const bas = async () => { dugme.click(); await new Promise(r => setTimeout(r, 60)); return w.document.querySelector('[role=status]').textContent; };
   assert.match(await bas(), /uyuşmuyor/); assert.equal(indi, 0);
   durum = 'uyusuyor';
-  assert.match(await bas(), /imzalandı/); assert.equal(indi, 1);
+  donen = 'BAŞKA BELGE';
+  assert.match(await bas(), /aynı değil/); assert.equal(indi, 0);
+  donen = 'BELGE';
+  assert.match(await bas(), /AYŞE ÖRNEK adıyla imzalandı/); assert.equal(indi, 1);
   const g = istekler.filter(x => x.url.endsWith('/imzala'));
-  assert.equal(g.length, 2); assert.equal(g[0].govde, 'BELGE');
+  assert.equal(g.length, 3); assert.ok(g.every(x => x.url.includes(':56571/')));
   assert.match(g[0].h['X-Imza-Anahtar'], /^[0-9a-f]{32}$/); assert.notEqual(g[0].h['X-Imza-Anahtar'], g[1].h['X-Imza-Anahtar']);
 });
