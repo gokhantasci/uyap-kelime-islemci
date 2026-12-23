@@ -404,22 +404,23 @@
         return (window.__ukiDocTitle ? window.__ukiDocTitle() : 'belge').replace(/\.udf$/i, '');
     }
 
-    async function kanit(anahtar, soru) {
+    async function kanit(anahtar, kapi, soru) {
         var h = crypto.subtle, kod = function (s) { return new TextEncoder().encode(s); };
         var k = await h.importKey('raw', kod(anahtar), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-        return onaltilik(await h.sign('HMAC', k, kod('durum:' + soru)));
+        return onaltilik(await h.sign('HMAC', k, kod('durum:' + kapi + ':' + soru)));
     }
     function onaltilik(b) { return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
     function rastgele() { return onaltilik(crypto.getRandomValues(new Uint8Array(16))); }
 
     /** Uygulamanın kapısını bulur. Anahtar gönderilmez; uygulama onu bildiğini soruya verdiği yanıtla kanıtlar. */
     async function studyoyuBul(anahtar, sureMs, iptal) {
-        var son = Date.now() + sureMs, soru = rastgele(), beklenen = await kanit(anahtar, soru);
+        var son = Date.now() + sureMs;
         while (Date.now() < son && !iptal()) {
             for (var i = 0; i < STUDYO_KAPILAR.length; i++) {
                 try {
+                    var soru = rastgele();
                     var r = await fetch('http://127.0.0.1:' + STUDYO_KAPILAR[i] + '/durum', { headers: { 'X-Imza-Soru': soru }, cache: 'no-store' });
-                    if (r.ok && (await r.text()) === beklenen) return STUDYO_KAPILAR[i];
+                    if (r.ok && (await r.text()) === await kanit(anahtar, STUDYO_KAPILAR[i], soru)) return STUDYO_KAPILAR[i];
                 } catch (e) { /* uygulama henüz açılmadı */ }
             }
             await new Promise(function (c) { setTimeout(c, 700); });
@@ -427,10 +428,13 @@
         return 0;
     }
 
-    /** İki UDF paketinin belge metni bayt bayt aynı mı? */
-    async function ayniIcerik(a, b) {
-        var x = await Promise.all([a, b].map(async function (z) { return (await window.JSZip.loadAsync(z)).file('content.xml').async('uint8array'); }));
-        return x[0].length === x[1].length && x[0].every(function (v, i) { return v === x[1][i]; });
+    /** Gönderilen paketin kendisine yalnız gelen imzayı ekler; belge metni karşı taraftan alınmaz. */
+    async function imzayiEkle(belge, imzali) {
+        var imza = (await window.JSZip.loadAsync(imzali)).file('sign.sgn');
+        if (!imza) throw new Error('Uygulamadan imza gelmedi; dosya kaydedilmedi.');
+        var z = await window.JSZip.loadAsync(belge);
+        z.file('sign.sgn', await imza.async('uint8array'));
+        return z.generateAsync({ type: 'blob', compression: 'DEFLATE' });
     }
 
     function studyoBolumu(body) {
@@ -478,14 +482,13 @@
                     body: belge
                 });
                 if (!r.ok) throw new Error(await r.text() || 'İmzalama tamamlanamadı.');
-                var imzali = await r.blob();
+                var imzali = await imzayiEkle(belge, await r.blob());
                 var m = await window.UkiCore.parseUdf(imzali);
                 if (!m.signatures.length || m.signatures.some(function (s) { return s.durum !== 'uyusuyor'; })) throw new Error('Gelen imza belgeyle uyuşmuyor; dosya kaydedilmedi.');
-                if (!(await ayniIcerik(belge, imzali))) throw new Error('Gelen belge gönderilenle aynı değil; dosya kaydedilmedi.');
                 triggerDownload(imzali, ad + '-imzali.udf');
                 durum.style.color = '#166534';
                 var imzaci = m.signatures[m.signatures.length - 1].name;
-                durum.textContent = 'Belge ' + (imzaci ? imzaci + ' adıyla ' : '') + 'imzalandı, “' + ad + '-imzali.udf” olarak indirildi.';
+                durum.textContent = 'Belge imzalandı, “' + ad + '-imzali.udf” olarak indirildi.' + (imzaci ? ' Sertifikadaki ad: ' + imzaci + '. Sertifikanın güvenilirliği denetlenmedi.' : '');
             } catch (err) {
                 durum.style.color = '#b91c1c';
                 durum.textContent = (err && err.message) || 'İmzalama tamamlanamadı.';
