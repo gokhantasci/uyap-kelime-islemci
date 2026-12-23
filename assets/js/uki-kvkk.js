@@ -1291,6 +1291,9 @@
             // 3. QR / barkod / filigran / headerElement / footerElement / imza / meta veri temizliği
             const stripMeta = opts.stripMeta !== false;
             totalReplaced += yorumlariKarart(editorEl, sorted, stripMeta);
+            // Asıl paketin özellik dosyası (sicil, doğrulama kodu, hazırlayan) kaydederken geri kopyalanmasın
+            const asil = opts.docModel || (window.__ukiGetCurrentDocModel ? window.__ukiGetCurrentDocModel() : null);
+            if (asil && asil.zipInstance) { asil.zipInstance = null; totalReplaced++; }
             if (window.UkiDegisiklik && window.UkiDegisiklik.acikMi()) window.UkiDegisiklik.izle(); // eski metin panelden geri dönemesin
             totalReplaced += UkiKvkk.redactHeaderFooter(opts.docModel || (window.__ukiGetCurrentDocModel ? window.__ukiGetCurrentDocModel() : null), sorted, stripMeta);
             if (stripMeta) {

@@ -43,6 +43,19 @@ test('KVKK: ad iki üst bilgi paragrafına bölünmüşse ve alt bilgi ekranda d
   assert.ok(!/YILMAZ/.test(JSON.stringify([docModel, footerParas])), JSON.stringify(docModel));
 });
 
+test('KVKK: karartılan belge kaydedilirken asıl paketin sicil ve doğrulama kodu geri gelmez', async () => {
+  for (const stripMeta of [true, false]) {
+    const w = ortam(), ed = w.document.getElementById('editor'), zip = new JSZip();
+    zip.file('content.xml', '<template format_id="1.8"><content><![CDATA[Gövde\n]]></content><properties><pageFormat mediaSizeName="1"/></properties><elements><paragraph><content startOffset="0" length="6"/></paragraph></elements></template>');
+    zip.file('documentproperties.xml', '<properties><entry key="uyapsicil">ab123456</entry><entry key="uyapdogrulamakodu">Xy9-Zz1</entry></properties>');
+    const docModel = await w.UkiCore.parseUdf(new Uint8Array(await zip.generateAsync({ type: 'uint8array' })));
+    assert.ok(docModel.zipInstance);
+    w.UkiKvkk.applyRedaction(ed, [{ original: 'Gövde', replacement: 'G.' }], { stripMeta, docModel, onPurgeMeta() {} });
+    const son = await JSZip.loadAsync(Buffer.from(await (await w.UkiCore.exportUdfBlob(ed, {}, docModel.zipInstance)).arrayBuffer()));
+    assert.ok(!/ab123456|Xy9/.test(await son.file('documentproperties.xml').async('string')));
+  }
+});
+
 test('KVKK: açıklama metni ve yazan kişi karartılır, meta temizliğinde açıklama tümüyle kalkar', async () => {
   const hazirla = () => {
     const w = ortam(), ed = w.document.getElementById('editor');
