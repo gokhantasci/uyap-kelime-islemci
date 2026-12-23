@@ -1604,6 +1604,16 @@
     /**
      * Web editöründeki içeriği tekrar UDF paketine dönüştürür.
      */
+    /**
+     * Belge metnini XML'e güvenle koyar. Okunan uzunluk değişmez: öğe konumları (startOffset) buna göre hesaplanır.
+     * "]]>" geçiyorsa CDATA bölünmez, metin kaçışla yazılır: UYAP Doküman Editörü bölünmüş CDATA'yı açamıyor (ölçüldü).
+     */
+    function icerikXml(metin) {
+        const temiz = metin.replace(/[\u0000-\u0008\u000B-\u001F\uFFFE\uFFFF]/g, ' ');
+        if (!temiz.includes(']]>')) return `<![CDATA[${temiz}]]>`;
+        return temiz.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     async function exportUdfBlob(editorEl, pageProps = {}, originalZip = null) {
         if (typeof JSZip === 'undefined') {
             throw new Error('JSZip kütüphanesi bulunamadı.');
@@ -2160,7 +2170,7 @@
 
         const xml = `<?xml version="1.0" encoding="UTF-8" ?>\n` +
             `<template format_id="${UDF_CONSTANTS.FORMAT_ID}">\n` +
-            `<content><![CDATA[${fullText}]]></content>\n` +
+            `<content>${icerikXml(fullText)}</content>\n` +
             `<properties><pageFormat mediaSizeName="${media}" leftMargin="${leftM}" rightMargin="${rightM}" topMargin="${topM}" bottomMargin="${bottomM}" paperOrientation="${orient}" headerFOffset="${headOffset}" footerFOffset="${footOffset}" /></properties>\n` +
             `<elements >\n` +
             xmlElements.join('\n') + '\n' +

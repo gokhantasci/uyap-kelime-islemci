@@ -380,9 +380,10 @@
         // UDF kaydedilince (UkiCore.exportUdfBlob çağrısı) "Son açılanlar"a eklenir; otomatik yedek sayılmaz
         if (window.UkiCore && window.UkiCore.exportUdfBlob && !window.UkiCore.__fmWrapped) {
             const orig = window.UkiCore.exportUdfBlob;
-            window.UkiCore.exportUdfBlob = async function () {
+            window.UkiCore.exportUdfBlob = async function (kaynak) {
                 const blob = await orig.apply(this, arguments);
-                if (!backingUp) {
+                // Yalnız açık belge: toplu üretim ve dönüştürme çıktıları açık belgenin adıyla listelenmesin
+                if (!backingUp && kaynak === $('editor')) {
                     const t = $('doc-title');
                     addRecent(((t && t.value) || 'belge').trim() || 'belge', blob);
                 }

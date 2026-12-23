@@ -49,3 +49,18 @@ test('Paragraf sonu satır sonu, son metin parçasının uzunluğuna eklenir', a
     assert.ok(run, 'kalın parça bulunmalı');
     assert.ok(/ length="6"/.test(run[0]), 'Metin(5) + satır sonu(1) = 6: ' + run[0]);
 });
+
+test('Metindeki "]]>" ve denetim karakterleri UDF XML\'ini bozmaz, konumları kaydırmaz', async () => {
+    const w = env();
+    const ed = w.document.getElementById('editor');
+    ed.innerHTML = '<p></p><p>son</p>';
+    ed.firstChild.textContent = 'a]]></content><x/> b\u0007c\u000Bd';
+    const zip = await JSZip.loadAsync(await (await w.UkiCore.exportUdfBlob(ed, {})).arrayBuffer());
+    const doc = new w.DOMParser().parseFromString(await zip.file('content.xml').async('string'), 'application/xml');
+    assert.equal(doc.querySelector('parsererror'), null);
+    assert.equal(doc.querySelector('x'), null);
+    const metin = doc.querySelector('template > content').textContent;
+    assert.equal(metin.split('\n')[0], 'a]]></content><x/> b c d');
+    const son = [...doc.querySelectorAll('elements content')].map(c => metin.substr(+c.getAttribute('startOffset'), +c.getAttribute('length')));
+    assert.ok(son.some(t => t.startsWith('son')), 'ikinci paragrafın konumu kaymamalı');
+});
