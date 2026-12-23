@@ -25,7 +25,7 @@ test('Sekme sırası resmî editörle aynıdır, ekler sondadır', () => {
     const s = oku('assets/js/uki-ribbon.js');
     const t = s.slice(s.indexOf('const SEKME = ['), s.indexOf('const AYNI'));
     const ad = [...t.matchAll(/^ {8}\['([^']+)', \[/gm)].map((m) => m[1]);
-    assert.deepEqual(ad, ['Dosya', 'Giriş', 'Düzenle', 'Ekle', 'Görünüm', 'Biçim', 'Araçlar', 'Tablo', 'Şablon', '657 Araçları']);
+    assert.deepEqual(ad, ['Dosya', 'Giriş', 'Düzenle', 'Ekle', 'Görünüm', 'Biçim', 'Araçlar', 'Tablo', 'Şablon', '657 Araçları', 'Kişisel']);
 });
 
 function ortam(html) {

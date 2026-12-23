@@ -13,7 +13,7 @@
         satir: svg('<rect x="3" y="3" width="18" height="8" rx="1"/><path d="M12 15v6M9 18h6"/>'), satirAlt: svg('<rect x="3" y="13" width="18" height="8" rx="1"/><path d="M12 3v6M9 6h6"/>'), satirSil: svg('<rect x="3" y="8" width="18" height="8" rx="1"/><path d="m9 10 6 4M15 10l-6 4"/>'),
         sutun: svg('<rect x="13" y="3" width="8" height="18" rx="1"/><path d="M6 9v6M3 12h6"/>'), sutunSag: svg('<rect x="3" y="3" width="8" height="18" rx="1"/><path d="M18 9v6M15 12h6"/>'), sutunSil: svg('<rect x="8" y="3" width="8" height="18" rx="1"/><path d="m10 9 4 6M14 9l-4 6"/>'),
         birles: svg('<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M6 12h4M18 12h-4M8 10l2 2-2 2M16 10l-2 2 2 2"/>'), bol: svg('<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M9 12H5M15 12h4"/>'), cerceve: svg('<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'), cercevesiz: svg('<path stroke-dasharray="2 3" d="M4 4h16v16H4zM4 12h16M12 4v16"/>'),
-        cop: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), paragraf: svg('<path d="M4 5h16M4 9h16M12 14v6M9 17h6"/>'), sec: svg('<path stroke-dasharray="3 3" d="M4 4h16v16H4z"/><path d="M8 12h8"/>'), harf: svg('<path d="M3 18 8 6l5 12M5 14h6M16 18v-6M16 14a2.5 2.5 0 0 1 5 0v4M16 16h5"/>'), sekme: svg('<path d="M4 6v12M8 12h11M15 8l4 4-4 4"/>'), pilcrow: svg('<path d="M13 4v16M17 4v16M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/>'), asagi: svg('<path d="m7 10 5 5 5-5"/>'), aralik: svg('<path d="M12 6h8M12 12h8M12 18h8M6 4v16M3.5 6.5 6 4l2.5 2.5M3.5 17.5 6 20l2.5-2.5"/>'), cevir: svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'), diger: svg('<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'), geri: svg('<path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>'), ileri: svg('<path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6"/>'), topla: svg('<path d="m6 15 6-6 6 6"/>')
+        cop: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), paragraf: svg('<path d="M4 5h16M4 9h16M12 14v6M9 17h6"/>'), sec: svg('<path stroke-dasharray="3 3" d="M4 4h16v16H4z"/><path d="M8 12h8"/>'), harf: svg('<path d="M3 18 8 6l5 12M5 14h6M16 18v-6M16 14a2.5 2.5 0 0 1 5 0v4M16 16h5"/>'), sekme: svg('<path d="M4 6v12M8 12h11M15 8l4 4-4 4"/>'), pilcrow: svg('<path d="M13 4v16M17 4v16M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/>'), yorum: svg('<path d="M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5"/>'), kayit: svg('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="currentColor"/>'), dur: svg('<rect x="6" y="6" width="12" height="12" rx="1"/>'), calis: svg('<path d="M7 5l12 7-12 7z"/>'), asagi: svg('<path d="m7 10 5 5 5-5"/>'), aralik: svg('<path d="M12 6h8M12 12h8M12 18h8M6 4v16M3.5 6.5 6 4l2.5 2.5M3.5 17.5 6 20l2.5-2.5"/>'), cevir: svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'), diger: svg('<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'), geri: svg('<path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>'), ileri: svg('<path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6"/>'), topla: svg('<path d="m6 15 6-6 6 6"/>')
     };
     const D = () => window.UkiDuzen;
     const T = (ad, ...a) => () => D().Tablo[ad](...a);
@@ -61,6 +61,8 @@
         ['Araçlar', [
             ['Araçlar', { b: ['m:Kullanım istatistikleri|Kelime bilgisi', 'm:Harf denetimi (Tümünü denetle)…|Yazım denetimi', 'id:ude-btn-sign|E-imza ile imzala', 'f:Mobil imza ile imzala|Mobil imza ile imzala', 'm:Elektronik imzaları incele|İmzalar', 'f:Toplu imzala (çoklu .udf)|Toplu imzala', 'm:Kısayol tuşları|Klavye kısayolları'] }],
             ['Sözlük ve ses', { b: ['m:Hukuk sözlüğü'], k: ['m:Sözlük ipuçları (üzerine gelince)|Sözlük ipuçları', 'id:btn-language-tools|Dil ve ses'] }],
+            ['Açıklamalar', { b: [{ ad: 'Açıklama ekle', simge: S.yorum, is: () => window.UkiYorum.ekle() }], k: [{ ad: 'Açıklama: önceki', simge: S.geri, is: () => window.UkiYorum.gez(-1) }, { ad: 'Açıklama: sonraki', simge: S.ileri, is: () => window.UkiYorum.gez(1) }, { ad: 'Açıklamaları göster', simge: S.yorum, is: () => window.UkiYorum.gorunur(), check: () => window.UkiYorum.acikMi() }, { ad: 'Açıklamayı sil', simge: S.cop, is: () => window.UkiYorum.sil() }, { ad: 'Tüm açıklamaları sil', simge: S.cop, is: () => window.UkiYorum.hepsiniSil() }] }],
+            ['Makro', { k: [{ ad: 'Makro kaydını başlat', simge: S.kayit, is: () => window.UkiMakro.basla(), check: () => window.UkiMakro.kayitta() }, { ad: 'Makro kaydını durdur', simge: S.dur, is: () => window.UkiMakro.durdur() }, { makro: 1 }] }],
             ['Belge', { b: ['m:Belge tara (OCR)|Belge tara'], k: ['m:Markdown (.md) olarak indir|Markdown indir'] }]
         ]],
         ['Tablo', [
@@ -80,7 +82,8 @@
             ['Karşılaştırma', { b: ['id:ude-pill-diff|Belge karşılaştır', 'id:ude-pill-versions|Sürüm geçmişi'] }],
             ['Kişisel veri', { b: ['id:ude-pill-kvkk|KVKK merkezi'] }],
             ['Yardım', { k: ['m:Neler yeni?', 'm:Gizlilik ve güvenlik|Gizlilik', 'm:Hakkında / geliştirici|Hakkında'] }]
-        ]]
+        ]],
+        ['Kişisel', [['Kişisel menü', { kisisel: 1 }]]]
     ];
     // Şeritte aynı işi yapan başka bir düğmesi olan özgün düğmeler.
     const AYNI = { 'btn-font-dialog': 'Yazı tipi özellikleri',
@@ -120,6 +123,7 @@
             if (x.cevir) return cevirMenusu();
             if (x.dosya) { const k = dosyaMenusu; if (!k) return null; k.classList.add('rb-dosya'); const t = $('btn-file-menu'); t.setAttribute('aria-label', 'Tüm dosya işlemleri'); t.innerHTML = '<span class="rb-simge">' + S.diger + '</span><span>Tüm dosya işlemleri</span>'; t.addEventListener('click', () => { const r = t.getBoundingClientRect(), f = k.querySelector('.fm-menu'); f.style.left = r.left + 'px'; f.style.top = r.bottom + 4 + 'px'; }); return k; }
             if (x.tur) return listeMenusu(x.tur);
+            if (x.makro) { const b = dugme({ ad: 'Makro çalıştır', simge: S.calis, is: () => {} }, 'kucuk'), k = acilir(b, []); b.addEventListener('mousedown', () => window.UkiMakro.listele(k.querySelector('.rb-liste'))); b.addEventListener('focus', () => window.UkiMakro.listele(k.querySelector('.rb-liste'))); return k; }
             if (x.stil) return stilKutusu();
             if (x.liste) { const k = el('div', 'rb-ikili'), a = dugme({ ad: 'Seçenekler: ' + x.ref.split('|').pop().replace('m:', ''), simge: S.asagi, is: () => {} }, 'mini'); k.append(coz(x.ref, tur), acilir(a, x.liste.map(([ad, is]) => dugme({ ad, is }, 'kucuk')))); return k; }
             return dugme(x, tur);
@@ -202,6 +206,7 @@
         if (o.s) { const k = el('div', 'rb-satirlar'); o.s.forEach((l) => { const s = el('div', 'rb-satir'); l.forEach((x) => ekle(s, x, 'mini')); k.append(s); }); i.append(k); }
         if (o.onay) { const k = el('div', 'rb-kucukler'); o.onay.forEach((id) => { const c = $(id); if (!c) return; kullanilan.add(c); const l = c.closest('label'); l.className = 'rb-onay'; k.append(l); }); i.append(k); }
         (o.d || []).forEach((x) => ekle(i, x));
+        if (o.kisisel) i.dataset.kisisel = '';
         const [guncel, klasik] = ad.split('|'), t = el('div', 'rb-baslik'); t.append(el('span', klasik ? 'rb-guncel' : '', guncel)); if (klasik) t.append(el('span', 'rb-klasik', klasik)); g.setAttribute('aria-label', guncel);
         g.append(i, t);
         return g;
@@ -238,7 +243,7 @@
         const dar = dugme({ ad: 'Şeridi daralt veya aç', simge: S.topla, is: () => daralt() }, 'mini'); dar.id = 'rb-dar'; dar.setAttribute('aria-expanded', 'true'); sag.append(dar); seri.append(sag);
         serit.append(seri, paneller); ust.after(serit);
         document.documentElement.setAttribute('data-ui-duzen', 'serit');
-        ac(SEKME.findIndex((x) => x[0] === 'Giriş')); durumCubugu(); let kayit = ''; try { kayit = localStorage.getItem('uki-serit-dar'); } catch (_) { /* yoksay */ } if (kayit) daralt(true);
+        ac(SEKME.findIndex((x) => x[0] === 'Giriş')); durumCubugu(); window.UkiMakro.kisiselCiz(); let kayit = ''; try { kayit = localStorage.getItem('uki-serit-dar'); } catch (_) { /* yoksay */ } if (kayit) daralt(true);
 
         // İmleç tabloya girince Tablo sekmesi belirginleşir; sekme kendiliğinden değişmez.
         const tb = sekmeler[SEKME.findIndex((x) => x[0] === 'Tablo')];
@@ -248,9 +253,9 @@
     /** Durum çubuğu: solda sayfa, kâğıt, paragraf, kelime; sağda yakınlaştırma ve sürüm. */
     function durumCubugu() {
         const sol = document.querySelector('.status-left'), sag = document.querySelector('.status-right'), zum = $('ude-zoom-select');
-        const nav = document.querySelector('.page-nav-controls'), kagit = el('span', 'status-item rb-kagit'), par = el('span', 'status-item rb-par');
+        const nav = document.querySelector('.page-nav-controls'), kagit = el('span', 'status-item rb-kagit'), par = el('span', 'status-item rb-par'), secim = el('span', 'status-item rb-secim');
         if (!sol || !sag) return;
-        sol.prepend(...[nav, kagit, par, $('stat-words'), $('stat-chars')].filter(Boolean));
+        sol.prepend(...[nav, kagit, par, $('stat-words'), $('stat-chars'), secim].filter(Boolean));
         if (zum) { kullanilan.add(zum); zum.setAttribute('aria-label', 'Yakınlaştırma'); sag.append(zum);
             const surgu = el('input', 'rb-surgu'); Object.assign(surgu, { type: 'range', min: 50, max: 200, step: 5, value: 100, title: 'Yakınlaştır' }); surgu.setAttribute('aria-label', 'Yakınlaştırma sürgüsü');
             const ara = new Option('', ''); ara.hidden = true; zum.append(ara);
@@ -261,6 +266,8 @@
             const e = $('editor'), en = Math.round(e.offsetWidth / 96 * 25.4), s = window.getSelection(), n = s.anchorNode, p = n && e.contains(n) && (n.nodeType === 3 ? n.parentElement : n).closest('p');
             const kb = $('stat-margins-info'); if (kb) kagit.title = kb.textContent;
             kagit.textContent = { 210: 'A4 - Dikey', 297: 'A4 - Yatay', 148: 'A5 - Dikey' }[en] || en + ' mm';
+            const sm = s.isCollapsed || !e.contains(n) ? '' : s.toString().trim(), sk = sm ? sm.split(/\s+/).length : 0;
+            secim.hidden = !sk; secim.textContent = sk ? 'Seçili: ' + sk + ' kelime, ' + sm.length + ' karakter' : '';
             par.textContent = 'Paragraf: ' + (p ? Array.prototype.indexOf.call(e.querySelectorAll('p'), p) + 1 : 1);
         };
         let zaman = 0; document.addEventListener('selectionchange', () => { clearTimeout(zaman); zaman = setTimeout(yaz, 200); }); yaz(); setTimeout(yaz, 1500);

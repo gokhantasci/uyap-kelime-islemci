@@ -43,9 +43,9 @@
             (opts.fields || []).forEach((f, i) => {
                 const row = el('label', 'uki-dialog-field');
                 if (f.label) row.appendChild(el('span', 'uki-dialog-label', f.label));
-                const input = document.createElement('input');
+                const input = document.createElement(f.type === 'textarea' ? 'textarea' : 'input');
                 input.className = 'ax-input uki-dialog-input';
-                input.type = f.type || 'text';
+                if (f.type === 'textarea') input.rows = 4; else input.type = f.type || 'text';
                 input.value = f.value != null ? String(f.value) : '';
                 if (f.placeholder) input.placeholder = f.placeholder;
                 if (f.min != null) input.min = f.min;
@@ -88,7 +88,7 @@
             }
             function onKey(e) {
                 if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(opts.kind === 'alert' ? true : null); }
-                else if (e.key === 'Enter' && !(e.target && e.target.tagName === 'BUTTON')) { e.preventDefault(); e.stopPropagation(); ok.click(); }
+                else if (e.key === 'Enter' && !(e.target && (e.target.tagName === 'BUTTON' || (e.target.tagName === 'TEXTAREA' && !e.ctrlKey)))) { e.preventDefault(); e.stopPropagation(); ok.click(); }
                 else if (e.key === 'Tab') {
                     // odak iletişim kutusu içinde kalır
                     const f = Array.from(dialog.querySelectorAll('input, button')).filter((x) => !x.disabled);

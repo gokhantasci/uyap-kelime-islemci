@@ -412,6 +412,8 @@
             throw e;
         }
 
+        try { yorumlariIsle(xmlDoc, await yorumOku(zip)); } catch (e) { console.warn('Açıklamalar okunamadı:', e); }
+
         const templateNode = xmlDoc.querySelector('template');
         const formatVersion = (templateNode && templateNode.getAttribute('format_id')) || '';
         const webId = (xmlDoc.querySelector('webID')?.getAttribute('id') || '').replace(/\s+/g, ' ').trim();
@@ -1109,6 +1111,7 @@
             }
             runs.push({
                 type: childTag,
+                yorum: child.getAttribute('data-yorum') || '',
                 fieldName,
                 fieldType,
                 isList,
@@ -1821,8 +1824,69 @@
         return rgb[0] > 235 && rgb[1] > 235 && rgb[2] > 235;
     }
 
+    // ------------------------------------------------------------------ açıklamalar
+    // UYAP açıklamaları pakette comments.xml içinde tutar: <comment usr time type strtOffs endOffs indx> ve altında
+    // açıklama metninin paragrafları. Konumlar gövde metnindeki karakter sırasıdır, bitiş dahil değildir.
+    const yorumlar = new Map();
+    let yorumSayac = 0;
+    function yorumEkle(veri) {
+        const id = 'y' + Date.now().toString(36) + (++yorumSayac);
+        yorumlar.set(id, veri);
+        return id;
+    }
+    async function yorumOku(zip) {
+        const oku = async (ad) => { const f = zip.file(ad); if (!f) return null; const d = new DOMParser().parseFromString(await f.async('string'), 'text/xml'); return d.querySelector('parsererror') ? null : d; };
+        const sayi = (e, ad) => parseInt(e.getAttribute(ad), 10);
+        const y = await oku('comments.xml');
+        if (y) {
+            const c = y.querySelector('template > content'), ham = c ? c.textContent : '';
+            return Array.from(y.querySelectorAll('comment')).map((e) => ({
+                bas: sayi(e, 'strtOffs'), son: sayi(e, 'endOffs'), kullanici: e.getAttribute('usr') || '', zaman: Number(e.getAttribute('time')) || 0, tur: e.getAttribute('type') || '1',
+                metin: Array.from(e.querySelectorAll('content')).map((x) => ham.substr(sayi(x, 'startOffset') || 0, sayi(x, 'length') || 0)).join('').replace(/\s+$/, '')
+            })).filter((v) => v.son > v.bas && v.bas >= 0);
+        }
+        const a = await oku('annotation.xml'); // eski sürümlerin biçimi
+        return a && a.documentElement ? Array.from(a.documentElement.children).map((e) => ({ bas: sayi(e, 'startOffset'), son: sayi(e, 'endOffset'), kullanici: '', zaman: 0, tur: '2', metin: e.getAttribute('body') || '' })).filter((v) => v.son > v.bas && v.bas >= 0) : [];
+    }
+    /** Açıklamalı aralıkları içerik öğelerine işler; sınırı ortadan geçen öğe ikiye ayrılır. */
+    function yorumlariIsle(xmlDoc, liste) {
+        const kok = xmlDoc.querySelector('template > elements');
+        if (!kok || !liste.length) return;
+        const kayit = liste.map((v) => ({ bas: v.bas, son: v.son, id: yorumEkle({ kullanici: v.kullanici, zaman: v.zaman, tur: v.tur, metin: v.metin }) }));
+        let yer = 0;
+        Array.from(kok.querySelectorAll('content, image, barcode, tab, space, field')).forEach((e) => {
+            if (e.closest('header, footer')) return;
+            const boy = parseInt(e.getAttribute('length'), 10) || 1, bas = yer; yer += boy;
+            const icinde = kayit.filter((k) => k.bas < bas + boy && k.son > bas); if (!icinde.length) return;
+            const sinir = [...new Set([0, boy, ...icinde.flatMap((k) => [k.bas - bas, k.son - bas])])].filter((x) => x >= 0 && x <= boy).sort((a, b) => a - b);
+            const isaretle = (d, a, b) => { const l = icinde.filter((k) => k.bas - bas < b && k.son - bas > a).map((k) => k.id); if (l.length) d.setAttribute('data-yorum', l.join(' ')); };
+            if (sinir.length === 2 || e.tagName !== 'content') { isaretle(e, 0, boy); return; }
+            const ilk = parseInt(e.getAttribute('startOffset'), 10) || 0;
+            for (let i = 0; i + 1 < sinir.length; i++) {
+                const d = e.cloneNode(true); d.setAttribute('startOffset', String(ilk + sinir[i])); d.setAttribute('length', String(sinir[i + 1] - sinir[i]));
+                isaretle(d, sinir[i], sinir[i + 1]); e.parentNode.insertBefore(d, e);
+            }
+            e.remove();
+        });
+    }
+    function yorumXml(araliklar) {
+        let metin = '', oge = '', sira = 0;
+        [...araliklar].filter(([id, a]) => yorumlar.has(id) && a.son > a.bas).sort((x, y) => x[1].bas - y[1].bas).forEach(([id, a]) => {
+            const v = yorumlar.get(id);
+            oge += `<comment usr="${escAttr(v.kullanici || '')}" time="${Number(v.zaman) || 0}" type="${escAttr(v.tur || '1')}" strtOffs="${a.bas}" endOffs="${a.son}" indx="${++sira}">`;
+            String(v.metin || '').replace(/\r/g, '').split('\n').forEach((s) => { oge += `<paragraph resolver="hvl-default"><content resolver="hvl-default" startOffset="${metin.length}" length="${s.length + 1}" /></paragraph>`; metin += s + '\n'; });
+            oge += '</comment>';
+        });
+        if (!oge) return '';
+        return '<?xml version="1.0" encoding="UTF-8" ?> \n<template format_id="1.8" >\n<content><![CDATA[' + metin.replace(/\]\]>/g, ']] ') + ']]></content>'
+            + '<properties><pageFormat mediaSizeName="1" leftMargin="42.51968479156494" rightMargin="42.51968479156494" topMargin="42.51968479156494" bottomMargin="42.51968479156494" paperOrientation="1" headerFOffset="20.0" footerFOffset="20.0" /></properties>\n'
+            + `<elements resolver="hvl-default" >\n${oge}</elements>\n`
+            + '<styles><style name="default" description="Geçerli" family="Dialog" size="12" bold="false" italic="false" foreground="-13421773" FONT_ATTRIBUTE_KEY="javax.swing.plaf.FontUIResource[family=Dialog,name=Dialog,style=plain,size=12]" /><style name="hvl-default" family="Times New Roman" size="12" description="Gövde" /></styles>\n</template>';
+    }
+
     function createRunSpan(run, isLast = false) {
         const span = document.createElement('span');
+        if (run.yorum) span.setAttribute('data-yorum', run.yorum);
         let txt = run.text || '';
         if (isLast) {
             txt = txt.replace(/[\r\n]+$/, '');
@@ -2124,6 +2188,7 @@
             xmlElements.push(`<header${startPageAttr} foreground="-8355712" background="-1">${headerParaXml}</header>`);
         }
 
+        const govdeBasi = currentOffset, yorumYeri = new Map(); // açıklama konumu gövdenin başından sayılır
         for (const block of blocks) {
             if (block.nodeType === Node.ELEMENT_NODE) {
                 const tag = block.tagName.toLowerCase();
@@ -2313,6 +2378,11 @@
                     const start = currentOffset;
                     fullText += text;
                     currentOffset += len;
+                    if (item.yorum) item.yorum.split(' ').forEach((id) => {
+                        const a = yorumYeri.get(id) || { bas: start - govdeBasi, son: 0 };
+                        a.son = Math.max(a.son, start + len - govdeBasi);
+                        yorumYeri.set(id, a);
+                    });
 
                     if (item.tag === 'barcode' || item.barcodeData) {
                         contentsXml.push(`<barcode barcodeData="${escAttr(item.barcodeData)}" startOffset="${start}" length="1" />`);
@@ -2490,6 +2560,7 @@
                     }
                 }
                 if (node.getAttribute) {
+                    if (node.getAttribute('data-yorum')) style.yorum = [...new Set(((style.yorum || '') + ' ' + node.getAttribute('data-yorum')).trim().split(/\s+/))].join(' ');
                     if (node.getAttribute('data-tag')) style.tag = node.getAttribute('data-tag');
                     if (node.getAttribute('data-field-name')) style.fieldName = node.getAttribute('data-field-name');
                     if (node.getAttribute('data-field-type')) style.fieldType = node.getAttribute('data-field-type');
@@ -2685,6 +2756,8 @@
             `</template>`;
 
         zip.file('content.xml', xml);
+        const yorumDosyasi = yorumXml(yorumYeri);
+        if (yorumDosyasi) zip.file('comments.xml', yorumDosyasi);
 
         const nowD = new Date();
         const dateStr = nowD.toLocaleDateString('tr-TR') + ' ' + nowD.toLocaleTimeString('tr-TR');
@@ -2719,6 +2792,8 @@
         imzalariDogrula,
         udfModelToHtml,
         sayfaKesmesi,
+        yorumlar,
+        yorumEkle,
         formatBulletGlyph,
         formatNumberMarker,
         extractHeaderInfo,

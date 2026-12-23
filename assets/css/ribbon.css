@@ -125,7 +125,7 @@ html[data-ui-duzen="serit"][data-ui-theme="uyap-classic"] .header-bar .brand-ico
 [data-ui-theme="uyap-classic"] .rb-sekme[aria-selected="true"]::after { display: none; }
 /* Masaüstündeki sıra: Dosya, Giriş, Düzenle, Ekle, Biçim, Araçlar, Görünüm, sonra ekler */
 [data-ui-theme="uyap-classic"] .rb-sekme[data-ad="Görünüm"] { order: 1; }
-[data-ui-theme="uyap-classic"] .rb-sekme:is([data-ad="Tablo"], [data-ad="Şablon"], [data-ad="657 Araçları"]) { order: 2; }
+[data-ui-theme="uyap-classic"] .rb-sekme:is([data-ad="Tablo"], [data-ad="Şablon"], [data-ad="657 Araçları"], [data-ad="Kişisel"]) { order: 2; }
 [data-ui-theme="uyap-classic"] .rb-sag { order: 3; }
 [data-ui-theme="uyap-classic"] .rb-panel { height: 86px; padding: 2px 4px; gap: 3px; background: linear-gradient(#fbfcfd, #e9eef4); }
 [data-ui-theme="uyap-classic"] .rb-grup { padding: 0; margin: 0; border: 1px solid var(--rb-cizgi); border-radius: 2px; background: #f7f9fb; }
@@ -157,3 +157,21 @@ html[data-ui-duzen="serit"][data-ui-theme="uyap-classic"] .status-bar select { h
     html[data-ui-duzen="serit"] .header-bar .rb-hizli { order: 0; }
     .uki-serit .rb-dosya > .fm-trigger { min-height: 58px; }
 }
+
+/* Açıklama, makro, kişisel sekme */
+@media screen {
+    #editor [data-yorum] { background-color: rgb(255 214 102 / .45); border-bottom: 2px solid #d99a00; cursor: pointer; }
+    html[data-yorum-gizli] #editor [data-yorum] { background-color: inherit; border-bottom: 0; cursor: inherit; }
+}
+.uki-yorum-kart { position: fixed; z-index: 1150; width: min(340px, calc(100vw - 16px)); padding: 12px 14px; background: var(--ax-surface-default); color: var(--ax-color-neutral-900, #1b1f24); border: 1px solid var(--ax-border-default); border-left: 4px solid #d99a00; border-radius: 8px; box-shadow: 0 10px 28px rgb(0 0 0 / .22); font: 13px/1.5 var(--ax-font-sans); }
+.uki-yorum-kart p { margin: 6px 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; }
+.yorum-ust { font-size: 12px; opacity: .8; }
+.yorum-alt { display: flex; flex-wrap: wrap; gap: 4px; }
+.yorum-alt button { min-height: 30px; padding: 0 9px; border: 1px solid var(--ax-border-default); border-radius: 5px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.yorum-alt button:hover { background: var(--ax-surface-hover); }
+.uki-dialog-field textarea { min-height: 90px; resize: vertical; }
+.rb-bos-yazi { padding: 6px 10px; font-size: 12px; color: var(--rb-soluk); }
+.rb-makro { display: flex; justify-content: space-between; }
+html[data-makro-kayit] .rb-hizli { border-color: #c62828; box-shadow: 0 0 0 1px #c62828; }
+[data-kisisel] { flex-wrap: nowrap; }
+.rb-secim { color: var(--rb-vurgu); }
