@@ -381,6 +381,105 @@
             return;
         }
 
+        body.textContent = '';
+        studyoBolumu(body);
+        var digerleri = el('details');
+        digerleri.style.cssText = 'margin-top:14px;border-top:1px solid #e2e8f0;padding-top:10px;';
+        var baslik = el('summary', null, 'Adalet E-İmza istemcisiyle imzala');
+        baslik.style.cssText = 'cursor:pointer;font-size:13px;font-weight:600;';
+        digerleri.appendChild(baslik);
+        body.appendChild(digerleri);
+        var kutu = el('div');
+        digerleri.appendChild(kutu);
+        istemciBolumu(kutu, digerleri);
+    }
+
+    // ---- UDF Belge Stüdyosu ile imzalama ----
+    // PIN sayfaya hiç girilmez: belge, bu bilgisayardaki uygulamaya tek kullanımlık anahtarla verilir,
+    // kullanıcı orada görüp imzalar, imzalı UDF aynı yoldan geri gelir.
+    var STUDYO_KAPILAR = [56570, 56571, 56572, 56573];
+    var STUDYO_SAYFA = 'https://657.com.tr/dosyalar/#udf-belge-studyosu';
+
+    function belgeAdi() {
+        return (window.__ukiDocTitle ? window.__ukiDocTitle() : 'belge').replace(/\.udf$/i, '');
+    }
+
+    async function studyoyuBul(anahtar, sureMs, iptal) {
+        var son = Date.now() + sureMs;
+        while (Date.now() < son && !iptal()) {
+            for (var i = 0; i < STUDYO_KAPILAR.length; i++) {
+                try {
+                    var r = await fetch('http://127.0.0.1:' + STUDYO_KAPILAR[i] + '/durum', { headers: { 'X-Imza-Anahtar': anahtar }, cache: 'no-store' });
+                    if (r.ok) return STUDYO_KAPILAR[i];
+                } catch (e) { /* uygulama henüz açılmadı */ }
+            }
+            await new Promise(function (c) { setTimeout(c, 700); });
+        }
+        return 0;
+    }
+
+    function studyoBolumu(body) {
+        var b = el('div');
+        var h = el('div', null, 'Kartınızla imzalayın');
+        h.style.cssText = 'font-weight:700;font-size:15px;';
+        var p = el('p', null, 'Belge, bilgisayarınızdaki UDF Belge Stüdyosu’nda açılır. PIN’inizi bu sayfaya değil, o uygulamaya yazarsınız. İmzalı belge buraya geri gelir.');
+        p.style.cssText = 'font-size:13px;line-height:1.5;margin:4px 0 12px;color:#334155;';
+        var go = el('button', 'tool-btn-primary', 'Uygulamada aç ve imzala');
+        go.type = 'button';
+        var durum = el('p');
+        durum.setAttribute('role', 'status');
+        durum.style.cssText = 'font-size:13px;line-height:1.5;margin:10px 0 0;';
+        var indir = el('p');
+        indir.style.cssText = 'font-size:12.5px;margin:10px 0 0;color:#475569;';
+        indir.appendChild(document.createTextNode('Uygulama yüklü değilse '));
+        var a = el('a', null, 'UDF Belge Stüdyosu’nu indirin');
+        a.href = STUDYO_SAYFA; a.target = '_blank'; a.rel = 'noopener';
+        indir.appendChild(a);
+        indir.appendChild(document.createTextNode(' (2.5.0 veya üstü, Windows) ve bir kez açın.'));
+        [h, p, go, durum, indir].forEach(function (n) { b.appendChild(n); });
+        body.appendChild(b);
+
+        go.addEventListener('click', async function () {
+            var anahtar = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+            var kapandi = function () { return !b.isConnected; };
+            go.disabled = true;
+            durum.style.color = '#334155';
+            durum.textContent = 'Uygulama açılıyor. Tarayıcı izin isterse onaylayın…';
+            // Tıklama izni birkaç saniye sürer; uygulama belge hazırlanmadan önce çağrılır
+            var cerceve = document.createElement('iframe');
+            cerceve.hidden = true;
+            cerceve.src = 'udf657:imzala?anahtar=' + anahtar;
+            document.body.appendChild(cerceve);
+            try {
+                var ad = belgeAdi();
+                var belge = await window.__ukiBuildUdfBlob();
+                var kapi = await studyoyuBul(anahtar, 60000, kapandi);
+                if (kapandi()) return;
+                if (!kapi) throw new Error('Uygulamaya ulaşılamadı. UDF Belge Stüdyosu’nun 2.5.0 veya üstü yüklü olduğunu, tarayıcının yerel ağ iznini engellemediğini kontrol edin.');
+                durum.textContent = 'Belge uygulamada açıldı. Orada PIN’inizi yazıp imzalayın.';
+                var r = await fetch('http://127.0.0.1:' + kapi + '/imzala', {
+                    method: 'POST',
+                    headers: { 'X-Imza-Anahtar': anahtar, 'X-Belge-Adi': encodeURIComponent(ad + '.udf'), 'Content-Type': 'application/octet-stream' },
+                    body: belge
+                });
+                if (!r.ok) throw new Error(await r.text() || 'İmzalama tamamlanamadı.');
+                var imzali = await r.blob();
+                var m = await window.UkiCore.parseUdf(imzali);
+                if (!m.signatures.length || m.signatures.some(function (s) { return s.durum !== 'uyusuyor'; })) throw new Error('Gelen imza belgeyle uyuşmuyor; dosya kaydedilmedi.');
+                triggerDownload(imzali, ad + '-imzali.udf');
+                durum.style.color = '#166534';
+                durum.textContent = 'Belge imzalandı ve “' + ad + '-imzali.udf” adıyla indirildi.';
+            } catch (err) {
+                durum.style.color = '#b91c1c';
+                durum.textContent = (err && err.message) || 'İmzalama tamamlanamadı.';
+            } finally {
+                cerceve.remove();
+                go.disabled = false;
+            }
+        });
+    }
+
+    function istemciBolumu(body, digerleri) {
         var cfg = loadSettings();
         var base = normBase(cfg.bridgeUrl);
         message(body, 'wait', 'Yerel E-İmza servisi aranıyor…', 'Adres: ' + base + ' • APDU: ' + (cfg.apduActive ? 'Etkin' : 'Kapalı') + ' • Kütüphane: ' + cfg.pkcs11Library);
@@ -390,16 +489,17 @@
             var certs = normalizeCertsResponse(data);
             if (!certs.length) {
                 message(body, 'error', 'Takılı Akıllı Kart Bulunamadı', 'E-imza kartınızı/token’ınızı takıp tekrar deneyin.');
-                installGuide(body, function () { renderCardTab(body); });
+                installGuide(body, function () { istemciBolumu(body, digerleri); });
                 return;
             }
+            digerleri.open = true;
             renderCardForm(body, certs, cfg);
         }, function (err) {
             var title = (isNetworkFetchError(err) || (err && err.code === 'TIMEOUT'))
                 ? 'Adalet E-İmza Servisine Ulaşılamadı'
                 : 'Sertifikalar Okunamadı';
             message(body, 'error', title, formatCertError(err, base));
-            installGuide(body, function () { renderCardTab(body); });
+            installGuide(body, function () { istemciBolumu(body, digerleri); });
         });
     }
 
@@ -429,7 +529,6 @@
         go.type = 'button';
         [l1, sel, l2, pin, meta, go].forEach(function (n) { wrap.appendChild(n); });
         body.appendChild(wrap);
-        pin.focus();
 
         go.addEventListener('click', function () {
             if (!pin.value) { pin.focus(); return; }
@@ -460,7 +559,7 @@
                 if (window.showToast) window.showToast('Belge e-imza ile imzalandı.', 'success');
             }).catch(function (err) {
                 message(body, 'error', 'İmzalama Başarısız', (err && err.message) || 'Bilinmeyen hata');
-                installGuide(body, function () { renderCardTab(body); });
+                installGuide(body, function () { istemciBolumu(body, body.parentNode); });
             });
         });
     }

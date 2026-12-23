@@ -288,13 +288,16 @@
                 namesHtml += `<div class="floating-seal-signer">${String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')}</div>`;
             });
 
+            const sorunlu = signatures.some(s => s.durum === 'degismis' || s.durum === 'gecersiz');
+            const ozet = sorunlu ? { simge: '✕', yazi: 'İmza belgeyle uyuşmuyor', renk: '#b91c1c' }
+                : signatures.every(s => s.durum === 'uyusuyor') ? { simge: 'ⓘ', yazi: 'Belge imzadan sonra değişmemiş', renk: '#1e40af' }
+                    : { simge: '?', yazi: 'E-imzalı, denetlenemedi', renk: '#92400e' };
             sealContainer.innerHTML = `
                 ${DEFAULT_SVG}
                 <div class="floating-seal-names">
                     ${namesHtml}
-                    <div class="floating-seal-badge-tag">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-                        ${signatures.every(s => s.durum === 'gecerli') ? 'İmza belgeyle uyuşuyor' : signatures.some(s => s.durum === 'degismis' || s.durum === 'gecersiz') ? 'İmza belgeyle uyuşmuyor' : 'E-imzalı, denetlenmedi'}
+                    <div class="floating-seal-badge-tag" style="color:${ozet.renk}">
+                        ${ozet.simge} ${ozet.yazi}
                     </div>
                 </div>
                 <div class="floating-seal-drag-handle" title="Taşımak için sürükleyin"></div>

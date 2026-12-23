@@ -640,7 +640,7 @@
                 return {
                     name: s ? s.konu.cn || '' : '', tcKimlik: s ? s.konu.seri || '' : '', issuer: s ? s.veren.cn || s.veren.kurum || '' : '',
                     serialNumber: s ? BigInt('0x' + s.seriHam).toString() : '', date: tarihYaz(zaman), validFrom: tarihYaz(s && s.bas), validTo: tarihYaz(s && s.bit),
-                    keyUsage: s ? s.kullanim : [], type: s ? (s.nitelikli ? 'Nitelikli elektronik sertifika' : 'Elektronik sertifika') : 'Sertifika okunamadı',
+                    keyUsage: s ? s.kullanim : [], type: s ? (s.nitelikli ? 'Nitelikli sertifika (sertifikanın kendi beyanı)' : 'Elektronik sertifika') : 'Sertifika okunamadı',
                     timestamped: damga, durum: 'bekliyor', aciklama: '',
                     ham: { sertifika: s, zaman, ozetAlg: IMZA_OZET[asnOid(yerler[1].ic[0])], yontem: IMZA_YONTEM[asnOid(yerler[2].ic[0])],
                         ozet: nit['1.2.840.113549.1.9.4'] ? asnVeri(nit['1.2.840.113549.1.9.4']) : null, nitelik: oz ? asnHam(oz) : null, imza: asnVeri(imza) }
@@ -656,7 +656,7 @@
         const sub = (window.crypto || globalThis.crypto || {}).subtle;
         for (const s of imzalar) {
             const h = s.ham;
-            const yaz = (durum, aciklama) => { s.durum = durum; s.aciklama = aciklama; s.isValid = durum === 'gecerli'; };
+            const yaz = (durum, aciklama) => { s.durum = durum; s.aciklama = aciklama; };
             if (!sub || !h || !h.sertifika || !h.yontem || !h.ozetAlg) { yaz('denetlenemedi', 'İmza bu tarayıcıda denetlenemedi.'); continue; }
             try {
                 let veri = icerik;
@@ -681,7 +681,8 @@
                 if (!await sub.verify(yontem, anahtar, imza, veri)) { yaz('gecersiz', 'İmza, sertifikadaki anahtarla uyuşmuyor.'); continue; }
                 const c = h.sertifika;
                 if (h.zaman && (h.zaman < c.bas || h.zaman > c.bit)) yaz('gecersiz', 'İmza, sertifikanın geçerlilik süresi dışında atılmış.');
-                else yaz('gecerli', 'Belge imzalandıktan sonra değişmemiş ve imza bu sertifikaya ait.');
+                // Kök zinciri denetlenmediği için "geçerli" denmez; yalnız kanıtlanan bölüm söylenir
+                else yaz('uyusuyor', 'Belge imzalandıktan sonra değişmemiş. ' + (h.zaman ? '' : 'İmza zamanı yazılı değil. ') + 'Sertifikanın güvenilirliği denetlenmedi.');
             } catch (e) {
                 yaz('denetlenemedi', 'İmza bu tarayıcıda denetlenemedi.');
             }

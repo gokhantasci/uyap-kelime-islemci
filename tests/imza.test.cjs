@@ -20,7 +20,8 @@ for (const ad of ['rsa', 'ec']) test(`${ad}: sertifika bilgisi okunur, imza doğ
     assert.deepEqual([...s.keyUsage], ['Elektronik imza', 'İnkâr edememezlik']);
     assert.match(s.serialNumber, /^\d{20,}$/);
     assert.match(s.date, /^\d\d\.\d\d\.\d{4} \d\d:\d\d$/);
-    assert.equal(s.durum, 'gecerli', s.aciklama);
+    assert.equal(s.durum, 'uyusuyor', s.aciklama);
+    assert.match(s.aciklama, /güvenilirliği denetlenmedi/);
     const [d] = (await belge(oku(ad + '.sgn'), Buffer.from(oku('content.xml').toString('utf8').replace('Örnek', 'Ornek')))).signatures;
     assert.equal(d.durum, 'degismis');
     const bozuk = Buffer.from(oku(ad + '.sgn')); bozuk[bozuk.length - 5] ^= 1;
@@ -40,4 +41,30 @@ test('Açıldığında aşırı büyüyen paket reddedilir', async () => {
     for (let i = 0; i < 230; i++) z.file(`x${i}.bin`, 'a');
     const b = await z.file('content.xml', oku('content.xml')).generateAsync({ type: 'nodebuffer' });
     await assert.rejects(w.UkiCore.parseUdf(b.subarray(0, b.indexOf(Buffer.from('PK\x01\x02', 'latin1')))), /sayısı çok fazla/);
+});
+
+test('E-imzala: belge uygulamaya tek kullanımlık anahtarla gider, PIN sayfada istenmez, uyuşmayan imza kaydedilmez', async () => {
+  const dom = new JSDOM('<div id="document-container">Belge metni</div><div id="editor" contenteditable>Belge metni</div>', { url: 'https://udf.657.com.tr/', runScripts: 'outside-only' }), w = dom.window;
+  const istekler = []; let durum = 'uyusmuyor', indi = 0;
+  Object.assign(w, {
+    __ukiBuildUdfBlob: async () => 'BELGE', __ukiDocTitle: () => 'Dilekçe.udf', UkiCore: { parseUdf: async () => ({ signatures: [{ durum }] }) },
+    fetch: async (url, o = {}) => {
+      if (!String(url).startsWith('http://127.0.0.1:5657')) throw new TypeError('Failed to fetch');
+      istekler.push({ url: String(url), h: o.headers, govde: o.body });
+      return { ok: true, blob: async () => new w.Blob(['x']), text: async () => '' };
+    }
+  });
+  Object.defineProperty(w, 'crypto', { value: globalThis.crypto, configurable: true });
+  w.Uint8Array = Uint8Array; w.URL.createObjectURL = () => { indi++; return 'blob:x'; }; w.URL.revokeObjectURL = () => {}; w.HTMLAnchorElement.prototype.click = () => {};
+  w.eval(fs.readFileSync(path.join(__dirname, '../assets/js/uki-esign.js'), 'utf8'));
+  w.UkiEsign.open();
+  const dugme = [...w.document.querySelectorAll('button')].find(b => b.textContent === 'Uygulamada aç ve imzala');
+  assert.ok(dugme, w.document.body.textContent.slice(0, 400)); assert.equal(w.document.querySelectorAll('input[type=password]').length, 0);
+  const bas = async () => { dugme.click(); await new Promise(r => setTimeout(r, 60)); return w.document.querySelector('[role=status]').textContent; };
+  assert.match(await bas(), /uyuşmuyor/); assert.equal(indi, 0);
+  durum = 'uyusuyor';
+  assert.match(await bas(), /imzalandı/); assert.equal(indi, 1);
+  const g = istekler.filter(x => x.url.endsWith('/imzala'));
+  assert.equal(g.length, 2); assert.equal(g[0].govde, 'BELGE');
+  assert.match(g[0].h['X-Imza-Anahtar'], /^[0-9a-f]{32}$/); assert.notEqual(g[0].h['X-Imza-Anahtar'], g[1].h['X-Imza-Anahtar']);
 });

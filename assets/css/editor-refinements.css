@@ -537,6 +537,10 @@ body:not([data-ui-theme="uyap-classic"]) .toolbar #zoom-select {
     margin-bottom: 20px;
 }
 
+.ude-sign-top-card[data-durum] { background: #fffbeb; border-color: #fcd34d; }
+.ude-sign-top-card[data-durum] .ude-sign-badge { color: #475569; }
+.ude-sign-top-card[data-durum="uyusuyor"] { background: #eff6ff; border-color: #93c5fd; }
+.ude-sign-top-card[data-durum="degismis"], .ude-sign-top-card[data-durum="gecersiz"] { background: #fef2f2; border-color: #fca5a5; }
 .ude-sign-icon-circle {
     width: 44px;
     height: 44px;

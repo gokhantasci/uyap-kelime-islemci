@@ -1006,7 +1006,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     };
                     const kimlik = String(s.tcKimlik || '');
                     const ust = ek(card, 'div', 'ude-sign-top-card');
-                    ek(ust, 'div', 'ude-sign-icon-circle', { gecerli: '✓', degismis: '!', gecersiz: '✕' }[s.durum] || '?');
+                    ust.dataset.durum = s.durum || '';
+                    ek(ust, 'div', 'ude-sign-icon-circle', { uyusuyor: 'i', degismis: '!', gecersiz: '✕' }[s.durum] || '?');
                     const bilgi = ek(ust, 'div', 'ude-sign-top-info');
                     ek(bilgi, 'div', 'ude-sign-name', (s.name || s.commonName || 'İmza sahibi okunamadı').toLocaleUpperCase('tr-TR'));
                     ek(bilgi, 'div', 'ude-sign-badge', s.type || '');
@@ -1019,7 +1020,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const guven = bolum('İMZA DENETİMİ', []);
                     const kutu = ek(guven, 'div', 'ude-sign-security-box');
                     const sonuc = ek(kutu, 'span', '', s.aciklama || 'İmza denetlenemedi.');
-                    sonuc.style.color = { gecerli: '#166534', degismis: '#b91c1c', gecersiz: '#b91c1c' }[s.durum] || '#92400e';
+                    sonuc.style.color = { uyusuyor: '#1e40af', degismis: '#b91c1c', gecersiz: '#b91c1c' }[s.durum] || '#92400e';
                     sonuc.style.fontWeight = '600';
                     ek(guven, 'p', '', 'Sertifikanın iptal edilip edilmediği ve kök sertifika zinciri burada denetlenmez; bunun için belgeyi UYAP’ta veya e-Devlet’te sorgulayın.').style.cssText = 'font-size:12px;color:#64748b;margin:8px 0 0;';
 
