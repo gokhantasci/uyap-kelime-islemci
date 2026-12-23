@@ -2059,13 +2059,14 @@
         // Üst bilgi (metin akışının başında yer alır - UYAP Tam Uyumlu)
         let hi = pageProps.headerInfo;
         const rawHeaderEl = pageProps.headerElement || (hi && hi.paragraphs ? hi : null);
-        if ((!hi || (!hi.left && !hi.right)) && rawHeaderEl && rawHeaderEl.paragraphs && rawHeaderEl.paragraphs.length > 0) {
+        if (hi === undefined && rawHeaderEl && rawHeaderEl.paragraphs && rawHeaderEl.paragraphs.length > 0) {
             hi = extractHeaderInfo(rawHeaderEl);
         }
 
         // Üst bilgi ekranda değiştirilmediyse bütün paragrafları ve biçimiyle olduğu gibi yazılır
         const ozgunHi = rawHeaderEl && rawHeaderEl.paragraphs ? extractHeaderInfo(rawHeaderEl) : null;
-        const degismedi = ozgunHi && (!hi || (['left', 'right'].every(k => (hi[k] || '').trim() === (ozgunHi[k] || '').trim()) && (hi.startPage || 1) === (ozgunHi.startPage || 1)));
+        // Yalnız resim taşıyan üst bilginin metni zaten boştur; metni olan üst bilgi ekranda yoksa kullanıcı kaldırmıştır, geri yazılmaz.
+        const degismedi = ozgunHi && ['left', 'right'].every(k => ((hi && hi[k]) || '').trim() === (ozgunHi[k] || '').trim()) && (!hi || (hi.startPage || 1) === (ozgunHi.startPage || 1));
         if (degismedi && rawHeaderEl.paragraphs.some(p => (p.runs || []).some(r => (r.text || '').trim() || r.imageData || r.barcodeData))) {
             const nit = Object.assign({ foreground: '-8355712', background: '-1' }, rawHeaderEl.attrs);
             if ((rawHeaderEl.startPage || 1) > 1) nit.startPage = String(rawHeaderEl.startPage);

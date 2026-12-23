@@ -678,6 +678,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (currentDocModel) {
             currentDocModel.headerInfo = null;
+            currentDocModel.headerElement = null;
             if (currentDocModel.pageProperties) currentDocModel.pageProperties.headerInfo = null;
         }
         closeModal(modalHeaderSetup);
@@ -5294,15 +5295,6 @@ function openColorPicker(pickerId, ev) {
                         if (currentDocModel.docProperties) {
                             delete currentDocModel.docProperties.uyapsicil;
                             delete currentDocModel.docProperties.uyapdogrulamakodu;
-                        }
-                        if (currentDocModel.footerElement && Array.isArray(currentDocModel.footerElement.paragraphs)) {
-                            currentDocModel.footerElement.paragraphs.forEach(p => {
-                                (p.runs || []).forEach(r => {
-                                    selectedReplacements.forEach(it => {
-                                        if (r.text && it.original) r.text = r.text.split(it.original).join(it.replacement);
-                                    });
-                                });
-                            });
                         }
                     }
                     renderWatermark('', false);

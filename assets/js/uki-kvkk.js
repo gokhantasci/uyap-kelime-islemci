@@ -1265,6 +1265,7 @@
 
             // 3. QR / barkod / filigran / headerElement / footerElement / imza / meta veri temizliği
             const stripMeta = opts.stripMeta !== false;
+            totalReplaced += UkiKvkk.redactHeaderFooter(opts.docModel || (window.__ukiGetCurrentDocModel ? window.__ukiGetCurrentDocModel() : null), sorted, stripMeta);
             if (stripMeta) {
                 editorEl.querySelectorAll('.udf-barcode, .pb-qr').forEach(el => {
                     el.remove();
@@ -1284,24 +1285,6 @@
                             delete docModel.docProperties.uyapsicil;
                             delete docModel.docProperties.uyapdogrulamakodu;
                         }
-                        const redactSection = (sec) => {
-                            if (!sec || !Array.isArray(sec.paragraphs)) return;
-                            sec.paragraphs.forEach(p => {
-                                (p.runs || []).forEach(r => {
-                                    if (!r.text) return;
-                                    sorted.forEach(it => {
-                                        if (!it.original || it.replacement === undefined || it.replacement === null) return;
-                                        let pos = 0, hit, guard = 0;
-                                        while (guard++ < 50 && (hit = findMatchRange(r.text, it.original, pos, { requireUpperStart: Boolean(it.requireUpperStart), skipInsideMask: true })) !== null) {
-                                            r.text = r.text.slice(0, hit.start) + it.replacement + r.text.slice(hit.end);
-                                            pos = hit.start + it.replacement.length;
-                                        }
-                                    });
-                                });
-                            });
-                        };
-                        redactSection(docModel.headerElement);
-                        redactSection(docModel.footerElement);
                     }
                     if (window.UkiPages && typeof window.UkiPages.setFooter === 'function') {
                         window.UkiPages.setFooter({ webId: '', qrCode: '', showFooter: true });
@@ -1314,6 +1297,54 @@
             if (window.UkiApp && window.UkiApp.markChanged) window.UkiApp.markChanged();
 
             return totalReplaced;
+        },
+
+        /** Üst ve alt bilgiyi maskeler. Metin birkaç parçaya bölünmüş olabileceği için paragrafın bütününde aranır; dönüş: değişiklik sayısı. */
+        redactHeaderFooter(docModel, items, stripMeta) {
+            let adet = 0;
+            const uygula = (oku, degistir) => (items || []).forEach(it => {
+                if (!it.original || it.replacement === undefined || it.replacement === null || it.original === it.replacement) return;
+                let pos = 0, hit, guard = 0;
+                while (guard++ < 200 && (hit = findMatchRange(oku(), it.original, pos, { requireUpperStart: Boolean(it.requireUpperStart), skipInsideMask: true })) !== null) {
+                    degistir(hit.start, hit.end, String(it.replacement));
+                    pos = hit.start + String(it.replacement).length;
+                    adet++;
+                }
+            });
+            const bolum = sec => ((sec && sec.paragraphs) || []).forEach(p => {
+                if (stripMeta) {
+                    const kalan = (p.runs || []).filter(r => !(r.barcodeData || r.type === 'barcode'));
+                    adet += (p.runs || []).length - kalan.length;
+                    p.runs = kalan;
+                }
+                const runs = p.runs || [];
+                uygula(() => runs.map(r => r.text || '').join(''), (bas, son, yeni) => {
+                    let o = 0;
+                    runs.forEach(r => {
+                        const t = r.text || '', b = o, e = o + t.length;
+                        o = e;
+                        if (e <= bas || b >= son) return;
+                        r.text = t.slice(0, Math.max(0, bas - b)) + (b <= bas ? yeni : '') + t.slice(Math.min(t.length, son - b));
+                    });
+                });
+            });
+            const canli = (window.UkiPages && window.UkiPages.getHeader && window.UkiPages.getHeader()) || (docModel && docModel.headerInfo);
+            if (docModel) { bolum(docModel.headerElement); bolum(docModel.footerElement); }
+            if (canli && (canli.left || canli.right)) {
+                const yeni = Object.assign({}, canli);
+                ['left', 'right'].forEach(k => {
+                    let t = String(yeni[k] || '');
+                    uygula(() => t, (b, e, r) => { t = t.slice(0, b) + r + t.slice(e); });
+                    yeni[k] = t;
+                });
+                const degisti = ['left', 'right'].some(k => yeni[k] !== (canli[k] || ''));
+                if (docModel && degisti) {
+                    docModel.headerInfo = yeni;
+                    if (docModel.pageProperties && docModel.pageProperties.headerInfo) docModel.pageProperties.headerInfo = yeni;
+                }
+                if (degisti && window.UkiPages && window.UkiPages.setHeader) window.UkiPages.setHeader(yeni);
+            }
+            return adet;
         },
 
         buildAuditReport(selectedItems, replacedCount) {
