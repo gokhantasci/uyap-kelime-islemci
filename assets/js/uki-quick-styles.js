@@ -615,6 +615,7 @@
         copyFormat: copyFormatFromSelection,
         applyFormat: applyFormatToSelection,
         applyPreset: (p) => controller.applyPreset(p),
+        hazirlar: DEFAULT_PRESETS,
         openSaveModal: () => controller.openSaveModal()
     };
 

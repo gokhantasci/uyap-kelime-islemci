@@ -837,15 +837,30 @@
         if (typeof window.showToast === 'function') window.showToast('Barkod eklendi.', 'success');
     }
 
-    function openLinkModal() {
-        const url = prompt('Köprü Adresini Girin (URL):', 'https://');
-        if (!url || url.trim() === '' || url === 'https://') return;
-        const text = prompt('Görüntülenecek Metin (Boş bırakırsanız URL kullanılır):', '') || url;
-        
+    async function openLinkModal() {
         const editor = getEditor();
         if (!editor) return;
+        const sel = window.getSelection();
+        const range = sel.rangeCount && editor.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+        const v = await window.UkiDialog.form({ title: 'Köprü ekle', okText: 'Ekle', fields: [
+            { id: 'url', label: 'Adres', value: 'https://' },
+            { id: 'text', label: 'Görünecek metin (boşsa adres yazılır)', value: range ? range.toString().trim().slice(0, 200) : '' }
+        ] });
+        const url = v ? String(v.url || '').trim() : '';
+        if (!url || url === 'https://') return;
+        if (!/^(https?:\/\/|mailto:)[^\s]+$/i.test(url)) {
+            if (window.showToast) window.showToast('Adres https://, http:// veya mailto: ile başlamalı.', 'info');
+            return;
+        }
+        const text = String(v.text || '').trim() || url;
+        editor.focus();
+        if (range) {
+            sel.removeAllRanges();
+            sel.addRange(range);
+            if (!range.collapsed) range.deleteContents();
+        }
         const a = document.createElement('a');
-        a.href = url.trim();
+        a.href = url;
         a.textContent = text;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';

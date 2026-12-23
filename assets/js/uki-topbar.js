@@ -57,7 +57,7 @@
     };
 
     // ---------------- Menü kurucu (Dosya menüsüyle aynı görünüm) ----------------
-    const openMenus = [];
+    const openMenus = [], menuler = {}; // menuler: şeridin de kullandığı komut listeleri
     function closeAll(except) { openMenus.forEach((m) => { if (m !== except) m.close(); }); }
 
     function el(tag, cls) { const e = document.createElement(tag); if (cls) e.className = cls; return e; }
@@ -99,6 +99,7 @@
     }
 
     function makeMenu(label, specs, opts) {
+        menuler[label] = specs;
         const root = el('div', 'fm-root tb-menu' + (opts && opts.cls ? ' ' + opts.cls : ''));
         const trigger = el('button', 'fm-trigger' + (opts && opts.flat ? ' tb-flat' : ''));
         trigger.type = 'button';
@@ -370,7 +371,7 @@
         if (fileTrigger) fileTrigger.addEventListener('click', () => closeAll(null), true);
     }
 
-    window.UkiTopbar = { init };
+    window.UkiTopbar = { init, menuler };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 0));
     else setTimeout(init, 0);
 })(window, document);
