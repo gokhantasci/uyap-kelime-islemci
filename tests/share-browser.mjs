@@ -46,12 +46,19 @@ async function newPage(mobile = false) {
     });
     return p;
 }
+// Geniş ekranda paylaşım komutları şeridin "657 Araçları" sekmesinde, telefonda üst çubuktadır.
+async function komut(p, id, ad) {
+    if (await p.locator(id).isVisible()) return p.click(id);
+    const sekme = p.locator('.rb-sekme[data-ad="657 Araçları"]');
+    if (await sekme.isVisible()) { await sekme.click(); return p.locator('.rb-buyuk:visible', {hasText:ad}).click(); }
+    await p.click('#ude-pill-more'); return p.click(id);
+}
 try {
     const s = await newPage();
     await s.goto(origin + '/');
     await s.waitForFunction(() => window.UkiApp && window.UkiShare && document.querySelector('#ude-pill-more'));
     await s.evaluate(marker => window.UkiApp.replaceDocument('<p><b>'+marker+'</b></p>', 'test-belge', {clean:true}),marker);
-    await s.click('#ude-pill-share');
+    await komut(s, '#ude-pill-share', 'UDF paylaş');
     await s.click('#ude-btn-share-current');
     const link = s.locator('#ude-share-link-input');
     await link.waitFor();
@@ -94,8 +101,7 @@ try {
     assert.equal(gets,1);
     assert.equal(await receiver.locator('#doc-title').inputValue(),'test-belge');
     console.log('PASS consent / ciphertext / QR / short link after sender closed / title');
-    await receiver.click('#ude-pill-more');
-    await receiver.click('#ude-pill-access-code');
+    await komut(receiver, '#ude-pill-access-code', 'Kodla aç');
     await receiver.fill('#ude-input-access-code','123456');
     await receiver.click('#ude-btn-submit-code');
     await receiver.locator('#ude-access-error').waitFor();
@@ -105,7 +111,7 @@ try {
     await receiver.locator('#modal-udf-access-code').waitFor({state:'hidden'});
     assert.equal(gets,2);
     console.log('PASS paste / foreign code rejected / Enter');
-    await receiver.click('#ude-pill-share');
+    await komut(receiver, '#ude-pill-share', 'UDF paylaş');
     const picker = receiver.locator('#ude-share-file-input');
     await picker.setInputFiles({name:'bozuk.udf',mimeType:'application/octet-stream',buffer:Buffer.from('bad')});
     await receiver.locator('#ude-share-error').waitFor();
