@@ -855,10 +855,10 @@
     };
 
     /** Editördeki belge → model. Kayıt yolu ile aynı yoldan geçer; dışa aktarılan her biçim, kaydedilen UDF ile aynı içeriği taşır. */
-    window.UkiDonusum.editordenModel = async (editorEl, pageProps = {}, docModel = null) => {
+    window.UkiDonusum.editordenModel = async (editorEl, pageProps = {}, docModel = null, yalniz = false) => {
         const pp = Object.assign({}, docModel && docModel.pageProperties, pageProps), pt = k => pageProps[k] === undefined && pageProps[k + 'Cm'] !== undefined ? { [k]: C.cmToPt(parseFloat(pageProps[k + 'Cm'])), ['raw' + k[0].toUpperCase() + k.slice(1)]: null } : null;
         ['leftMargin', 'rightMargin', 'topMargin', 'bottomMargin', 'headerFOffset', 'footerFOffset'].forEach(k => Object.assign(pp, pt(k)));
-        const P = window.UkiPages, d = docModel || {};
+        const P = yalniz ? null : window.UkiPages, d = docModel || {}; // yalniz: ekrandaki belgenin üst/alt bilgisi karışmaz
         const blob = await C.exportUdfBlob(editorEl, Object.assign(pp, { headerInfo: P && P.getHeader ? P.getHeader() : d.headerInfo, headerElement: d.headerElement, footerElement: d.footerElement, footerInfo: P && P.getConfig ? P.getConfig() : { showFooter: !!d.footerElement }, webId: d.webId || '' }), null);
         return C.parseUdf(await (blob.arrayBuffer ? blob.arrayBuffer() : new window.Response(blob).arrayBuffer()));
     };

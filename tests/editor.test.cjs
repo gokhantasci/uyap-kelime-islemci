@@ -94,16 +94,6 @@ test('DOCX sekmeleri sabit konum yerine paragraf ayarından gelir ve yeniden aç
   assert.ok(model.elements.length);assert.ok(model.elements.some(p=>p.runs.some(r=>r.text.includes('Değer'))));
   e.close();
 });
-test('ODT paketi metni, vurgu stillerini ve tabloyu XML olarak saklar',async()=>{
-  const e=environment('<div id="editor"><p><b>Başlık</b></p><table><tr><td><p>Hücre</p></td></tr></table></div>');e.load('uki-odt');
-  const blob=await e.w.UkiODT.exportBlob(e.w.document.getElementById('editor'));
-  const zip=await JSZip.loadAsync(Buffer.from(await blob.arrayBuffer()));
-  assert.equal(await zip.file('mimetype').async('string'),'application/vnd.oasis.opendocument.text');
-  const xml=await zip.file('content.xml').async('string');
-  assert.ok(xml.includes('Başlık'));assert.ok(xml.includes('<table:table>'));assert.ok(xml.includes('fo:font-weight="bold"'));
-  const parsed=new e.w.DOMParser().parseFromString(xml,'application/xml');assert.equal(parsed.querySelector('parsererror'),null);
-  e.close();
-});
 test('UDF 1:1 tipografi ölçeklemesi: 12pt -> 12pt (Swing JTextPane) ve UDF dışa aktarırken 12pt geri kazanılır', async () => {
   const e=environment(); e.load('uki-core');
   const model=await e.w.UkiCore.parseUdf(fs.readFileSync('examples/örnek karar.udf'));

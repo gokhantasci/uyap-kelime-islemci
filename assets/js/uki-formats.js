@@ -212,267 +212,6 @@
     }
 
     // ---------- 2. ODT Okuyucu ----------
-    async function parseOdtToHtml(buffer) {
-        const JSZipClass = typeof JSZip !== 'undefined' ? JSZip : window.JSZip;
-        if (!JSZipClass) throw new Error('JSZip bulunamadı.');
-        const zip = await JSZipClass.loadAsync(buffer);
-        const xmlFile = zip.file('content.xml');
-        if (!xmlFile) throw new Error('Geçersiz ODT dosyası (content.xml eksik).');
-        const xml = await xmlFile.async('string');
-        const parser = new window.DOMParser();
-        const doc = parser.parseFromString(xml, 'text/xml');
-
-        const styleMap = {};
-        Array.from(doc.getElementsByTagNameNS('*', 'style')).forEach(st => {
-            const name = st.getAttribute('style:name') || st.getAttributeNS('urn:oasis:names:tc:opendocument:xmlns:style:1.0', 'name');
-            if (!name) return;
-            const info = {};
-            const pp = st.getElementsByTagNameNS('*', 'paragraph-properties')[0];
-            if (pp) {
-                const ta = pp.getAttribute('fo:text-align');
-                if (ta) info.align = ta === 'start' ? 'left' : (ta === 'end' ? 'right' : ta);
-            }
-            const tp = st.getElementsByTagNameNS('*', 'text-properties')[0];
-            if (tp) {
-                if (tp.getAttribute('fo:font-weight') === 'bold') info.bold = true;
-                if (tp.getAttribute('fo:font-style') === 'italic') info.italic = true;
-                if (tp.getAttribute('style:text-underline-style') && tp.getAttribute('style:text-underline-style') !== 'none') info.underline = true;
-                const col = tp.getAttribute('fo:color');
-                if (col) info.color = col;
-                const sz = tp.getAttribute('fo:font-size');
-                if (sz) info.size = sz;
-                const fam = tp.getAttribute('fo:font-family') || tp.getAttribute('style:font-name');
-                if (fam) info.family = fam.replace(/['"]/g, '');
-            }
-            styleMap[name] = info;
-        });
-
-        function walkInline(node) {
-            let out = '';
-            for (const ch of node.childNodes) {
-                if (ch.nodeType === 3) {
-                    out += esc(ch.nodeValue);
-                } else if (ch.nodeType === 1) {
-                    const ln = ch.localName;
-                    if (ln === 's') out += ' '.repeat(Math.max(1, parseInt(ch.getAttribute('text:c') || '1', 10)));
-                    else if (ln === 'tab') out += '<span class="udf-tab" contenteditable="false" style="display:inline-block;width:24pt;"></span>';
-                    else if (ln === 'line-break') out += '<br>';
-                    else if (ln === 'span') {
-                        const sn = ch.getAttribute('text:style-name') || ch.getAttributeNS('urn:oasis:names:tc:opendocument:xmlns:text:1.0', 'style-name');
-                        const s = styleMap[sn] || {};
-                        const css = [];
-                        if (s.bold) css.push('font-weight:bold');
-                        if (s.italic) css.push('font-style:italic');
-                        if (s.underline) css.push('text-decoration:underline');
-                        if (s.color) css.push('color:' + esc(s.color));
-                        if (s.size) css.push('font-size:' + esc(s.size));
-                        if (s.family) css.push('font-family:' + esc(s.family));
-                        const inner = walkInline(ch);
-                        out += css.length ? `<span style="${css.join(';')}">${inner}</span>` : inner;
-                    } else {
-                        out += walkInline(ch);
-                    }
-                }
-            }
-            return out;
-        }
-
-        function walkBlock(node) {
-            const parts = [];
-            for (const ch of node.childNodes) {
-                if (ch.nodeType !== 1) continue;
-                const ln = ch.localName;
-                if (ln === 'p' || ln === 'h') {
-                    const s = styleMap[ch.getAttribute('text:style-name')] || {};
-                    const align = s.align ? `text-align:${s.align};` : '';
-                    const inner = walkInline(ch);
-                    const wrapped = s.bold ? `<span style="font-weight:bold">${inner}</span>` : inner;
-                    parts.push(`<p style="${align}margin:0;padding:1pt 0;">${wrapped || '<br>'}</p>`);
-                } else if (ln === 'list') {
-                    for (const li of ch.children) {
-                        if (li.localName === 'list-item') {
-                            for (const sub of walkBlockList(li)) {
-                                parts.push(sub.replace(/^<p([^>]*)>/, '<p$1>• '));
-                            }
-                        }
-                    }
-                } else if (ln === 'table') {
-                    let tbl = '<table style="width:100%;border-collapse:collapse;">';
-                    for (const tr of ch.children) {
-                        if (tr.localName !== 'table-row') continue;
-                        tbl += '<tr>';
-                        for (const tc of tr.children) {
-                            if (tc.localName !== 'table-cell') continue;
-                            tbl += '<td style="border:1px solid #888;padding:3pt;">' + walkBlock(tc) + '</td>';
-                        }
-                        tbl += '</tr>';
-                    }
-                    tbl += '</table>';
-                    parts.push(tbl);
-                }
-            }
-            return parts.join('\n');
-        }
-        function walkBlockList(node) {
-            return walkBlock(node).split('\n').filter(Boolean);
-        }
-
-        const textRoot = doc.getElementsByTagNameNS('*', 'text')[0];
-        if (!textRoot) throw new Error('ODT metin gövdesi bulunamadı.');
-        return walkBlock(textRoot) || '<p><br></p>';
-    }
-
-    // ---------- 3. RTF Okuyucu ----------
-    function parseRtfToHtml(rawStr) {
-        const SKIP_DEST = new Set(['fonttbl', 'colortbl', 'stylesheet', 'info', 'header', 'footer', 'pict', 'object', 'themedata', 'colorschememapping', 'datastore', 'latentstyles', 'listtable', 'listoverridetable', 'rsidtbl', 'generator']);
-        const stack = [];
-        let state = { bold: false, italic: false, underline: false, align: 'left', skip: false, uc: 1 };
-        const paras = [];
-        let cur = [];
-
-        const flushPara = () => {
-            const inner = cur.map(seg => {
-                if (seg.tab) return '<span class="udf-tab" contenteditable="false" style="display:inline-block;width:24pt;"></span>';
-                if (seg.br) return '<br>';
-                const css = [];
-                if (seg.bold) css.push('font-weight:bold');
-                if (seg.italic) css.push('font-style:italic');
-                if (seg.underline) css.push('text-decoration:underline');
-                return css.length ? `<span style="${css.join(';')}">${esc(seg.t)}</span>` : esc(seg.t);
-            }).join('');
-            paras.push(`<p style="text-align:${state.align};font-family:'Times New Roman',serif;font-size:12pt;margin:0;padding:1pt 0;">${inner || '<br>'}</p>`);
-            cur = [];
-        };
-
-        const pushText = (t) => {
-            if (state.skip || !t) return;
-            const prev = cur[cur.length - 1];
-            if (prev && !prev.tab && !prev.br && prev.bold === state.bold && prev.italic === state.italic && prev.underline === state.underline) {
-                prev.t += t;
-            } else {
-                cur.push({ t, bold: state.bold, italic: state.italic, underline: state.underline });
-            }
-        };
-
-        let i = 0;
-        const n = rawStr.length;
-        let unicodeSkip = 0;
-        while (i < n) {
-            const ch = rawStr[i];
-            if (ch === '{') {
-                stack.push({ ...state });
-                if (rawStr[i + 1] === '\\' && rawStr[i + 2] === '*') {
-                    state.skip = true;
-                    i += 3;
-                    continue;
-                }
-                i++;
-            } else if (ch === '}') {
-                if (stack.length) state = stack.pop();
-                i++;
-            } else if (ch === '\\') {
-                i++;
-                if (i >= n) break;
-                const nx = rawStr[i];
-                if (nx === '\\' || nx === '{' || nx === '}') {
-                    if (unicodeSkip > 0) unicodeSkip--; else pushText(nx);
-                    i++;
-                } else if (nx === "'") {
-                    const hex = rawStr.slice(i + 1, i + 3);
-                    const b = parseInt(hex, 16);
-                    i += 3;
-                    if (unicodeSkip > 0) unicodeSkip--;
-                    else if (!isNaN(b)) pushText(byteToTrChar(b));
-                } else if (nx === '\n' || nx === '\r') {
-                    flushPara();
-                    i++;
-                } else if (nx === '~') {
-                    pushText('\u00a0'); i++;
-                } else if (/[a-zA-Z]/.test(nx)) {
-                    let word = '';
-                    while (i < n && /[a-zA-Z]/.test(rawStr[i])) word += rawStr[i++];
-                    let sign = 1;
-                    if (rawStr[i] === '-') { sign = -1; i++; }
-                    let numStr = '';
-                    while (i < n && /[0-9]/.test(rawStr[i])) numStr += rawStr[i++];
-                    const hasParam = numStr.length > 0;
-                    const param = hasParam ? sign * parseInt(numStr, 10) : null;
-                    if (rawStr[i] === ' ') i++;
-
-                    if (SKIP_DEST.has(word)) { state.skip = true; continue; }
-                    if (state.skip) continue;
-                    if (word === 'par' || word === 'row') flushPara();
-                    else if (word === 'line') cur.push({ br: true });
-                    else if (word === 'tab') cur.push({ tab: true });
-                    else if (word === 'cell') cur.push({ t: ' | ' });
-                    else if (word === 'b') state.bold = param !== 0;
-                    else if (word === 'i') state.italic = param !== 0;
-                    else if (word === 'ul') state.underline = param !== 0;
-                    else if (word === 'ulnone') state.underline = false;
-                    else if (word === 'ql') state.align = 'left';
-                    else if (word === 'qc') state.align = 'center';
-                    else if (word === 'qr') state.align = 'right';
-                    else if (word === 'qj') state.align = 'justify';
-                    else if (word === 'plain') { state.bold = false; state.italic = false; state.underline = false; }
-                    else if (word === 'uc' && hasParam) state.uc = Math.max(0, param);
-                    else if (word === 'u' && hasParam) {
-                        const code = param < 0 ? param + 65536 : param;
-                        pushText(String.fromCharCode(code));
-                        unicodeSkip = state.uc;
-                    }
-                } else {
-                    i++;
-                }
-            } else if (ch === '\r' || ch === '\n') {
-                i++;
-            } else {
-                if (unicodeSkip > 0) unicodeSkip--;
-                else pushText(ch);
-                i++;
-            }
-        }
-        if (cur.length) flushPara();
-        return paras.join('\n') || '<p><br></p>';
-    }
-
-    // ---------- 4. Güvenli HTML Okuyucu ----------
-    const ALLOWED_TAGS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'UL', 'OL', 'LI', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH', 'BR', 'BLOCKQUOTE', 'SPAN', 'PRE', 'CODE']);
-    function sanitizeHtmlToEditor(rawHtml) {
-        const parser = new window.DOMParser();
-        const doc = parser.parseFromString(rawHtml, 'text/html');
-        doc.querySelectorAll('script,style,iframe,object,embed,link,meta,noscript,svg,form,input,button').forEach(el => el.remove());
-
-        function cleanNode(n) {
-            if (n.nodeType === 3) return esc(n.nodeValue);
-            if (n.nodeType !== 1) return '';
-            const tag = n.tagName.toUpperCase();
-            if (!ALLOWED_TAGS.has(tag)) {
-                return Array.from(n.childNodes).map(cleanNode).join('');
-            }
-            const inner = Array.from(n.childNodes).map(cleanNode).join('');
-            if (tag === 'BR') return '<br>';
-            const safeStyle = [];
-            const st = n.style;
-            if (st) {
-                if (st.textAlign && /^(left|center|right|justify)$/.test(st.textAlign)) safeStyle.push(`text-align:${st.textAlign}`);
-                if (st.fontWeight) safeStyle.push(`font-weight:${esc(st.fontWeight)}`);
-                if (st.fontStyle) safeStyle.push(`font-style:${esc(st.fontStyle)}`);
-                if (st.textDecoration) safeStyle.push(`text-decoration:${esc(st.textDecoration)}`);
-                if (st.color && /^(#[0-9a-f]{3,6}|rgb\([\d\s,]+\))$/i.test(st.color)) safeStyle.push(`color:${st.color}`);
-                if (st.fontSize && /^[\d.]+(pt|px|em)$/.test(st.fontSize)) safeStyle.push(`font-size:${st.fontSize}`);
-            }
-            const attr = safeStyle.length ? ` style="${safeStyle.join(';')}"` : '';
-            if (/^H[1-6]$/.test(tag)) return `<p style="font-weight:bold;font-size:${Math.max(12, 20 - parseInt(tag[1], 10) * 1.5)}pt;margin:4pt 0 2pt 0;">${inner}</p>`;
-            if (tag === 'TABLE') return `<table style="width:100%;border-collapse:collapse;">${inner}</table>`;
-            if (tag === 'TD' || tag === 'TH') return `<td style="border:1px solid #888;padding:3pt;${tag === 'TH' ? 'font-weight:bold;' : ''}">${inner}</td>`;
-            if (tag === 'LI') return `<p style="margin:0;padding:1pt 0;">• ${inner}</p>`;
-            if (tag === 'UL' || tag === 'OL' || tag === 'THEAD' || tag === 'TBODY') return inner;
-            const outTag = (tag === 'DIV' || tag === 'BLOCKQUOTE') ? 'p' : tag.toLowerCase();
-            return `<${outTag}${attr}>${inner}</${outTag}>`;
-        }
-        return Array.from(doc.body.childNodes).map(cleanNode).join('\n') || '<p><br></p>';
-    }
-
     // ---------- 5. CSV / TSV Okuyucu ----------
     function parseCsvRows(text, delim) {
         const rows = [];
@@ -539,7 +278,7 @@
         const isQp = /quoted-printable/i.test(headers['content-transfer-encoding'] || '');
         const bodyText = isQp ? decodeQuotedPrintable(bodyRaw) : bodyRaw;
         const bodyHtml = /text\/html/i.test(headers['content-type'] || '')
-            ? sanitizeHtmlToEditor(bodyText)
+            ? bodyText // htmlOku yalıtılmış çerçevede ayıklar
             : bodyText.split(/\r?\n/).map(l => `<p style="margin:0;padding:1pt 0;">${esc(l) || '<br>'}</p>`).join('\n');
         return metaLines.concat(metaLines.length ? ['<p><br></p>'] : [], [bodyHtml]).join('\n');
     }
@@ -553,32 +292,13 @@
         return txt.split(/\r?\n/).map(l => `<p style="font-family:'Courier New',monospace;font-size:10pt;margin:0;padding:0;">${esc(l).replace(/ /g, '&nbsp;') || '<br>'}</p>`).join('\n');
     }
 
-    // ---------- Editöre HTML Yükleyici (ortak) ----------
-    function loadHtmlIntoEditor(file, html, sourceTag, toastMsg) {
-        const cleanTitle = file.name.replace(/\.[^/.]+$/, '');
-        const titleEl = document.getElementById('doc-title');
-        if (titleEl) titleEl.value = cleanTitle;
-        const ed = document.getElementById('editor');
-        if (window.UkiApp && window.UkiApp.editor && window.UkiApp.editor.setContentHtml) {
-            window.UkiApp.editor.setContentHtml(html);
-        } else if (ed) {
-            ed.innerHTML = html;
-        }
-        // Yeni açılan PDF/ODT/RTF vb. belge imzasızdır
-        document.body.classList.remove('ude-signed-readonly');
-        const banner = document.getElementById('ude-signed-banner');
-        if (banner) banner.hidden = true;
-        if (ed) ed.setAttribute('contenteditable', 'true');
-        if (window.UkiSeal) window.UkiSeal.setSignatures([]);
-        const sigBadge = document.getElementById('signature-badge');
-        if (sigBadge) sigBadge.style.display = 'none';
-        if (window.UkiApp && window.UkiApp.markSaved) window.UkiApp.markSaved();
-        if (window.UkiPages && window.UkiPages.repaginate) setTimeout(() => window.UkiPages.repaginate(), 80);
-        if (window.UkiStats && window.UkiStats.recordDocumentOpened) {
-            window.UkiStats.recordDocumentOpened({ text: ed ? ed.innerText : '', fileName: file.name, source: sourceTag });
-        }
-        setStat('Hazır');
-        notify(toastMsg || `"${file.name}" açıldı.`, 'success');
+    // ---------- Belge modeli yükleyici ----------
+    const BICIM = { docx: 'Word', doc: 'Word', odt: 'ODT', rtf: 'RTF', html: 'HTML' };
+    /** Okunan her biçim önce belge modeline çevrilir; sayfa yapısı, üst/alt bilgi ve imza durumu önceki belgeden kalmaz. */
+    async function modelAc(file, handlers, model, tur, ileti) {
+        if (!handlers.modelYukle) throw new Error('Belge yükleyici hazır değil. Sayfayı yenileyip yeniden deneyin.');
+        await handlers.modelYukle(file, model, tur, ileti || `"${file.name}" (${BICIM[tur] || tur.toUpperCase()}) açıldı.`);
+        return true;
     }
 
     async function openAnyFile(file, handlers) {
@@ -603,42 +323,35 @@
                 notify('PDF okunuyor (taranmışsa otomatik yerel OCR çalışır)...', 'info');
                 const buf = await file.arrayBuffer();
                 const res = await parsePdfToHtml(buf, setStat);
-                loadHtmlIntoEditor(file, res.html, 'pdf', res.usedOcr
+                await modelAc(file, handlers, await window.UkiDonusum.htmlOku(res.html), 'pdf', res.usedOcr
                     ? `"${file.name}" taranmış PDF olarak yerel OCR ile açıldı (${res.pageCount} sayfa).`
                     : `"${file.name}" açıldı (${res.pageCount} sayfa PDF).`);
                 return true;
             }
             if (fname.endsWith('.odt')) {
                 setStat('ODT açılıyor...');
-                const html = await parseOdtToHtml(await file.arrayBuffer());
-                loadHtmlIntoEditor(file, html, 'odt', `"${file.name}" (ODT) açıldı.`);
-                return true;
+                return await modelAc(file, handlers, await window.UkiDonusum.odtOku(await file.arrayBuffer()), 'odt');
             }
             if (fname.endsWith('.rtf')) {
                 setStat('RTF açılıyor...');
-                const bytes = new Uint8Array(await file.arrayBuffer());
-                const raw = new TextDecoder('latin1').decode(bytes);
-                loadHtmlIntoEditor(file, parseRtfToHtml(raw), 'rtf', `"${file.name}" (RTF) açıldı.`);
-                return true;
+                return await modelAc(file, handlers, await window.UkiDonusum.rtfOku(new Uint8Array(await file.arrayBuffer())), 'rtf');
             }
             if (/\.(html?|xhtml)$/.test(fname)) {
-                const raw = await file.text();
-                loadHtmlIntoEditor(file, sanitizeHtmlToEditor(raw), 'html', `"${file.name}" (HTML) açıldı.`);
-                return true;
+                return await modelAc(file, handlers, await window.UkiDonusum.htmlOku(await file.arrayBuffer()), 'html');
             }
             if (fname.endsWith('.csv') || fname.endsWith('.tsv')) {
                 const raw = await file.text();
-                loadHtmlIntoEditor(file, parseCsvToHtml(raw, fname.endsWith('.tsv')), 'csv', `"${file.name}" tablo olarak açıldı.`);
+                await modelAc(file, handlers, await window.UkiDonusum.htmlOku(parseCsvToHtml(raw, fname.endsWith('.tsv'))), 'csv', `"${file.name}" tablo olarak açıldı.`);
                 return true;
             }
             if (fname.endsWith('.eml')) {
                 const raw = await file.text();
-                loadHtmlIntoEditor(file, parseEmlToHtml(raw), 'eml', `"${file.name}" (E-posta) açıldı.`);
+                await modelAc(file, handlers, await window.UkiDonusum.htmlOku(parseEmlToHtml(raw)), 'eml', `"${file.name}" (E-posta) açıldı.`);
                 return true;
             }
             if (fname.endsWith('.xml') || fname.endsWith('.json')) {
                 const raw = await file.text();
-                loadHtmlIntoEditor(file, parsePlainCodeToHtml(raw, fname.endsWith('.json')), fname.endsWith('.json') ? 'json' : 'xml', `"${file.name}" açıldı.`);
+                await modelAc(file, handlers, await window.UkiDonusum.htmlOku(parsePlainCodeToHtml(raw, fname.endsWith('.json'))), fname.endsWith('.json') ? 'json' : 'xml', `"${file.name}" açıldı.`);
                 return true;
             }
             if ((fname.endsWith('.md') || fname.endsWith('.markdown') || fname.endsWith('.txt')) && window.UkiMarkdown) {
@@ -659,67 +372,7 @@
     }
 
     // ---------- 8. Çıkış Dönüştürücüleri (RTF, HTML, TXT, CSV) ----------
-    function rtfEsc(str) {
-        let out = '';
-        for (let i = 0; i < str.length; i++) {
-            const code = str.charCodeAt(i);
-            if (code === 0x5c || code === 0x7b || code === 0x7d) out += '\\' + str[i];
-            else if (code === 0x09) out += '\\tab ';
-            else if (code < 128) out += str[i];
-            else out += '\\u' + (code > 32767 ? code - 65536 : code) + '?';
-        }
-        return out;
-    }
-
-    function exportRtfString(editorEl) {
-        const root = editorEl || getCleanEditorClone();
-        const lines = ['{\\rtf1\\ansi\\ansicpg1254\\deff0{\\fonttbl{\\f0 Times New Roman;}{\\f1 Arial;}}\\f0\\fs24\\lang1055'];
-        function walkRuns(node, st) {
-            if (node.nodeType === 3) {
-                const txt = node.nodeValue.replace(/\u200b/g, '');
-                if (!txt) return '';
-                let pre = '';
-                if (st.b) pre += '\\b ';
-                if (st.i) pre += '\\i ';
-                if (st.u) pre += '\\ul ';
-                const post = (st.u ? '\\ul0 ' : '') + (st.i ? '\\i0 ' : '') + (st.b ? '\\b0 ' : '');
-                return pre + rtfEsc(txt) + post;
-            }
-            if (node.nodeType !== 1) return '';
-            if (node.classList && node.classList.contains('udf-tab')) return '\\tab ';
-            if (node.tagName === 'BR') return '\\line ';
-            const nx = { ...st };
-            if (/^(B|STRONG)$/.test(node.tagName) || node.style.fontWeight === 'bold' || parseInt(node.style.fontWeight, 10) >= 600) nx.b = true;
-            if (/^(I|EM)$/.test(node.tagName) || node.style.fontStyle === 'italic') nx.i = true;
-            if (node.tagName === 'U' || (node.style.textDecoration && node.style.textDecoration.includes('underline'))) nx.u = true;
-            return Array.from(node.childNodes).map(ch => walkRuns(ch, nx)).join('');
-        }
-        for (const el of Array.from(root.children)) {
-            const tag = el.tagName;
-            if (tag === 'TABLE') {
-                for (const tr of Array.from(el.rows)) {
-                    const cnt = Math.max(1, tr.cells.length);
-                    const cellW = Math.floor(9000 / cnt);
-                    lines.push('\\trowd\\trgaph60' + tr.cells.length * 0 + Array.from({ length: cnt }, (_, ci) => `\\cellx${(ci + 1) * cellW}`).join(''));
-                    for (const td of Array.from(tr.cells)) {
-                        const cellParts = Array.from(td.querySelectorAll(':scope > p, :scope > div'));
-                        const body = cellParts.length
-                            ? cellParts.map(cp => walkRuns(cp, { b: false, i: false, u: false })).join('\\line ')
-                            : walkRuns(td, { b: false, i: false, u: false });
-                        lines.push('\\intbl ' + body + '\\cell');
-                    }
-                    lines.push('\\row');
-                }
-            } else if (/^(P|DIV|H[1-6])$/.test(tag)) {
-                const jc = el.style.textAlign === 'center' ? '\\qc' : (el.style.textAlign === 'right' ? '\\qr' : (el.style.textAlign === 'justify' ? '\\qj' : '\\ql'));
-                lines.push(`\\pard${jc} ` + walkRuns(el, { b: false, i: false, u: false }) + '\\par');
-            }
-        }
-        lines.push('}');
-        return lines.join('\n');
-    }
-
-    function exportHtmlString(editorEl, title) {
+    function exportHtmlString(editorEl, title, model) {
         const clone = (editorEl || getCleanEditorClone()).cloneNode(true);
         // Piksel bazlı sekme genişliklerini pt birimine çevir (zoom/yazdırmada 12pt metinle birebir ölçeklenir)
         clone.querySelectorAll('.udf-tab').forEach(tab => {
@@ -734,7 +387,7 @@
         // Çiftlenmiş Times New Roman font tanımlarını sadeleştir
         const cleanBodyHtml = clone.innerHTML.replace(/"Times New Roman",\s*"Times New Roman"/g, '"Times New Roman"');
 
-        const docModel = window.currentDocModel || {};
+        const docModel = model || (window.__ukiGetCurrentDocModel && window.__ukiGetCurrentDocModel()) || window.currentDocModel || {};
         const pp = docModel.pageProperties || {};
         const liveCfg = (window.UkiPages && window.UkiPages.getConfig) ? window.UkiPages.getConfig() : null;
         const isLandscape = pp.paperOrientation == 2 || pp.orientation == 2;
@@ -751,12 +404,19 @@
             ? `<footer class="udf-html-footer">UYAP Bilişim Sistemindeki bu dokümana http://vatandas.uyap.gov.tr adresinden <strong>${esc(webId)}</strong> ile erişebilirsiniz.</footer>`
             : '';
 
+        // Üst ve alt bilgi, sayfa ölçüleri: belge yeniden açıldığında eksilmesin diye nitelik olarak da yazılır
+        const paragraflar = l => window.UkiCore.udfModelToHtml({ elements: l, pageProperties: pp });
+        const ust = model && model.headerElement, alt = model && model.footerElement, num = model && window.UkiDonusum._.sayfaNumarasi(model);
+        const ustHtml = ust ? `<header class="udf-html-ust" data-ilk="${ust.startPage || 1}"${(ust.startPage || 1) > 1 ? ' hidden' : ''}>${paragraflar(ust.paragraphs)}</header>` : '';
+        const altHtml = alt ? `<div class="udf-html-alt">${paragraflar(alt.paragraphs)}${num ? `<p data-numara="${esc(JSON.stringify(num))}" hidden></p>` : ''}</div>` : '';
+        const sayfaNit = model ? ` data-udf-sayfa="${[pp.paperOrientation || 1, pp.leftMargin, pp.rightMargin, pp.topMargin, pp.bottomMargin, pp.headerFOffset, pp.footerFOffset].join(',')}"${webId ? ` data-web="${esc(webId)}"` : ''}` : '';
+
         const safeTitle = esc(title || currentBaseName());
         return `<!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<title>${safeTitle}</title>
+${model ? `<meta name="generator" content="${window.UkiDonusum.HTML_ISARET}">\n` : ''}<title>${safeTitle}</title>
 <style>
   @page { size: ${pageW} ${pageH}; margin: 0; }
   html, body { background: #f3f4f6; margin: 0; padding: 24px 0; font-family: 'Times New Roman', serif; color: #000; }
@@ -789,7 +449,7 @@
   }
 </style>
 </head>
-<body><div class="page"><div class="page-body">${cleanBodyHtml}</div>${footerHtml}</div></body>
+<body><div class="page"${sayfaNit}>${ustHtml}<div class="page-body">${cleanBodyHtml}</div>${altHtml}${footerHtml}</div></body>
 </html>`;
     }
 
@@ -829,7 +489,22 @@
         return '\ufeff' + lines.join('\r\n');
     }
 
+    /** Dışa aktarılan her biçim, kaydedilecek UDF'nin aynısından üretilir. */
+    async function suankiModel() {
+        const blob = await window.__ukiBuildUdfBlob();
+        return window.UkiCore.parseUdf(await blob.arrayBuffer());
+    }
+    const sayfaAyari = () => ({ sayfaSayisi: window.UkiPages && window.UkiPages.getConfig ? window.UkiPages.getConfig().pageCount : undefined });
+    const sayac = tur => { if (window.UkiStats && window.UkiStats.recordDocumentDownloaded) window.UkiStats.recordDocumentDownloaded(tur); };
+
     async function convertTo(fmt) {
+        try { await cevir(fmt); } catch (err) {
+            console.error('[UkiFormats.convertTo]', err);
+            setStat('Hata');
+            notify('Belge dönüştürülemedi: ' + (err.message || err), 'error');
+        }
+    }
+    async function cevir(fmt) {
         const f = String(fmt || '').toLowerCase();
         const base = currentBaseName();
         const note = signedNote();
@@ -837,7 +512,8 @@
         if (f === 'docx') { const b = document.getElementById('btn-export-docx'); if (b) b.click(); return; }
         if (f === 'pdf') { window.print(); return; }
         if (f === 'odt') {
-            if (window.UkiODT) await window.UkiODT.download();
+            downloadBlob(await window.UkiDonusum.odtYaz(await suankiModel(), sayfaAyari()), `${base}.odt`);
+            sayac('odt');
             notify(`"${base}.odt" indirildi.${note}`, 'success');
             return;
         }
@@ -847,13 +523,13 @@
             return;
         }
         if (f === 'rtf') {
-            const rtf = exportRtfString(getCleanEditorClone());
-            downloadBlob(new Blob([rtf], { type: 'application/rtf;charset=utf-8' }), `${base}.rtf`);
+            downloadBlob(new Blob([await window.UkiDonusum.rtfYaz(await suankiModel(), sayfaAyari())], { type: 'application/rtf' }), `${base}.rtf`);
+            sayac('rtf');
             notify(`"${base}.rtf" indirildi.${note}`, 'success');
             return;
         }
         if (f === 'html') {
-            const html = exportHtmlString(getCleanEditorClone(), base);
+            const html = exportHtmlString(getCleanEditorClone(), base, await suankiModel());
             downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `${base}.html`);
             notify(`"${base}.html" indirildi.${note}`, 'success');
             return;
@@ -936,13 +612,9 @@
         openAnyFile,
         convertTo,
         parsePdfToHtml,
-        parseOdtToHtml,
-        parseRtfToHtml,
-        sanitizeHtmlToEditor,
         parseCsvToHtml,
         parseEmlToHtml,
         parsePlainCodeToHtml,
-        exportRtfString,
         exportHtmlString,
         exportPlainText,
         exportCsvString

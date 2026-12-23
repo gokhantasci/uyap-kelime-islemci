@@ -1776,7 +1776,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const file = e.target.files[0];
         if (!file) return;
         if (window.UkiFormats && window.UkiFormats.openAnyFile) {
-            await window.UkiFormats.openAnyFile(file, { loadUdfFile, loadDocxFile });
+            await window.UkiFormats.openAnyFile(file, { loadUdfFile, loadDocxFile, modelYukle });
         } else {
             const fname = file.name.toLowerCase();
             if (fname.endsWith('.docx')) await loadDocxFile(file);
@@ -1793,7 +1793,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
             const file = e.dataTransfer.files[0];
             if (window.UkiFormats && window.UkiFormats.openAnyFile) {
-                await window.UkiFormats.openAnyFile(file, { loadUdfFile, loadDocxFile });
+                await window.UkiFormats.openAnyFile(file, { loadUdfFile, loadDocxFile, modelYukle });
             } else {
                 const fname = file.name.toLowerCase();
                 if (fname.endsWith('.udf')) await loadUdfFile(file);
@@ -1805,52 +1805,34 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    /** UDF dışındaki biçimlerden okunan modeli editöre yükler; önceki belgeden hiçbir ayar kalmaz. */
+    async function modelYukle(file, udfModel, tur, ileti, shared = false) {
+        currentDocModel = udfModel;
+        currentFileName = file.name;
+        currentFileFingerprint = '';
+        const cleanTitle = file.name.replace(/\.[^/.]+$/, '');
+        if (docTitleInput) docTitleInput.value = cleanTitle;
+        applyPagePropertiesToView(udfModel.pageProperties);
+        editor.setContentHtml(UkiCore.udfModelToHtml(udfModel));
+        UkiPages.configure(udfModel);
+        removeAntetFromEditor();
+        renderWatermark('', false);
+        renderElectronicSeal([]);
+        if (signatureBadge) signatureBadge.style.display = 'none';
+        setSignedReadOnly(false);
+        setTimeout(() => { if (typeof recalculatePagesAndThumbnails === 'function') recalculatePagesAndThumbnails(); }, 80);
+        window.UkiApp.markSaved();
+        if (!shared && window.UkiStats) window.UkiStats.recordDocumentOpened({ text: window.UkiApp.text(), source: tur, title: cleanTitle });
+        setStatus('Hazır');
+        showToast(ileti, 'success');
+        if (window.UkiAI && document.getElementById('ai-assistant-drawer')?.classList.contains('open')) window.UkiAI.runAnalysis();
+    }
+
     async function loadDocxFile(file, shared = false) {
         try {
             setStatus('Word (.docx) belgesi açılıyor...');
             showToast('Word belgesi dönüştürülüyor...', 'info');
-            const buffer = await file.arrayBuffer();
-            const udfModel = await UkiCore.parseDocx(buffer);
-            currentDocModel = udfModel;
-
-            currentFileName = file.name;
-            const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
-            if (docTitleInput) docTitleInput.value = cleanTitle;
-
-            // Marjinleri ve Sayfa Boyutlarını Uygula
-            applyPagePropertiesToView(udfModel.pageProperties);
-
-            // HTML'e çevir ve editöre yükle
-            const html = UkiCore.udfModelToHtml(udfModel);
-            editor.setContentHtml(html);
-            UkiPages.configure(udfModel);
-            removeAntetFromEditor();
-
-            renderWatermark('', false);
-            renderElectronicSeal([]);
-            if (signatureBadge) signatureBadge.style.display = 'none';
-
-            setTimeout(() => {
-                if (typeof recalculatePagesAndThumbnails === 'function') {
-                    recalculatePagesAndThumbnails();
-                }
-            }, 80);
-
-            window.UkiApp.markSaved();
-            if (!shared && window.UkiStats) {
-                const plainText = window.UkiApp.text();
-                window.UkiStats.recordDocumentOpened({
-                    text: plainText,
-                    source: 'docx',
-                    title: cleanTitle
-                });
-            }
-
-            setStatus('Hazır');
-            showToast('Word belgesi başarıyla açıldı ve UDF formatına dönüştürüldü.', 'success');
-            if (window.UkiAI && document.getElementById('ai-assistant-drawer')?.classList.contains('open')) {
-                window.UkiAI.runAnalysis();
-            }
+            await modelYukle(file, await UkiCore.parseDocx(await file.arrayBuffer()), 'docx', 'Word belgesi başarıyla açıldı ve UDF formatına dönüştürüldü.', shared);
         } catch (err) {
             console.error('[loadDocxFile]', err);
             setStatus('Hata');
