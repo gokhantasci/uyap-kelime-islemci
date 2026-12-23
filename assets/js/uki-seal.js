@@ -294,7 +294,7 @@
                     ${namesHtml}
                     <div class="floating-seal-badge-tag">
                         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-                        E-İmza Doğrulandı
+                        ${signatures.every(s => s.durum === 'gecerli') ? 'İmza belgeyle uyuşuyor' : signatures.some(s => s.durum === 'degismis' || s.durum === 'gecersiz') ? 'İmza belgeyle uyuşmuyor' : 'E-imzalı, denetlenmedi'}
                     </div>
                 </div>
                 <div class="floating-seal-drag-handle" title="Taşımak için sürükleyin"></div>

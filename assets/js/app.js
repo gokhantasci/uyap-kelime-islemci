@@ -965,14 +965,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const props = activeDoc.docProperties || {};
         if (koduEl) {
-            koduEl.textContent = props.uyapdogrulamakodu || 'Mevcut';
+            koduEl.textContent = props.uyapdogrulamakodu || 'Belgede yok';
             if (props.uyapdogrulamakodu) {
                 koduEl.style.cursor = 'pointer';
                 koduEl.title = 'Tek tıkla kopyala';
                 koduEl.onclick = () => UkiPages.copyText(props.uyapdogrulamakodu, koduEl);
             }
         }
-        if (sicilEl) sicilEl.textContent = props.uyapsicil || 'Mevcut';
+        if (sicilEl) sicilEl.textContent = props.uyapsicil || 'Belgede yok';
 
         if (signListEl) {
             signListEl.innerHTML = '';
@@ -986,119 +986,44 @@ document.addEventListener('DOMContentLoaded', () => {
                     card.className = 'ude-sign-item-card';
                     card.style.marginBottom = idx < signs.length - 1 ? '24px' : '0';
                     
-                    const signerName = (s.name || s.commonName || 'Nitelikli İmza Sahibi').toUpperCase();
-                    const issuer = s.issuer || 'Kamu Elektronik Sertifika Hizmet Sağlayıcısı - Sürüm 6';
-                    const serialNo = s.serialNumber || (s.serial ? s.serial : '33588297368742608');
-                    let maskedTc = s.tcKimlik || (props.uyapsicil ? ('Sicil: ' + props.uyapsicil) : '34*******22');
-                    if (/^\d{11}$/.test(maskedTc)) {
-                        maskedTc = maskedTc.slice(0, 2) + '*******' + maskedTc.slice(-2);
-                    }
-                    
-                    const validFrom = s.date || '20 Temmuz 2025, 16:57:30';
-                    const validTo = s.validTo || '19 Temmuz 2028, 16:57:30';
-                    const certType = s.type || 'Nitelikli Elektronik İmza';
-
-                    card.innerHTML = `
-                        <div class="ude-sign-top-card">
-                            <div class="ude-sign-icon-circle">
-                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                                    <polyline points="9 12 11 14 15 10"/>
-                                </svg>
-                            </div>
-                            <div class="ude-sign-top-info">
-                                <div class="ude-sign-name">${signerName}</div>
-                                <div class="ude-sign-badge">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                                        <polyline points="20 6 9 17 4 12"/>
-                                    </svg>
-                                    ${certType}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="ude-sign-section">
-                            <div class="ude-sign-section-title">SERTİFİKA BİLGİLERİ</div>
-                            <div class="ude-sign-row">
-                                <span class="ude-sign-row-label">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
-                                    Sertifikayı Veren:
-                                </span>
-                                <span class="ude-sign-row-val">${issuer}</span>
-                            </div>
-                            <div class="ude-sign-row">
-                                <span class="ude-sign-row-label">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
-                                    Seri No:
-                                </span>
-                                <span class="ude-sign-row-val">${serialNo}</span>
-                            </div>
-                            <div class="ude-sign-row">
-                                <span class="ude-sign-row-label">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3z"/><path d="M18 21a6 6 0 0 0-12 0"/></svg>
-                                    Kimlik No:
-                                </span>
-                                <span class="ude-sign-row-val">${maskedTc}</span>
-                            </div>
-                        </div>
-
-                        <div class="ude-sign-section">
-                            <div class="ude-sign-section-title">GEÇERLİLİK SÜRESİ</div>
-                            <div class="ude-sign-row">
-                                <span class="ude-sign-row-label">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                                    Başlangıç:
-                                </span>
-                                <span class="ude-sign-row-val">${validFrom}</span>
-                            </div>
-                            <div class="ude-sign-row">
-                                <span class="ude-sign-row-label">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                    Bitiş:
-                                </span>
-                                <span class="ude-sign-row-val">${validTo}</span>
-                            </div>
-                        </div>
-
-                        <div class="ude-sign-section">
-                            <div class="ude-sign-section-title">ANAHTAR KULLANIMI</div>
-                            <div class="ude-sign-row">
-                                <span class="ude-sign-row-label">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-                                    Elektronik imza, İnkar edememezlik
-                                </span>
-                                <span class="ude-sign-row-val"></span>
-                            </div>
-                        </div>
-
-                        <div class="ude-sign-section">
-                            <div class="ude-sign-section-title">GÜVENLİK DURUMU</div>
-                            <div class="ude-sign-security-box">
-                                <span id="ude-verify-status-${idx}">İmza doğrulaması henüz yapılmadı.</span>
-                                <button type="button" class="ude-btn-verify" id="ude-btn-verify-${idx}">Geçerliliği Sorgula</button>
-                            </div>
-                        </div>
-                    `;
+                    // Değerler belgenin içinden gelir: HTML olarak değil, yalnız metin olarak yazılır
+                    const ek = (ust, etiket, sinif, metin) => {
+                        const e = document.createElement(etiket);
+                        if (sinif) e.className = sinif;
+                        if (metin != null) e.textContent = metin;
+                        ust.appendChild(e);
+                        return e;
+                    };
+                    const bolum = (baslik, satirlar) => {
+                        const b = ek(card, 'div', 'ude-sign-section');
+                        ek(b, 'div', 'ude-sign-section-title', baslik);
+                        satirlar.forEach(([ad, deger]) => {
+                            const r = ek(b, 'div', 'ude-sign-row');
+                            ek(r, 'span', 'ude-sign-row-label', ad);
+                            ek(r, 'span', 'ude-sign-row-val', deger || 'Belgede yok');
+                        });
+                        return b;
+                    };
+                    const kimlik = String(s.tcKimlik || '');
+                    const ust = ek(card, 'div', 'ude-sign-top-card');
+                    ek(ust, 'div', 'ude-sign-icon-circle', { gecerli: '✓', degismis: '!', gecersiz: '✕' }[s.durum] || '?');
+                    const bilgi = ek(ust, 'div', 'ude-sign-top-info');
+                    ek(bilgi, 'div', 'ude-sign-name', (s.name || s.commonName || 'İmza sahibi okunamadı').toLocaleUpperCase('tr-TR'));
+                    ek(bilgi, 'div', 'ude-sign-badge', s.type || '');
+                    bolum('SERTİFİKA BİLGİLERİ', [
+                        ['Sertifikayı veren:', s.issuer], ['Seri no:', s.serialNumber],
+                        ['Kimlik no:', kimlik.replace(/\d{11}/, t => t.slice(0, 2) + '*******' + t.slice(-2))],
+                        ['Kullanım:', (s.keyUsage || []).join(', ')]
+                    ]);
+                    bolum('TARİHLER', [['İmzalanma:', s.date], ['Sertifika başlangıcı:', s.validFrom], ['Sertifika bitişi:', s.validTo], ['Zaman damgası:', s.timestamped ? 'Var' : 'Yok']]);
+                    const guven = bolum('İMZA DENETİMİ', []);
+                    const kutu = ek(guven, 'div', 'ude-sign-security-box');
+                    const sonuc = ek(kutu, 'span', '', s.aciklama || 'İmza denetlenemedi.');
+                    sonuc.style.color = { gecerli: '#166534', degismis: '#b91c1c', gecersiz: '#b91c1c' }[s.durum] || '#92400e';
+                    sonuc.style.fontWeight = '600';
+                    ek(guven, 'p', '', 'Sertifikanın iptal edilip edilmediği ve kök sertifika zinciri burada denetlenmez; bunun için belgeyi UYAP’ta veya e-Devlet’te sorgulayın.').style.cssText = 'font-size:12px;color:#64748b;margin:8px 0 0;';
 
                     signListEl.appendChild(card);
-
-                    // Geçerliliği Sorgula butonu
-                    const btnVerify = card.querySelector(`#ude-btn-verify-${idx}`);
-                    const statusText = card.querySelector(`#ude-verify-status-${idx}`);
-                    if (btnVerify && statusText) {
-                        btnVerify.addEventListener('click', () => {
-                            btnVerify.disabled = true;
-                            btnVerify.textContent = 'Doğrulanıyor...';
-                            setTimeout(() => {
-                                statusText.innerHTML = '<span style="color: #16a34a; font-weight: 600;">✓ İmza geçerli, sertifika kök zinciri ve zaman damgası doğrulandı.</span>';
-                                btnVerify.innerHTML = '✓ Doğrulandı';
-                                btnVerify.style.background = '#dcfce7';
-                                btnVerify.style.borderColor = '#86efac';
-                                btnVerify.style.color = '#166534';
-                                showToast('Elektronik imza kök sertifika zinciri ve zaman damgası başarıyla doğrulandı.', 'success');
-                            }, 500);
-                        });
-                    }
                 });
             }
         }
@@ -2011,7 +1936,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 let sigList = udfModel.signatures;
                 if (!sigList || sigList.length === 0) {
                     sigList = [
-                        { commonName: 'İmza paketi mevcut — sertifika sahibi çözümlenemedi', type: 'Kriptografik doğrulama yapılmadı' }
+                        { commonName: 'İmza paketi var, sahibi okunamadı', type: 'Sertifika okunamadı', durum: 'denetlenemedi', aciklama: 'İmza paketi okunamadığı için denetlenemedi.' }
                     ];
                 }
                 renderElectronicSeal(sigList);

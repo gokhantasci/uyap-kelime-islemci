@@ -74,13 +74,16 @@
      * Deflate açıcı. Dizini olmayan paketlerde girdinin nerede bittiği ancak açarken anlaşılır;
      * yarım kalan veride o ana kadar açılan bölüm döner (tam=false).
      */
-    function deflateAc(src, bas) {
+    const PAKET_SINIRI = 268435456, PAKET_GIRDI_SINIRI = 200;
+    const PAKET_GEREKLI = /(^|\/)(content\.xml|sign\.sgn|signature\.(xml|p7s)|documentproperties\.xml|editor-settings\.json|mimetype)$|^word\/document\.xml$|\.udf$/i;
+
+    function deflateAc(src, bas, sinir = PAKET_SINIRI) {
         let pos = bas, bit = 0, bitAdet = 0, tam = false, adet = 0;
         let cikti = new Uint8Array(65536);
         const yaz = b => {
             if (adet === cikti.length) {
-                if (adet >= 268435456) throw new Error('Paket içeriği çok büyük.');
-                const y = new Uint8Array(adet * 2); y.set(cikti); cikti = y;
+                if (adet >= sinir) throw new Error('Paket içeriği çok büyük.');
+                const y = new Uint8Array(Math.min(adet * 2, Math.max(sinir, adet + 1))); y.set(cikti); cikti = y;
             }
             cikti[adet++] = b;
         };
@@ -171,7 +174,7 @@
         const girdiler = {};
         const u16 = i => b[i] | (b[i + 1] << 8);
         const u32 = i => (u16(i) | (u16(i + 2) << 16)) >>> 0;
-        let i = 0, yarim = false;
+        let i = 0, yarim = false, kalan = PAKET_SINIRI, sayi = 0;
         const imza = k => b[k] === 0x50 && b[k + 1] === 0x4b && b[k + 2] === 3 && b[k + 3] === 4;
         while (i + 30 <= b.length) {
             if (!imza(i)) { i++; continue; }
@@ -179,16 +182,20 @@
             const veriBas = i + 30 + adUz + u16(i + 28);
             const ad = new TextDecoder('utf-8').decode(b.subarray(i + 30, i + 30 + adUz)).replace(/\\/g, '/');
             if (veriBas > b.length) break;
+            if (++sayi > PAKET_GIRDI_SINIRI) throw new Error('Paketteki dosya sayısı çok fazla.');
+            const gerekli = PAKET_GEREKLI.test(ad) && !girdiler[ad];
             if (yontem === 8) {
-                const r = deflateAc(b, veriBas);
+                // Atlanan girdinin de nerede bittiği ancak açılarak bulunur; hepsi aynı toplam sınırdan düşer
+                const r = deflateAc(b, veriBas, kalan);
+                kalan -= r.veri.length;
                 if (!r.tam) yarim = true;
-                if (!girdiler[ad]) girdiler[ad] = r.veri;
+                if (gerekli) girdiler[ad] = r.veri;
                 i = Math.max(veriBas, r.son);
             } else if (yontem === 0) {
                 let son = veriBas + boy;
                 if (bayrak & 8 && !boy) { son = veriBas; while (son < b.length && !(b[son] === 0x50 && b[son + 1] === 0x4b && (b[son + 2] === 7 || b[son + 2] === 1 || b[son + 2] === 3))) son++; }
                 if (son > b.length) { son = b.length; yarim = true; }
-                if (!girdiler[ad]) girdiler[ad] = b.slice(veriBas, son);
+                if (gerekli) girdiler[ad] = b.slice(veriBas, son);
                 i = Math.max(veriBas, son);
             } else i = veriBas;
         }
@@ -385,7 +392,9 @@
         let editorSettings = {};
         const settingsFile = zip.file('editor-settings.json');
         if (settingsFile) { try { const v = JSON.parse(await settingsFile.async('string')); if (v && typeof v === 'object') editorSettings = v; } catch (_) {} }
-        let xmlText = metneCevir(await contentXmlFile.async('uint8array')).replace(/^[\s\uFEFF\0]+/, '');
+        const icerikBaytlari = await contentXmlFile.async('uint8array');
+        if (signatures.length) await imzalariDogrula(signatures, icerikBaytlari);
+        let xmlText = metneCevir(icerikBaytlari).replace(/^[\s\uFEFF\0]+/, '');
         const parser = new DOMParser();
         let xmlDoc = parser.parseFromString(xmlText, 'text/xml');
 
@@ -529,86 +538,155 @@
         return result;
     }
 
-    function parsePkcs7Signatures(bytes) {
-        const signers = [];
-        if (!bytes || bytes.length < 20) return signers;
+    // ----------------------------------------------------
+    // ELEKTRONİK İMZA: sign.sgn çözümleme ve doğrulama
+    // UYAP imzası content.xml üzerine atılan ayrık CMS/CAdES imzasıdır. Gösterilen her bilgi
+    // sertifikadan okunur; okunamayan alan boş bırakılır, tahmin yürütülmez.
+    // ----------------------------------------------------
+    const IMZA_OZET = { '1.3.14.3.2.26': 'SHA-1', '2.16.840.1.101.3.4.2.1': 'SHA-256', '2.16.840.1.101.3.4.2.2': 'SHA-384', '2.16.840.1.101.3.4.2.3': 'SHA-512' };
+    const IMZA_YONTEM = {
+        '1.2.840.113549.1.1.1': ['RSA'], '1.2.840.113549.1.1.5': ['RSA', 'SHA-1'], '1.2.840.113549.1.1.11': ['RSA', 'SHA-256'],
+        '1.2.840.113549.1.1.12': ['RSA', 'SHA-384'], '1.2.840.113549.1.1.13': ['RSA', 'SHA-512'], '1.2.840.10045.4.1': ['ECDSA', 'SHA-1'],
+        '1.2.840.10045.4.3.2': ['ECDSA', 'SHA-256'], '1.2.840.10045.4.3.3': ['ECDSA', 'SHA-384'], '1.2.840.10045.4.3.4': ['ECDSA', 'SHA-512']
+    };
+    const IMZA_EGRI = { '1.2.840.10045.3.1.7': ['P-256', 32], '1.3.132.0.34': ['P-384', 48], '1.3.132.0.35': ['P-521', 66] };
 
-        const decoderUtf8 = new TextDecoder('utf-8');
-        const decoderAscii = new TextDecoder('ascii');
-
-        const commonNames = [];
-        const serials = [];
-        const times = [];
-
-        for (let i = 0; i < bytes.length - 12; i++) {
-            // OID 2.5.4.3 (Common Name)
-            if (bytes[i] === 0x55 && bytes[i + 1] === 0x04 && bytes[i + 2] === 0x03) {
-                const len = bytes[i + 4];
-                if (len > 0 && len < 80 && i + 5 + len <= bytes.length) {
-                    try {
-                        const str = decoderUtf8.decode(bytes.slice(i + 5, i + 5 + len)).trim();
-                        if (str && !commonNames.includes(str)) {
-                            commonNames.push(str);
-                        }
-                    } catch (e) {}
-                }
+    function asnOku(b, p = 0, son = b.length, derin = 0) {
+        const liste = [];
+        while (p < son - 1) {
+            const bas = p, etiket = b[p++];
+            let uz = b[p++];
+            if (!etiket && !uz) { liste.son = p; return liste; }
+            const o = { etiket, bas, b };
+            if (uz === 0x80) {
+                if (derin > 40) throw new Error('İmza yapısı okunamadı.');
+                o.ic = asnOku(b, p, son, derin + 1); o.govde = p; p = o.ic.son;
+            } else {
+                if (uz > 0x80) { let n = uz & 0x7f; if (n > 4) throw new Error('İmza yapısı okunamadı.'); uz = 0; while (n--) uz = uz * 256 + b[p++]; }
+                if (p + uz > son) throw new Error('İmza yapısı okunamadı.');
+                o.govde = p; o.bit = p + uz;
+                if (etiket & 0x20) { if (derin > 40) throw new Error('İmza yapısı okunamadı.'); o.ic = asnOku(b, p, o.bit, derin + 1); }
+                p = o.bit;
             }
-
-            // OID 2.5.4.5 (Serial Number / TC Kimlik No)
-            if (bytes[i] === 0x55 && bytes[i + 1] === 0x04 && bytes[i + 2] === 0x05) {
-                const len = bytes[i + 4];
-                if (len > 0 && len < 40 && i + 5 + len <= bytes.length) {
-                    try {
-                        const str = decoderUtf8.decode(bytes.slice(i + 5, i + 5 + len)).trim();
-                        if (str && !serials.includes(str)) {
-                            serials.push(str);
-                        }
-                    } catch (e) {}
-                }
-            }
-
-            // UTCTime (0x17, length 13)
-            if (bytes[i] === 0x17 && bytes[i + 1] === 13) {
-                try {
-                    const rawTime = decoderAscii.decode(bytes.slice(i + 2, i + 15));
-                    const y = '20' + rawTime.substring(0, 2);
-                    const m = rawTime.substring(2, 4);
-                    const d = rawTime.substring(4, 6);
-                    const hh = rawTime.substring(6, 8);
-                    const mm = rawTime.substring(8, 10);
-                    const ss = rawTime.substring(10, 12);
-                    const formatted = `${d}/${m}/${y} ${hh}:${mm}:${ss}`;
-                    if (!times.includes(formatted)) times.push(formatted);
-                } catch (e) {}
-            }
+            o.son = p;
+            liste.push(o);
         }
+        liste.son = p;
+        return liste;
+    }
+    const asnVeri = o => o.b.subarray(o.govde, o.bit);
+    const asnHam = o => o.b.slice(o.bas, o.son);
+    function asnOid(o) {
+        const v = asnVeri(o), s = [Math.min(2, Math.floor(v[0] / 40))]; s.push(v[0] - s[0] * 40);
+        let n = 0;
+        for (let i = 1; i < v.length; i++) { n = n * 128 + (v[i] & 127); if (!(v[i] & 128)) { s.push(n); n = 0; } }
+        return s.join('.');
+    }
+    const asnOnalti = o => Array.from(asnVeri(o)).map(x => x.toString(16).padStart(2, '0')).join('').replace(/^00(?=.)/, '');
+    function asnMetin(o) {
+        const v = asnVeri(o);
+        if (o.etiket === 0x1e) return new TextDecoder('utf-16be').decode(v);
+        return new TextDecoder(o.etiket === 0x0c ? 'utf-8' : 'windows-1254').decode(v);
+    }
+    function asnTarih(o) {
+        const t = asnMetin(o), m = (o.etiket === 0x18 ? /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?/ : /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?/).exec(t);
+        if (!m) return null;
+        const yil = m[1].length === 4 ? +m[1] : +m[1] + (+m[1] < 50 ? 2000 : 1900);
+        return new Date(Date.UTC(yil, m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)));
+    }
+    function asnAdlar(o) {
+        const r = {}, ad = { '2.5.4.3': 'cn', '2.5.4.5': 'seri', '2.5.4.10': 'kurum' };
+        o.ic.forEach(k => k.ic.forEach(c => { const a = ad[asnOid(c.ic[0])]; if (a && !r[a]) r[a] = asnMetin(c.ic[1]).trim(); }));
+        return r;
+    }
+    const esitBayt = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+    const tarihYaz = d => d ? d.toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 
-        const issuerNames = commonNames.filter(cn => cn.toLowerCase().includes('sertifika') || cn.toLowerCase().includes('kamu'));
-        const personNames = commonNames.filter(cn => !cn.toLowerCase().includes('sertifika') && !cn.toLowerCase().includes('hizmet'));
-
-        personNames.forEach((name, idx) => {
-            signers.push({
-                name: name,
-                tcKimlik: serials[idx] || 'Mevcut',
-                issuer: issuerNames[0] || 'Kamu Elektronik Sertifika Hizmet Sağlayıcısı (TÜBİTAK BİLGEM)',
-                date: times[times.length - 1 - idx] || (times[idx] || 'Zaman damgalı'),
-                isValid: true,
-                type: 'Nitelikli Elektronik Sertifika (NES) - 5070 Sayılı Kanun Uyumlu'
-            });
+    function sertifikaCoz(o) {
+        const t = o.ic[0].ic, k = t[0].etiket === 0xa0 ? 1 : 0;
+        const s = { seriHam: asnOnalti(t[k]), verenHam: asnHam(t[k + 2]), veren: asnAdlar(t[k + 2]), konu: asnAdlar(t[k + 4]), bas: asnTarih(t[k + 3].ic[0]), bit: asnTarih(t[k + 3].ic[1]), anahtar: asnHam(t[k + 5]), kullanim: [], nitelikli: false };
+        const alg = t[k + 5].ic[0].ic;
+        s.egri = alg[1] && alg[1].etiket === 6 ? IMZA_EGRI[asnOid(alg[1])] : null;
+        const uz = t.slice(k + 6).find(x => x.etiket === 0xa3);
+        if (uz) uz.ic[0].ic.forEach(e => {
+            const ad = asnOid(e.ic[0]), v = asnVeri(e.ic[e.ic.length - 1]);
+            if (ad === '2.5.29.15') {
+                const bit = v[3] || 0;
+                ['Elektronik imza', 'İnkâr edememezlik', 'Anahtar şifreleme', 'Veri şifreleme', 'Anahtar uzlaşması', 'Sertifika imzalama', 'İptal listesi imzalama'].forEach((a, i) => { if (bit & (0x80 >> i)) s.kullanim.push(a); });
+            }
+            if (ad === '1.3.6.1.5.5.7.1.3') s.nitelikli = true;
         });
+        return s;
+    }
 
-        if (signers.length === 0 && bytes.length > 50) {
-            signers.push({
-                name: 'Elektronik İmzalı Belge Sahibi',
-                tcKimlik: serials[0] || 'Doğrulandı',
-                issuer: issuerNames[0] || 'Kamu SM / Yetkili ESHS',
-                date: times[0] || 'Zaman damgalı',
-                isValid: true,
-                type: 'Nitelikli Elektronik Sertifika (NES)'
+    /** sign.sgn içindeki imzaları çözer. İmza okunamazsa boş liste döner. */
+    function parsePkcs7Signatures(bytes) {
+        if (!bytes || bytes.length < 20) return [];
+        try {
+            const kok = asnOku(bytes)[0], sd = kok.ic[1].ic[0].ic;
+            const sertifikalar = (sd.find(o => o.etiket === 0xa0) || { ic: [] }).ic.filter(o => o.etiket === 0x30).map(sertifikaCoz);
+            const kume = sd.filter(o => o.etiket === 0x31).pop();
+            return kume.ic.map(si => {
+                const k = si.ic, sid = k[1];
+                const s = sid.ic && sid.etiket === 0x30
+                    ? sertifikalar.find(c => c.seriHam === asnOnalti(sid.ic[1]) && esitBayt(c.verenHam, asnHam(sid.ic[0]))) : null;
+                const oz = k.find(o => o.etiket === 0xa0);
+                const nit = {};
+                if (oz) oz.ic.forEach(a => { nit[asnOid(a.ic[0])] = a.ic[1].ic[0]; });
+                const yerler = k.filter(o => o.etiket === 0x30);
+                const imza = k.find(o => o.etiket === 4);
+                const zaman = nit['1.2.840.113549.1.9.5'] ? asnTarih(nit['1.2.840.113549.1.9.5']) : null;
+                const damga = k.some(o => o.etiket === 0xa1 && o.ic.some(a => asnOid(a.ic[0]) === '1.2.840.113549.1.9.16.2.14'));
+                return {
+                    name: s ? s.konu.cn || '' : '', tcKimlik: s ? s.konu.seri || '' : '', issuer: s ? s.veren.cn || s.veren.kurum || '' : '',
+                    serialNumber: s ? BigInt('0x' + s.seriHam).toString() : '', date: tarihYaz(zaman), validFrom: tarihYaz(s && s.bas), validTo: tarihYaz(s && s.bit),
+                    keyUsage: s ? s.kullanim : [], type: s ? (s.nitelikli ? 'Nitelikli elektronik sertifika' : 'Elektronik sertifika') : 'Sertifika okunamadı',
+                    timestamped: damga, durum: 'bekliyor', aciklama: '',
+                    ham: { sertifika: s, zaman, ozetAlg: IMZA_OZET[asnOid(yerler[1].ic[0])], yontem: IMZA_YONTEM[asnOid(yerler[2].ic[0])],
+                        ozet: nit['1.2.840.113549.1.9.4'] ? asnVeri(nit['1.2.840.113549.1.9.4']) : null, nitelik: oz ? asnHam(oz) : null, imza: asnVeri(imza) }
+                };
             });
+        } catch (e) {
+            return [];
         }
+    }
 
-        return signers;
+    /** Her imzayı belgenin bugünkü içeriğiyle karşılaştırır ve sertifikadaki anahtarla sınar. */
+    async function imzalariDogrula(imzalar, icerik) {
+        const sub = (window.crypto || globalThis.crypto || {}).subtle;
+        for (const s of imzalar) {
+            const h = s.ham;
+            const yaz = (durum, aciklama) => { s.durum = durum; s.aciklama = aciklama; s.isValid = durum === 'gecerli'; };
+            if (!sub || !h || !h.sertifika || !h.yontem || !h.ozetAlg) { yaz('denetlenemedi', 'İmza bu tarayıcıda denetlenemedi.'); continue; }
+            try {
+                let veri = icerik;
+                if (h.nitelik) {
+                    const ozet = new Uint8Array(await sub.digest(h.ozetAlg, icerik));
+                    if (!h.ozet || !esitBayt(ozet, h.ozet)) { yaz('degismis', 'Belge imzalandıktan sonra değişmiş.'); continue; }
+                    veri = h.nitelik.slice(); veri[0] = 0x31;
+                }
+                const ozetAlg = h.yontem[1] || h.ozetAlg;
+                let anahtar, yontem, imza = h.imza;
+                if (h.yontem[0] === 'RSA') {
+                    yontem = { name: 'RSASSA-PKCS1-v1_5' };
+                    anahtar = await sub.importKey('spki', h.sertifika.anahtar, { name: yontem.name, hash: ozetAlg }, false, ['verify']);
+                } else {
+                    if (!h.sertifika.egri) { yaz('denetlenemedi', 'İmza bu tarayıcıda denetlenemedi.'); continue; }
+                    const [egri, boy] = h.sertifika.egri;
+                    yontem = { name: 'ECDSA', hash: ozetAlg };
+                    anahtar = await sub.importKey('spki', h.sertifika.anahtar, { name: 'ECDSA', namedCurve: egri }, false, ['verify']);
+                    const cift = asnOku(imza)[0].ic; imza = new Uint8Array(boy * 2);
+                    cift.forEach((x, i) => { let v = asnVeri(x); while (v.length > boy) v = v.subarray(1); imza.set(v, (i + 1) * boy - v.length); });
+                }
+                if (!await sub.verify(yontem, anahtar, imza, veri)) { yaz('gecersiz', 'İmza, sertifikadaki anahtarla uyuşmuyor.'); continue; }
+                const c = h.sertifika;
+                if (h.zaman && (h.zaman < c.bas || h.zaman > c.bit)) yaz('gecersiz', 'İmza, sertifikanın geçerlilik süresi dışında atılmış.');
+                else yaz('gecerli', 'Belge imzalandıktan sonra değişmemiş ve imza bu sertifikaya ait.');
+            } catch (e) {
+                yaz('denetlenemedi', 'İmza bu tarayıcıda denetlenemedi.');
+            }
+        }
+        return imzalar;
     }
 
     function parseDataScope(dataNode) {
@@ -3422,6 +3500,8 @@ ${footerInner}
         icerikTuru,
         gercekUzanti,
         baytlar,
+        parsePkcs7Signatures,
+        imzalariDogrula,
         parseDocx,
         udfModelToHtml,
         paragraphToDom,
