@@ -321,6 +321,7 @@
         const bolge = tur => { const p = cocuk(cocuk(duzen, tur + '-style'), 'header-footer-properties'), e = ana && cocuk(ana, tur); return e && nit(e, 'display') !== 'false' ? { e, ilk: cocuk(ana, tur + '-first'), boy: olcu(nit(p, 'min-height')) ?? olcu(nit(p, 'height')) ?? 14, ara: nit(p, 'min-height') !== null ? 0 : olcu(nit(p, tur === 'header' ? 'margin-bottom' : 'margin-top')) || 0 } : null; };
         const ub = bolge('header'), ab = bolge('footer'), sol = kb('left'), sag = kb('right');
         const sayfa = { paperOrientation: w > h ? 2 : 1, leftMargin: sol, rightMargin: sag, topMargin: kb('top') + (ub ? ub.boy + ub.ara : 0), bottomMargin: kb('bottom') + (ab ? ab.boy + ab.ara : 0), headerFOffset: ub ? kb('top') : 15, footerFOffset: ab ? kb('bottom') : 20 };
+        if (U.kagitBoyu(w, h)) sayfa.kagit = U.kagitBoyu(w, h);
         const k = { genislik: w - sol - sag }, elements = U.baglamAraligi(bloklar(govde, k));
         if (notlar.length) { elements.push(U.yeniParagraf({ runs: [U.yeniParca({ text: '____________________', size: 10 })] })); notlar.slice().forEach((x, i) => { const b = bloklar(x, k).filter(p => p.type === 'paragraph'); if (b[0]) b[0].runs.unshift(U.yeniParca({ text: (i + 1) + ' ', superscript: true, size: 10 })); elements.push(...b); }); }
         if (elements[0] && elements[0].type === 'page-break') elements.shift();

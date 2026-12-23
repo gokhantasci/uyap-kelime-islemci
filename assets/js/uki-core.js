@@ -2801,6 +2801,7 @@
         yorumlar,
         yorumEkle,
         bagliYorumlar,
+        parseHeaderFooterNode,
         formatBulletGlyph,
         formatNumberMarker,
         extractHeaderInfo,

@@ -50,3 +50,33 @@ test('bozuk ve kötü niyetli paketler anlaşılır iletiyle reddedilir', async 
   const z = new JSZip(), n = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'; z.file('word/document.xml', `<w:document ${n}><w:body><w:tbl><w:tr><w:tc><w:tcPr><w:gridSpan w:val="900000000"/></w:tcPr><w:p/></w:tc></w:tr></w:tbl><w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="__proto__"/></w:numPr></w:pPr></w:p></w:body></w:document>`);
   const m = await D.docxOku(await z.generateAsync({ type: 'nodebuffer' })); assert.ok(m.elements[0].columnCount <= 63); assert.equal({}.aid, undefined);
 });
+
+test('masaüstü UDF Dönüştürücü’nün HTML dosyası kayıpsız okunur', async () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, 'yardimci/masaustu.html'), 'utf8');
+  esit(zenginModel(w), await D.htmlOku(html));
+});
+
+test('A4 dışındaki kâğıt boyu ve yönü Word, ODT ve RTF gidiş dönüşünde korunur; A4 olduğu gibi kalır', async () => {
+  const { yeniModel, yeniParagraf, yeniParca } = U, yap = pp => yeniModel([yeniParagraf({ runs: [yeniParca({ text: 'kâğıt' })] })], pp);
+  for (const b of ['docx', 'odt', 'rtf']) for (const yon of [1, 2]) {
+    const cevir = async m => (await D[b + 'Oku'](await bayt(await D[b + 'Yaz'](m)))).pageProperties;
+    const a5 = await cevir(yap({ paperOrientation: yon, kagit: { w: 419.5, h: 595.3 } }));
+    assert.equal(a5.paperOrientation, yon, b);
+    assert.ok(Math.abs(a5.kagit.w - 419.5) < 0.5 && Math.abs(a5.kagit.h - 595.3) < 0.5, b + JSON.stringify(a5.kagit));
+    assert.equal((await cevir(yap({ paperOrientation: yon }))).kagit, undefined, b);
+  }
+});
+
+test('çok bölümlü Word belgesinde en uzun bölümün sayfa düzeni ve üst bilgisi alınır', async () => {
+  const { yeniModel, yeniParagraf, yeniParca, bilgiBolumu } = U, p = t => yeniParagraf({ runs: [yeniParca({ text: t })] });
+  const zip = await JSZip.loadAsync(await bayt(await D.docxYaz(yeniModel(['a', 'b', 'c', 'd'].map(p), {}, bilgiBolumu('header', [p('ÜST')], 1)))));
+  let x = await zip.file('word/document.xml').async('string');
+  const son = /<w:sectPr>.*<\/w:sectPr>(?=<\/w:body>)/s.exec(x)[0];
+  const ek = '<w:p><w:r><w:t>Tablo eki</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="567" w:right="567" w:bottom="567" w:left="567" w:header="300" w:footer="300" w:gutter="0"/></w:sectPr>';
+  x = x.replace(son, `<w:p><w:pPr>${son}</w:pPr></w:p>${ek}`);
+  zip.file('word/document.xml', x);
+  const m = await D.docxOku(await zip.generateAsync({ type: 'nodebuffer' }));
+  assert.equal(m.pageProperties.paperOrientation, 1);
+  assert.ok(JSON.stringify(m.headerElement || m.headerInfo).includes('ÜST'));
+  assert.ok(JSON.stringify(m.elements).includes('Tablo eki'));
+});

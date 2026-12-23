@@ -35,6 +35,8 @@
         const d = temizle(ham), sayfaEl = d.querySelector('[data-udf-sayfa]');
         if (sayfaEl && d.querySelector(`meta[name="generator"][content="${ISARET}"]`)) return kendiHtml(d, sayfaEl);
 
+        if (sayfaEl && d.querySelector('meta[name="generator"][content="UDF Dönüştürücü"]') && sayfaEl.getAttribute('data-udf-sayfa').includes('|')) return masaustuHtml(d, sayfaEl);
+
         // Sayfa ölçüleri: Word ve LibreOffice @page kuralına yazar
         const css = Array.from(d.querySelectorAll('style')).map(s => s.textContent).join('\n'), sayfa = {}, kural = (/@page\s+(?:WordSection1|Section1)\s*\{([^}]*)\}/i.exec(css) || /@page[^{]*\{([^}]*)\}/i.exec(css) || [0, ''])[1];
         const boy = /size\s*:\s*([\d.]+\w+)\s+([\d.]+\w+)/i.exec(kural), pay = /margin\s*:\s*([^;]+)/i.exec(kural);
@@ -171,6 +173,47 @@
         const ust = u ? U.bilgiBolumu('header', (await cevir(u)).filter(p => p.type === 'paragraph'), +u.getAttribute('data-ilk') || 1) : null; let alt = null;
         if (a) { const no = a.querySelector('[data-numara]'); let n = null; if (no) { try { n = JSON.parse(no.getAttribute('data-numara')); } catch (_) { n = null; } no.remove(); } alt = U.bilgiBolumu('footer', (await cevir(a)).filter(p => p.type === 'paragraph'), 1); if (n && typeof n === 'object') U.sayfaNumarasiKoy(alt, { yer: ['left', 'center', 'right'].includes(n.yer) ? n.yer : 'right', toplam: !!n.toplam, ayrac: String(n.ayrac || ''), once: String(n.once || ''), sonra: String(n.sonra || ''), ilkteYok: !!n.ilkteYok, basla: parseInt(n.basla, 10) || 1, bicim: Object.assign({ size: 11, family: 'Arial' }, typeof n.bicim === 'object' ? n.bicim : null) }); }
         return U.yeniModel(govde, pp, ust, alt, String(s('web') || '').slice(0, 200));
+    }
+    /** Masaüstü UDF Dönüştürücü'nün HTML'i: değerler data-udf-* niteliklerinde sırayla, | ile ayrılmış ve kaçışlı durur. */
+    function masaustuHtml(d, sayfaEl) {
+        const coz = v => { try { return decodeURIComponent(v); } catch (_) { return ''; } };
+        const al = (e, ad) => { const a = String((e && e.getAttribute('data-udf-' + ad)) || '').split('|').map(coz); return { m: i => a[i] || '', s: i => { const n = parseFloat(a[i]); return Number.isFinite(n) ? n : 0; }, e: i => a[i] === '1' }; };
+        const renk = v => (/^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null), oranlar = v => v.split(',').map(parseFloat).filter(Number.isFinite).slice(0, 400), tam = (v, az, cok) => Math.min(cok, Math.max(az, Math.trunc(v) || 0));
+        const parca = (b, text, ek) => { const e = al(b, 'r'), r = renk(e.m(8)); return U.yeniParca(Object.assign({ text, family: e.m(0) || VARSAYILAN_YAZI, size: e.s(1) > 0 ? e.s(1) : 12, bold: e.e(2), italic: e.e(3), underline: e.e(4), strikethrough: e.e(5), subscript: e.e(6), superscript: e.e(7), foreground: r === '#000000' ? null : r, background: renk(e.m(9)) }, ek)); };
+        const paragraf = p => {
+            const e = al(p, 'p'), runs = [];
+            const gez = (k, bicim) => k.childNodes.forEach(c => {
+                if (c.nodeType === 3) { if (c.data) runs.push(parca(bicim, c.data)); return; }
+                if (c.nodeType !== 1 || c.classList.contains('udf-list-marker') || c.tagName === 'BR' || c.hasAttribute('data-udf-yok')) return;
+                const b = c.hasAttribute('data-udf-r') ? c : bicim, r = al(b, 'r');
+                if (c.classList.contains('udf-tab')) runs.push(parca(b, '\t'));
+                else if (c.classList.contains('udf-barcode')) runs.push(parca(b, '\u00b8', { type: 'barcode', barcodeData: r.m(12) }));
+                else if (c.tagName === 'IMG') { const g = /^data:image\/[\w+.-]+;base64,(.+)$/s.exec(c.getAttribute('src') || ''); if (g) runs.push(parca(b, '\u00b8', { type: 'image', imageData: g[1], imgWidth: r.s(10) ? r.s(10).toFixed(1) : '', imgHeight: r.s(11) ? r.s(11).toFixed(1) : '' })); } else gez(c, b);
+            });
+            gez(p, p); if (!runs.length) runs.push(parca(p, ''));
+            return U.yeniParagraf({ alignment: ['left', 'center', 'right', 'justify'][tam(e.s(0), 0, 3)], leftIndent: e.s(1), rightIndent: e.s(2), firstLineIndent: e.s(3), hanging: e.s(4), spaceAbove: e.s(5), spaceBelow: e.s(6), lineSpacing: e.s(7), hasTabSet: e.e(8), tabSet: e.m(9), bulleted: e.e(10), bulletType: e.m(11), numbered: e.e(12), numberType: e.m(13), listId: e.m(14), listLevel: Math.max(1, tam(e.s(15), 0, 9)), listColor: renk(e.m(16)) || '', runs });
+        };
+        const kenar = (e, i) => ({ border: e.m(i), borderColor: renk(e.m(i + 1)) || '', borderStyle: e.m(i + 2), borderSpec: e.m(i + 3), borderWidth: e.s(i + 4) });
+        const bloklar = k => Array.from(k.children).flatMap(c => {
+            if (c.hasAttribute('data-udf-p')) return (al(c, 'p').e(17) ? [{ type: 'page-break' }] : []).concat(paragraf(c));
+            if (!c.hasAttribute('data-udf-t')) return bloklar(c);
+            const t = al(c, 't'), satirlar = Array.from(c.children).flatMap(x => (x.tagName === 'TR' ? [x] : Array.from(x.children))).filter(x => x.tagName === 'TR');
+            return (t.e(8) ? [{ type: 'page-break' }] : []).concat(U.yeniTablo(Object.assign({ columnCount: tam(t.s(0), 1, 400), columnSpans: oranlar(t.m(1)) }, kenar(t, 2), { rows: satirlar.map(tr => {
+                const s = al(tr, 's');
+                return { type: 'row', rowType: s.m(0) || 'dataRow', height: s.s(1), border: s.m(2), borderWidth: s.s(3), columnSpans: oranlar(s.m(4)), cells: Array.from(tr.children).filter(x => x.hasAttribute('data-udf-h') && al(x, 'h').m(8) !== 'continue').map(td => { const h = al(td, 'h'); return U.yeniHucre(Object.assign({ colSpan: tam(h.s(0), 1, 400), rowSpan: tam(h.s(1), 1, 10000) }, kenar(h, 2), { blocks: bloklar(td) })); }) };
+            }) })));
+        });
+        const s = al(sayfaEl, 'sayfa'), kagit = U.kagitBoyu(s.s(8), s.s(9)), pp = { paperOrientation: s.e(0) ? 2 : 1, leftMargin: s.s(1), rightMargin: s.s(2), topMargin: s.s(3), bottomMargin: s.s(4), headerFOffset: s.s(5), footerFOffset: s.s(6) };
+        if (kagit) pp.kagit = kagit;
+        const bolum = (ad, id, tur) => {
+            if (!sayfaEl.hasAttribute('data-udf-' + ad)) return null;
+            const e = al(sayfaEl, ad), x = document.implementation.createDocument(null, tur, null).documentElement, k = d.getElementById(id);
+            x.setAttribute('startPage', String(Math.max(1, tam(e.s(0), 1, 9999))));
+            e.m(1).split('&').forEach(c => { const i = c.indexOf('='), n = c.slice(0, i); if (/^pageNumber-\w+$/.test(n)) x.setAttribute(n, coz(c.slice(i + 1))); });
+            return Object.assign(C.parseHeaderFooterNode(x, '', tur), { paragraphs: k ? bloklar(k).filter(p => p.type === 'paragraph') : [] });
+        };
+        const govde = d.getElementById('raw-source');
+        return U.yeniModel(govde ? bloklar(govde) : [], pp, bolum('ust', 'raw-header', 'header'), bolum('alt', 'raw-footer', 'footer'), s.m(7).slice(0, 200));
     }
     /** İşaretlemeden yalnız bilinen etiket, sınıf ve veri nitelikleri geçer. Kaynak temizle()'den gelir; stilde dış adres bırakılmaz. */
     function guvenli(e) {

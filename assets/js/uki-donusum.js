@@ -281,7 +281,10 @@
     }
     /** Alt bilgi, alt boşluğa sığmıyorsa gövdeyi yukarı itmesin. */
     const kirpAltUzaklik = pp => Math.min(pp.footerFOffset, Math.max(12, pp.bottomMargin - 14));
-    const sayfaOlculeri = pp => { const y = pp.paperOrientation === 2, w = y ? 841.89 : 595.28, h = y ? 595.28 : 841.89; return { w, h, yatay: y, ic: Math.max(72, w - pp.leftMargin - pp.rightMargin) }; };
+    /** A4 dışındaki kâğıdın boyu; A4'e 4 noktadan yakın olan tam A4 sayılır. UDF yalnız A4 taşır, bu değer Word, ODT ve RTF çıktısı içindir. */
+    const kagitBoyu = (w, h) => { if (!(w >= 100 && h >= 100 && w <= 4000 && h <= 4000)) return null; const a = Math.min(w, h), b = Math.max(w, h); return Math.abs(a - 595.28) < 4 && Math.abs(b - 841.89) < 4 ? null : { w: yuv(a), h: yuv(b) }; };
+    const KAGITLAR = { 2: { w: 419.53, h: 595.28 }, 3: { w: 612, h: 792 } };
+    const sayfaOlculeri = pp => { const y = pp.paperOrientation === 2, k = pp.kagit || KAGITLAR[pp.mediaSizeName] || { w: 595.28, h: 841.89 }, w = y ? k.h : k.w, h = y ? k.w : k.h; return { w, h, yatay: y, ic: Math.max(72, w - pp.leftMargin - pp.rightMargin) }; };
 
     // ================================================================== DOCX yazıcı
     const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
@@ -744,9 +747,13 @@
         }
         const resimleriOku = async il => { const o = bosHarita(); for (const id in il) if (il[id].tur === 'image' && !il[id].dis) { const h = il[id].hedef, f = [('word/' + h.replace(/^\/word\//, '').replace(/^\.\//, '')).replace(/^word\/\.\.\//, ''), h.replace(/^\//, '')].find(zip.var); if (!f) continue; const b = await zip.bayt(f), g = resimBilgisi(b); if (g) o[id] = Object.assign({ b64: yazB64(b) }, g); } return o; };
 
-        const govde = cocuk(belge, 'body'), bolum = cocuk(govde, 'sectPr') || [...belge.getElementsByTagNameNS('*', 'sectPr')].pop(), boy = cocuk(bolum, 'pgSz'), pay = cocuk(bolum, 'pgMar');
+        // UDF tek sayfa düzeni taşır: çok bölümlü belgede en çok içerik barındıran bölümün düzeni alınır
+        const govde = cocuk(belge, 'body'), bolumler = []; let ana = 0, enCok = -1, say = 0;
+        for (const c of Array.from(govde ? govde.children : [])) { say++; const sp = ad(c) === 'sectPr' ? c : ad(c) === 'p' ? cocuk(cocuk(c, 'pPr'), 'sectPr') : null; if (!sp) continue; bolumler.push(sp); if (say > enCok) { enCok = say; ana = bolumler.length - 1; } say = 0; }
+        const bolum = bolumler[ana] || [...belge.getElementsByTagNameNS('*', 'sectPr')].pop(), boy = cocuk(bolum, 'pgSz'), pay = cocuk(bolum, 'pgMar');
         const w = tv(boy, 'w') || 595.28, h = tv(boy, 'h') || 841.89, sol = (tv(pay, 'left') ?? 72) + (tv(pay, 'gutter') || 0), sag = tv(pay, 'right') ?? 72;
         const sayfa = { paperOrientation: nit(boy, 'orient') === 'landscape' || w > h ? 2 : 1, leftMargin: sol, rightMargin: sag, topMargin: Math.abs(tv(pay, 'top') ?? 72), bottomMargin: Math.abs(tv(pay, 'bottom') ?? 72), headerFOffset: tv(pay, 'header') ?? 35.4, footerFOffset: tv(pay, 'footer') ?? 35.4 };
+        if (kagitBoyu(w, h)) sayfa.kagit = kagitBoyu(w, h);
         const iliski = await iliskiOku(anaAd), k = { resimler: await resimleriOku(iliski), genislik: w - sol - sag };
         let elements = baglamAraligi(bloklar(govde, k));
         if (notlar.length) { elements.push(yeniParagraf({ runs: [yeniParca({ text: '____________________', size: 10 })] })); for (let i = 0; i < notlar.length; i++) { const b = bloklar(notlar[i], k).filter(x => x.type === 'paragraph'); if (b[0]) b[0].runs.unshift(yeniParca({ text: String(i + 1) + ' ', superscript: true, size: 10 })); elements.push(...b); } }
@@ -754,7 +761,7 @@
 
         // --- üst ve alt bilgi
         const ilkAyri = acik(cocuk(bolum, 'titlePg')) === true;
-        const basvuru = async (tur, yer) => { const r = cocuklar(bolum, tur + 'Reference').find(x => (nit(x, 'type') || 'default') === yer), il = r && iliski[nit(r, 'id')]; if (!il) return null; const dosya = il.hedef.replace(/^\/word\//, ''); if (!/^[\w.-]+\.xml$/i.test(dosya)) return null; const x = await oku('word/' + dosya); if (!x) return null; const kk = { resimler: await resimleriOku(await iliskiOku(dosya)), genislik: k.genislik, bilgi: true }; return duzlestir(bloklar(x, kk)); };
+        const basvuru = async (tur, yer) => { const r = (bolumler.length ? bolumler.slice(0, ana + 1).reverse() : [bolum]).map(b => cocuklar(b, tur + 'Reference').find(x => (nit(x, 'type') || 'default') === yer)).find(Boolean), il = r && iliski[nit(r, 'id')]; if (!il) return null; const dosya = il.hedef.replace(/^\/word\//, ''); if (!/^[\w.-]+\.xml$/i.test(dosya)) return null; const x = await oku('word/' + dosya); if (!x) return null; const kk = { resimler: await resimleriOku(await iliskiOku(dosya)), genislik: k.genislik, bilgi: true }; return duzlestir(bloklar(x, kk)); };
         const dolu = l => !!l && l.some(p => p.runs.some(r => (r.text || '').trim() || r.imageData || r.barcodeData || r._alan));
         const ustler = { d: await basvuru('header', 'default'), f: ilkAyri ? await basvuru('header', 'first') : null }, altlar = { d: await basvuru('footer', 'default'), f: ilkAyri ? await basvuru('footer', 'first') : null };
         let ust = null, alt = null, webId = '';
@@ -851,7 +858,7 @@
 
     window.UkiDonusum = {
         docxYaz, docxOku, model: yeniModel,
-        _: { C, kacis, yuv, yeniParca, yeniParagraf, yeniHucre, yeniTablo, yeniModel, bilgiBolumu, sayfaNumarasiKoy, sayfaNumarasi, webYazisi, webAyikla, numaraAyikla, alanlariYaz, duzlestir, duzParcalar, bosBicim, bicimi, ayniBicim, sekmeler, tabSetYaz, listeler, gez, sayiBicimi, sayiTuru, imTuru, izgara, kenarlar, yalnizCerceveliTablo, hucreBloklari, satirBoyu, resimleriTopla, resimBilgisi, cozB64, yazB64, sayfaOlculeri, paketAc, xmlOku, ad, cocuk, cocuklar, nit, renkOku, parlaklik, tabloKenarligi, tabloyuYerlestir, baglamAraligi, akis, paragrafYap, bosHarita, sinirli, numaralayici, ortakKenarlar, tw, kirpAltUzaklik, VARSAYILAN_YAZI }
+        _: { kagitBoyu, C, kacis, yuv, yeniParca, yeniParagraf, yeniHucre, yeniTablo, yeniModel, bilgiBolumu, sayfaNumarasiKoy, sayfaNumarasi, webYazisi, webAyikla, numaraAyikla, alanlariYaz, duzlestir, duzParcalar, bosBicim, bicimi, ayniBicim, sekmeler, tabSetYaz, listeler, gez, sayiBicimi, sayiTuru, imTuru, izgara, kenarlar, yalnizCerceveliTablo, hucreBloklari, satirBoyu, resimleriTopla, resimBilgisi, cozB64, yazB64, sayfaOlculeri, paketAc, xmlOku, ad, cocuk, cocuklar, nit, renkOku, parlaklik, tabloKenarligi, tabloyuYerlestir, baglamAraligi, akis, paragrafYap, bosHarita, sinirli, numaralayici, ortakKenarlar, tw, kirpAltUzaklik, VARSAYILAN_YAZI }
     };
 
     /** Editördeki belge → model. Kayıt yolu ile aynı yoldan geçer; dışa aktarılan her biçim, kaydedilen UDF ile aynı içeriği taşır. */

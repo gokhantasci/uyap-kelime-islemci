@@ -303,6 +303,7 @@
         if (notlar.length) { elements.push(U.yeniParagraf({ runs: [U.yeniParca({ text: '____________________', size: 10 })] })); notlar.forEach((a, i) => { const b = a.blok.filter(p => p.type === 'paragraph'); if (b[0]) b[0].runs.unshift(U.yeniParca({ text: (i + 1) + ' ', superscript: true, size: 10 })); elements.push(...b); }); }
         if (elements.length > 1 && elements[elements.length - 1].type === 'page-break') elements.pop();
         const P = { paperOrientation: sayfa.w > sayfa.h ? 2 : 1, leftMargin: sayfa.l / 20, rightMargin: sayfa.r / 20, topMargin: sayfa.t / 20, bottomMargin: sayfa.b / 20, headerFOffset: sayfa.hy / 20, footerFOffset: sayfa.fy / 20 };
+        if (U.kagitBoyu(sayfa.w / 20, sayfa.h / 20)) P.kagit = U.kagitBoyu(sayfa.w / 20, sayfa.h / 20);
         const al = k => akislar[k] ? U.duzlestir(akislar[k].blok) : [], dolu = l => l.some(p => p.runs.some(r => (r.text || '').trim() || r.imageData || r.barcodeData || r._alan)), ud = al('ud'), uf = baslik ? al('uf') : [], ad = al('ad'), af = baslik ? al('af') : [];
         let ust = null, alt = null, webId = '';
         if (dolu(ud)) ust = U.bilgiBolumu('header', ud, baslik && !dolu(uf) ? 2 : 1); else if (dolu(uf)) ust = U.bilgiBolumu('header', uf, 1);

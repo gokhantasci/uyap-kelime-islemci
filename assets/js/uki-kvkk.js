@@ -1303,19 +1303,15 @@
                 });
                 const wm = editorEl.querySelector('.a4-watermark-layer');
                 if (wm) { wm.innerHTML = ''; wm.style.display = 'none'; totalReplaced++; }
+                // Kodun belgede durduğu her yer: sayfa düzeni yeniden kurulurken kayıtlı ayardan geri yüklenmesin
+                if (asil) {
+                    Object.assign(asil, { webId: '', rawWebId: '', isSigned: false, signatures: [] });
+                    if (asil.docProperties) { delete asil.docProperties.uyapsicil; delete asil.docProperties.uyapdogrulamakodu; }
+                    if (asil.editorSettings) { delete asil.editorSettings.webId; delete asil.editorSettings.qrCode; }
+                }
                 if (typeof opts.onPurgeMeta === 'function') {
                     opts.onPurgeMeta();
                 } else {
-                    const docModel = opts.docModel || (window.__ukiGetCurrentDocModel ? window.__ukiGetCurrentDocModel() : null);
-                    if (docModel) {
-                        docModel.webId = '';
-                        docModel.isSigned = false;
-                        docModel.signatures = [];
-                        if (docModel.docProperties) {
-                            delete docModel.docProperties.uyapsicil;
-                            delete docModel.docProperties.uyapdogrulamakodu;
-                        }
-                    }
                     if (window.UkiPages && typeof window.UkiPages.setFooter === 'function') {
                         window.UkiPages.setFooter({ webId: '', qrCode: '', showFooter: true });
                     }
