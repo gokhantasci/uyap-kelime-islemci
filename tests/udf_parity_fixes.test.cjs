@@ -70,6 +70,7 @@ test('UDF paragraf içi gömülü satır sonları boş satır üretmez; borderNo
 
   const env = createEnv();
   env.load('uki-core');
+  env.load('uki-donusum');
   env.load('uki-pages');
 
   const bytes = await buildSampleUdf(xml);
@@ -122,6 +123,7 @@ test('UDF paragraf içi gömülü satır sonları boş satır üretmez; borderNo
 test('Swing sekme paritesi, sağ üst mühür rozeti ve tek sayfada 1/1 gizleme', async () => {
   const env = createEnv('<div id="editor" class="a4-page"><div class="page-boundaries-layer"></div></div>');
   env.load('uki-core');
+  env.load('uki-donusum');
   env.load('uki-pages');
 
   // 1. TabSet varken son duraktan sonraki her sekme yalnız +5pt (=6.67px) ilerler; TabSet yoksa 72pt (=96px) ızgara kullanılır
@@ -231,6 +233,7 @@ test('DOCX dışa aktarım paritesi: borderNone gizli kenarlık, hanging+padding
     '</div>'
   );
   env.load('uki-core');
+  env.load('uki-donusum');
   const blob = await env.w.UkiCore.exportDocxBlob(
     env.w.document.getElementById('editor'),
     { leftMarginCm: '2.5', rightMarginCm: '2.5', topMarginCm: '2.5', bottomMarginCm: '2.5' },
@@ -253,16 +256,19 @@ test('DOCX dışa aktarım paritesi: borderNone gizli kenarlık, hanging+padding
   assert.ok(docXml.includes('w:left="1560"') && docXml.includes('w:hanging="1560"'), docXml);
   // 2. borderNone tablo kenarlıkları w:val="none"
   assert.ok(docXml.includes('<w:top w:val="none" w:sz="0"'), docXml);
-  assert.ok(!docXml.includes('<w:top w:val="single"'), docXml);
+  assert.ok(!docXml.includes('w:val="single"'), docXml);
+  // Hücrelerin kenarlığı da açıkça kapatılır: tablo düzeyindeki değeri uygulamayan programlar imza bloğuna çerçeve çizmesin
+  assert.ok(/<w:tcBorders><w:top w:val="nil"\/><w:left w:val="nil"\/><w:bottom w:val="nil"\/><w:right w:val="nil"\/><\/w:tcBorders>/.test(docXml), docXml);
   // 3. Hücre içi 2 ayrı <w:p>, merkez hizalama ve kırmızı renk korunur
   assert.ok((docXml.match(/<w:jc w:val="center"\/>/g) || []).length >= 2, docXml);
   assert.ok(docXml.includes('<w:color w:val="fd0000"/>'), docXml);
   assert.ok(docXml.includes('<w:i/>'), docXml);
-  // 4. Rich footer içerikleri word/footer1.xml içine yazılır ve fazla sekmeler tek durağa indirgenir
+  // 4. Rich footer içerikleri word/footer1.xml içine yazılır; fazla sekmeler UYAP'taki gibi 5 puntoluk duraklarla korunur
   assert.ok(ftrXml.includes('Güvenli e-imza notu'), ftrXml);
   assert.ok(ftrXml.includes('<w:color w:val="fd0000"/>'), ftrXml);
   assert.ok(ftrXml.includes('Adres: A') && ftrXml.includes('Sağ: B'), ftrXml);
-  assert.equal((ftrXml.match(/<w:tab\/>/g) || []).length, 1, ftrXml);
+  assert.equal((ftrXml.match(/<w:tab\/>/g) || []).length, 4, ftrXml);
+  assert.ok(ftrXml.includes('w:pos="6980"') && ftrXml.includes('w:pos="7080"'), ftrXml);
   assert.ok(ftrXml.includes('TEST-WEBID'), ftrXml);
 
   env.close();
@@ -279,6 +285,7 @@ test('DOCX dışa aktarım: boş TabSet="" + çoklu sekme ve tek satır aralığ
     '</div>'
   );
   env.load('uki-core');
+  env.load('uki-donusum');
   const blob = await env.w.UkiCore.exportDocxBlob(
     env.w.document.getElementById('editor'),
     { leftMarginCm: '1.5', rightMarginCm: '1.5', topMarginCm: '1.5', bottomMarginCm: '0.5' },
@@ -291,7 +298,7 @@ test('DOCX dışa aktarım: boş TabSet="" + çoklu sekme ve tek satır aralığ
   assert.ok(docXml.includes('w:line="240"'), docXml);
   assert.ok(!docXml.includes('w:line="269"'), docXml);
   assert.ok(docXml.includes('w:pos="2920"'), docXml);
-  assert.ok(docXml.includes('xml:space="preserve">  </w:t>'), docXml);
+  assert.ok(docXml.includes('w:pos="3020"'), 'son duraktan sonraki sekmeler 5 punto ilerler');
   env.close();
 });
 
@@ -305,6 +312,7 @@ test('parseDocx: borderNone tablo, hücre içi orta hizalama, renk ve tcW sütun
     '</div>'
   );
   env.load('uki-core');
+  env.load('uki-donusum');
   const blob = await env.w.UkiCore.exportDocxBlob(
     env.w.document.getElementById('editor'),
     { leftMarginCm: '1.5', rightMarginCm: '1.5', topMarginCm: '1.5', bottomMarginCm: '0.5' },
@@ -344,6 +352,7 @@ test('exportHtmlString: gerçek kenar boşlukları, pt sekme genişliği ve webI
 test('parseUdf: <data> şablon bağlama, iç içe tablo, RepeatingLabel gizleme, imza tekilleştirme ve boş şablon uyumu', async () => {
   const env = createEnv('<div id="editor"></div>');
   env.load('uki-core');
+  env.load('uki-donusum');
 
   const content =
     'il_Ilce\n' +

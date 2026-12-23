@@ -34,10 +34,11 @@ test('KVKK: ad iki üst bilgi paragrafına bölünmüşse ve alt bilgi ekranda d
   const w = ortam(), ed = w.document.getElementById('editor');
   const headerElement = { startPage: 1, attrs: {}, paragraphs: [{ alignment: 'left', runs: [run('Ayşe')] }, { alignment: 'left', runs: [run('YILMAZ')] }] };
   const docModel = { headerElement, footerElement: null, headerInfo: w.UkiCore.extractHeaderInfo(headerElement), pageProperties: {} };
-  const footerParas = [{ runs: [run('Ayşe '), run('YILMAZ')] }];
+  const footerParas = [{ runs: [run('Sayın Ayşe')] }, { runs: [run('YILMAZ'), run(' dikkatine')] }];
   let ekran = { left: 'Ayşe YILMAZ', right: '', startPage: 1 };
   w.UkiPages = { getHeader: () => ({ ...ekran }), setHeader(h) { ekran = h; }, getConfig: () => ({ footerParas }), setPageNumber() {}, setFooter() {}, repaginate() {} };
   w.UkiKvkk.applyRedaction(ed, [{ original: 'Ayşe YILMAZ', replacement: 'A. Y.' }], { stripMeta: true, docModel, onPurgeMeta() {} });
   assert.equal(ekran.left, 'A. Y.');
+  assert.equal(footerParas.map(p => p.runs.map(r => r.text).join('')).join('|'), 'Sayın A. Y.| dikkatine');
   assert.ok(!/YILMAZ/.test(JSON.stringify([docModel, footerParas])), JSON.stringify(docModel));
 });

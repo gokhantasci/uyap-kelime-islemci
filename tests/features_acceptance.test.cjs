@@ -84,12 +84,14 @@ test('DOCX Dışa Aktarma: OpenXML pPr ve sectPr etiket sıralaması Microsoft W
     const dom = initDom();
     const ukiCoreCode = fs.readFileSync(path.resolve(__dirname, '../assets/js/uki-core.js'), 'utf8');
     eval(ukiCoreCode);
+    eval(fs.readFileSync(path.resolve(__dirname, '../assets/js/uki-donusum.js'), 'utf8'));
 
     const editorEl = dom.window.document.getElementById('editor');
     editorEl.innerHTML = '<p data-tabset="70.0:2:0">Paragraf 1</p><p>Paragraf 2\tSekme</p>';
 
     const docxBlob = await dom.window.UkiCore.exportDocxBlob(editorEl, {}, {
-        headerInfo: { left: 'Başlık', right: 'Dosya No' },
+        headerInfo: { left: 'Başlık', right: 'Dosya No', startPage: 2 },
+        footerElement: { hasPageNumber: true, pageNumberForeStr: 'Sayfa ', paragraphs: [] },
         webId: 'ABC-123'
     });
     const docxBuf = Buffer.from(await docxBlob.arrayBuffer());
@@ -104,7 +106,7 @@ test('DOCX Dışa Aktarma: OpenXML pPr ve sectPr etiket sıralaması Microsoft W
     assert.ok(docXml.indexOf('<w:pgMar') < docXml.indexOf('<w:titlePg/>'), 'pgMar titlePg etiketinden önce gelmeli');
     assert.ok(docXml.indexOf('<w:tabs>') < docXml.indexOf('<w:spacing'), 'tabs spacing etiketinden önce gelmeli');
     assert.ok(hdrXml.indexOf('<w:tabs>') < hdrXml.indexOf('<w:spacing'), 'header tabs spacing öncesinde yer almalı');
-    assert.ok(ftrXml.indexOf('<w:fldSimple w:instr="PAGE">') >= 0, 'footer fldSimple run içermeli');
+    assert.ok(/<w:instrText[^>]*> PAGE </.test(ftrXml) && ftrXml.includes('Sayfa '), 'alt bilgide sayfa numarası alanı bulunmalı');
 });
 
 test('KVKK Maskeleme: TC Kimlik No, telefon, IBAN ve isimleri algılar ve maskeler', () => {

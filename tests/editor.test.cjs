@@ -82,14 +82,14 @@ test('QR ve belge anahtarları bir belgeden diğerine sızmaz',()=>{
 });
 test('DOCX sekmeleri sabit konum yerine paragraf ayarından gelir ve yeniden açılır',async()=>{
   const e=environment('<div id="editor"><p data-tabset="110:0:0,240:1:0" style="text-indent:20pt;margin-left:10pt"><span style="font-family:Arial;font-size:11pt">Alan</span><span class="udf-tab" data-tab="1"></span><span>Değer</span></p></div>');
-  e.load('uki-core');
+  e.load('uki-core'); e.load('uki-donusum');
   const blob=await e.w.UkiCore.exportDocxBlob(e.w.document.getElementById('editor'),{leftMarginCm:'2',rightMarginCm:'2.5',topMarginCm:'2.5',bottomMarginCm:'2.5'},{});
   const data=Buffer.from(await blob.arrayBuffer()), zip=await JSZip.loadAsync(data);
   const xml=await zip.file('word/document.xml').async('string');
   assert.ok(xml.includes('w:pos="2200"'));assert.ok(xml.includes('w:pos="4800"'));
   assert.ok(xml.includes('<w:tab/>')); assert.ok(!xml.includes('w:pos="3685"'));
   const model=await e.w.UkiCore.parseDocx(data);
-  assert.equal(model.elements[0].tabSet,'110:0:0,240:1:0');
+  assert.equal(model.elements[0].tabSet,'110.0:0:0,240.0:1:0');
   assert.equal(model.elements[0].alignment,'left');
   assert.ok(model.elements.length);assert.ok(model.elements.some(p=>p.runs.some(r=>r.text.includes('Değer'))));
   e.close();

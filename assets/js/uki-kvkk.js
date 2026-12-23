@@ -1311,23 +1311,28 @@
                     adet++;
                 }
             });
-            const bolum = sec => ((sec && sec.paragraphs) || []).forEach(p => {
-                if (stripMeta) {
+            // Bölümün bütün paragrafları tek metin gibi aranır: ad iki parçaya da iki paragrafa da bölünmüş olabilir.
+            const bolum = sec => {
+                const paragraflar = (sec && sec.paragraphs) || [];
+                if (stripMeta) paragraflar.forEach(p => {
                     const kalan = (p.runs || []).filter(r => !(r.barcodeData || r.type === 'barcode'));
                     adet += (p.runs || []).length - kalan.length;
                     p.runs = kalan;
-                }
-                const runs = p.runs || [];
-                uygula(() => runs.map(r => r.text || '').join(''), (bas, son, yeni) => {
-                    let o = 0;
-                    runs.forEach(r => {
-                        const t = r.text || '', b = o, e = o + t.length;
-                        o = e;
-                        if (e <= bas || b >= son) return;
-                        r.text = t.slice(0, Math.max(0, bas - b)) + (b <= bas ? yeni : '') + t.slice(Math.min(t.length, son - b));
+                });
+                uygula(() => paragraflar.map(p => (p.runs || []).map(r => r.text || '').join('')).join(' '), (bas, son, yeni) => {
+                    let o = 0, yazildi = false;
+                    paragraflar.forEach((p, i) => {
+                        if (i) o++;
+                        (p.runs || []).forEach(r => {
+                            const t = r.text || '', b = o, e = o + t.length;
+                            o = e;
+                            if (e <= bas || b >= son) return;
+                            r.text = t.slice(0, Math.max(0, bas - b)) + (yazildi ? '' : yeni) + t.slice(Math.min(t.length, son - b));
+                            yazildi = true;
+                        });
                     });
                 });
-            });
+            };
             // Aynı metin birkaç yerde durur (ekran, belge modeli, sayfa özellikleri, sayfa numarası yazıları); hepsi ayrı ayrı maskelenir.
             const metin = t => { t = String(t || ''); uygula(() => t, (b, e, r) => { t = t.slice(0, b) + r + t.slice(e); }); return t; };
             const alanlar = (o, adlar) => {
