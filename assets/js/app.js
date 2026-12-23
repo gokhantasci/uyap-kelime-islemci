@@ -2064,7 +2064,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const liveHeader = (window.UkiPages && window.UkiPages.getHeader) ? window.UkiPages.getHeader() : null;
         const docWebId = liveConfig.webId || (currentDocModel && currentDocModel.webId) || '';
         return UkiCore.exportUdfBlob(kok, Object.assign({}, pageProps, {
-            headerInfo: liveHeader || (currentDocModel && (currentDocModel.headerInfo || currentDocModel.headerElement)),
+            // Sayfa düzeni yüklüyse ekrandaki üst bilgi esastır: ekranda yoksa kaldırılmıştır
+            headerInfo: window.UkiPages && window.UkiPages.getHeader ? liveHeader : (currentDocModel && (currentDocModel.headerInfo || currentDocModel.headerElement)),
             footerInfo: liveConfig,
             webId: docWebId,
             headerElement: currentDocModel ? currentDocModel.headerElement : null,

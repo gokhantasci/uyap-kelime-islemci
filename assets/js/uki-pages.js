@@ -636,15 +636,12 @@
                 startPage: curStart
             });
 
-            if (window.currentDocModel) {
-                if (!window.currentDocModel.headerInfo) window.currentDocModel.headerInfo = {};
-                window.currentDocModel.headerInfo.left = leftVal;
-                window.currentDocModel.headerInfo.right = rightVal;
-                if (window.currentDocModel.pageProperties) {
-                    if (!window.currentDocModel.pageProperties.headerInfo) window.currentDocModel.pageProperties.headerInfo = {};
-                    window.currentDocModel.pageProperties.headerInfo.left = leftVal;
-                    window.currentDocModel.pageProperties.headerInfo.right = rightVal;
-                }
+            const model = window.__ukiGetCurrentDocModel ? window.__ukiGetCurrentDocModel() : null;
+            if (model) {
+                const yeni = leftVal || rightVal ? Object.assign({}, model.headerInfo, { left: leftVal, right: rightVal }) : null;
+                model.headerInfo = yeni;
+                if (!yeni) model.headerElement = null;
+                if (model.pageProperties) model.pageProperties.headerInfo = yeni;
             }
             if (typeof window.showToast === 'function') {
                 window.showToast('Üst yazı güncellendi.', 'success');
@@ -1284,6 +1281,7 @@
                 if (pData.pageNumberFormat) cfg.pageNumberFormat = pData.pageNumberFormat;
                 if (pData.pageNumberAlign) cfg.pageNumberAlign = pData.pageNumberAlign;
                 if (pData.pageNumberForeStr !== undefined) cfg.pageNumberForeStr = pData.pageNumberForeStr;
+                if (pData.pageNumberAfterStr !== undefined) cfg.pageNumberAfterStr = pData.pageNumberAfterStr;
                 if (pData.showPageNumberOnFirstPage !== undefined) cfg.showPageNumberOnFirstPage = !!pData.showPageNumberOnFirstPage;
             }
             try { document.dispatchEvent(new (window.Event || Event)('uki-document-change')); } catch(e) {}

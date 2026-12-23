@@ -1328,22 +1328,32 @@
                     });
                 });
             });
-            const canli = (window.UkiPages && window.UkiPages.getHeader && window.UkiPages.getHeader()) || (docModel && docModel.headerInfo);
-            if (docModel) { bolum(docModel.headerElement); bolum(docModel.footerElement); }
-            if (canli && (canli.left || canli.right)) {
-                const yeni = Object.assign({}, canli);
-                ['left', 'right'].forEach(k => {
-                    let t = String(yeni[k] || '');
-                    uygula(() => t, (b, e, r) => { t = t.slice(0, b) + r + t.slice(e); });
-                    yeni[k] = t;
+            // Aynı metin birkaç yerde durur (ekran, belge modeli, sayfa özellikleri, sayfa numarası yazıları); hepsi ayrı ayrı maskelenir.
+            const metin = t => { t = String(t || ''); uygula(() => t, (b, e, r) => { t = t.slice(0, b) + r + t.slice(e); }); return t; };
+            const alanlar = (o, adlar) => {
+                let degisti = false;
+                if (o) adlar.forEach(k => { if (typeof o[k] === 'string' && o[k]) { const y = metin(o[k]); if (y !== o[k]) { o[k] = y; degisti = true; } } });
+                return degisti;
+            };
+            const YAN = ['left', 'right'], NUMARA = ['pageNumberForeStr', 'pageNumberAfterStr'];
+            const P = window.UkiPages, canli = P && P.getHeader ? P.getHeader() : null;
+            if (docModel) {
+                [docModel.headerElement, docModel.footerElement].forEach(sec => {
+                    bolum(sec);
+                    alanlar(sec, NUMARA);
+                    alanlar(sec && sec.attrs, ['pageNumber-foreStr', 'pageNumber-afterStr']);
                 });
-                const degisti = ['left', 'right'].some(k => yeni[k] !== (canli[k] || ''));
-                if (docModel && degisti) {
-                    docModel.headerInfo = yeni;
-                    if (docModel.pageProperties && docModel.pageProperties.headerInfo) docModel.pageProperties.headerInfo = yeni;
-                }
-                if (degisti && window.UkiPages && window.UkiPages.setHeader) window.UkiPages.setHeader(yeni);
+                alanlar(docModel.editorSettings, NUMARA);
+                alanlar(docModel.headerInfo, YAN);
+                alanlar(docModel.pageProperties && docModel.pageProperties.headerInfo, YAN);
             }
+            if (canli) {
+                const degisti = alanlar(canli, YAN);
+                if (docModel) docModel.headerInfo = Object.assign({}, docModel.headerInfo, canli);
+                if (degisti && P.setHeader) P.setHeader(canli);
+            }
+            const ayar = P && P.getConfig ? P.getConfig() : null;
+            if (ayar && alanlar(ayar, NUMARA) && P.setPageNumber) P.setPageNumber({ showPageNumber: ayar.showPageNumber, pageNumberForeStr: ayar.pageNumberForeStr, pageNumberAfterStr: ayar.pageNumberAfterStr });
             return adet;
         },
 

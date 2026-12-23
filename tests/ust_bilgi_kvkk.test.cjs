@@ -12,12 +12,14 @@ const bilgi = () => ({ startPage: 1, attrs: {}, paragraphs: [{ alignment: 'left'
 
 test('KVKK: üst ve alt bilgideki parçalara bölünmüş ad ve barkod kaydedilen dosyada kalmaz', async () => {
   const w = ortam(), ed = w.document.getElementById('editor'), headerElement = bilgi(), footerElement = bilgi();
-  const docModel = { headerElement, footerElement, headerInfo: w.UkiCore.extractHeaderInfo(headerElement), pageProperties: {} };
+  const docModel = { headerElement, footerElement, headerInfo: w.UkiCore.extractHeaderInfo(headerElement), pageProperties: { headerInfo: { left: 'Ayşe YILMAZ' } } };
+  footerElement.attrs = { 'pageNumber-foreStr': 'Ayşe YILMAZ ', 'pageNumber-afterStr': '' };
   w.UkiKvkk.applyRedaction(ed, [{ original: 'Ayşe YILMAZ', replacement: 'A. Y.' }], { stripMeta: true, docModel, onPurgeMeta() {} });
   assert.equal(docModel.headerInfo.left, 'Davacı: A. Y.');
+  assert.equal(docModel.pageProperties.headerInfo.left, 'A. Y.');
   const xml = await (await JSZip.loadAsync(Buffer.from(await (await w.UkiCore.exportUdfBlob(ed, { headerElement, footerElement, headerInfo: docModel.headerInfo, footerInfo: { showFooter: true } }, null)).arrayBuffer()))).file('content.xml').async('string');
   assert.ok(!/YILMAZ|Ayşe|12345678950/.test(xml), xml);
-  assert.equal((xml.match(/A\. Y\./g) || []).length, 2, xml);
+  assert.equal((xml.match(/A\. Y\./g) || []).length, 3, xml);
 });
 
 test('Kaldırılan üst bilgi kaydedilen dosyaya geri yazılmaz; değişmeyen üst bilgi biçimiyle yazılır', async () => {
