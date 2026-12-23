@@ -622,7 +622,7 @@
         const udfSayac = bosHarita();
 
         // --- içerik
-        const notlar = [], notMetni = (x, id) => cocuklar(x).find(n => nit(n, 'id') === id);
+        const notlar = [], notNo = new Map(), notMetni = (x, id) => cocuklar(x).find(n => nit(n, 'id') === id);
         let sonStil = null;
 
         /** Paragraf birden çok parçaya bölünebilir (satır sonu, sayfa sonu, metin kutusu); dönüş blok listesi. */
@@ -659,7 +659,7 @@
                     case 'hyperlink': case 'ins': case 'moveTo': case 'smartTag': case 'sdtContent': case 'customXml': case 'dir': case 'bdo': case 'sdt': case 'oMath': case 'oMathPara': icerik(c, f); break;
                     case 'AlternateContent': icerik(cocuk(c, 'Choice') || cocuk(c, 'Fallback'), f); break;
                     case 'drawing': case 'pict': case 'object': resimAra(c, f || R); break;
-                    case 'footnoteReference': case 'endnoteReference': { const no = notlar.length + 1, x = notMetni(ad(c) === 'footnoteReference' ? dipX : sonX, nit(c, 'id')); if (x) { notlar.push(x); parcaKoy(String(no), Object.assign({}, f, { superscript: true })); } break; }
+                    case 'footnoteReference': case 'endnoteReference': { const x = notMetni(ad(c) === 'footnoteReference' ? dipX : sonX, nit(c, 'id')); if (x) { if (!notNo.has(x)) notNo.set(x, notlar.push(x)); /* her not bir kez yazılır: kendine atıf yapan not döngüye girmez */ parcaKoy(String(notNo.get(x)), Object.assign({}, f, { superscript: true })); } break; }
                     default: if (/^m$|^(num|den|sup|sub|e|rad|deg|f|sSup|sSub|d|nary|func|fName|r)$/.test(ad(c))) icerik(c, f);
                 }
             };

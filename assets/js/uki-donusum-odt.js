@@ -231,6 +231,8 @@
 
         // --- paragraf
         const notlar = [];
+        // Tekrar sayıları iç içe tablolarda çarpılır: açılan hücrelerin toplam yükü belge başına sınırlıdır.
+        let butce = 1e6; const harca = n => { butce -= n; if (butce < 0) throw new Error('Belgedeki tablolar güvenle açılamayacak kadar büyük.'); };
         function paragraf(e, k) {
             const isim = nit(e, 'style-name'), z = zincir('paragraph', isim, k.bilgi), o = {}, v = varsayilan.paragraph;
             paragrafNit(o, cocuk(v, 'paragraph-properties')); const R = yaziTopla({ family: VARSAYILAN_YAZI, size: 12 }, v ? [v] : []);
@@ -280,16 +282,18 @@
             topla(e, false);
             const n = genler.length || 1; if (!satirlar.length) return [];
             if (n > 250) throw new Error('Belgedeki bir tablo desteklenenden çok sütun içeriyor.');
-            if (genler.some(g => !(g > 0))) { const rel = []; cocuklar(e, 'table-column').forEach(c => { const v = parseFloat(nz('table-column', c, 'table-column-properties')['rel-column-width']) || 0; for (let i = +(nit(c, 'number-columns-repeated') || 1); i > 0; i--) rel.push(v); }); for (let i = 0; i < n; i++) genler[i] = rel.every(v => v > 0) ? rel[i] : genler[i] || 100; }
+            if (genler.some(g => !(g > 0))) { const rel = []; cocuklar(e, 'table-column').forEach(c => { const v = parseFloat(nz('table-column', c, 'table-column-properties')['rel-column-width']) || 0; for (let i = Math.min(200, +(nit(c, 'number-columns-repeated') || 1)); i > 0 && rel.length < n; i--) rel.push(v); }); for (let i = 0; i < n; i++) genler[i] = rel.every(v => v > 0) ? rel[i] : genler[i] || 100; }
             const toplam = genler.reduce((a, b) => a + b, 0), genislik = olcu(T.width) || (toplam > 30 ? toplam : k.genislik);
             const izle = new Map(), rows = satirlar.map(({ e: tr, baslik }, ri) => {
                 const cells = []; let c = 0;
                 cocuklar(tr).forEach(x => {
                     const a = ad(x); if (a !== 'table-cell' && a !== 'covered-table-cell') return;
+                    const yuk = a === 'covered-table-cell' ? 1 : 1 + x.getElementsByTagName('*').length + x.textContent.length / 50;
                     for (let t = Math.min(200, +(nit(x, 'number-columns-repeated') || 1)); t > 0 && c < n; t--, c++) {
-                        if (a === 'covered-table-cell') continue;
+                        harca(yuk); if (a === 'covered-table-cell') continue;
                         const o = H(); zincir('table-cell', nit(x, 'style-name') || sutunVars[c], k.bilgi).forEach(s => { const p = cocuk(s, 'table-cell-properties'); if (p) for (const q of p.attributes) o[q.localName] = q.value; });
                         const al = y => o['border-' + y] !== undefined ? kenar(o['border-' + y]) : kenar(o.border), cs = Math.max(1, Math.min(n - c, U.sinirli(nit(x, 'number-columns-spanned'), 250))), rs = Math.max(1, Math.min(satirlar.length - ri, U.sinirli(nit(x, 'number-rows-spanned'), 1e4)));
+                        harca(rs * cs / 10);
                         const _k = { top: al('top'), bottom: al('bottom'), left: al('left'), right: al('right') };
                         const h = U.yeniHucre({ colSpan: cs, rowSpan: rs, blocks: bloklar(x, Object.assign({}, k, { icte: true, cerceveli: Object.values(_k).some(Boolean), zemin: renk(o['background-color']) || k.zemin, liste: null })).filter(b => b.type !== 'page-break') });
                         h._k = _k; cells.push(h); for (let i = 0; i < rs; i++) for (let j = 0; j < cs; j++) izle.set((ri + i) + '|' + (c + j), h);

@@ -2165,10 +2165,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 GELİŞTİRİCİ	: Gökhan TAŞÇI
 GÖREVİ	: Sakarya Yazı İşleri Müdürü (Sicil No: 139329)
-SÜRÜM	: v2.9.0 – 23 Aralık 2026
+SÜRÜM	: v2.9.1 – 24 Aralık 2026
 DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağlıdır.
 
-## BU SÜRÜMDE YENİ OLANLAR (v2.9.0)
+## BU SÜRÜMDE YENİ OLANLAR (v2.9.1)
+1. **Bozuk belgeler** — Kasıtlı olarak bozulmuş Word ve ODT dosyaları artık sekmeyi kilitlemez.
+
+## ÖNCEKİ SÜRÜM (v2.9.0)
 1. **Yeni düzen** — Komutlar resmî editördeki gibi Dosya, Giriş, Ekle, Görünüm, Biçim ve Araçlar sekmelerinde toplandı. Ek araçlar İnceleme, Tablo, Şablon ve 657 Araçları sekmelerinde.
 2. **Klasik UYAP görünümü** — Görünüm sekmesinden masaüstündeki UYAP Doküman Editörü'nün düzenine geçebilirsiniz.
 3. **Açıklamalar** — Seçtiğiniz metne açıklama ekleyin. UYAP Doküman Editörü ile karşılıklı okunur.
@@ -2227,7 +2230,7 @@ Sakarya Yazı İşleri Müdürü – 139329
         try {
             let text = '';
             try {
-                const response = await fetch('assets/data/surum-duyurusu.md?v=2.9.0');
+                const response = await fetch('assets/data/surum-duyurusu.md?v=2.9.1');
                 if (response.ok) text = await response.text();
             } catch (_) {}
             if (!text || !text.trim()) text = EMBEDDED_SURUM_DUYURUSU_MD;

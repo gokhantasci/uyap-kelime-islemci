@@ -80,3 +80,23 @@ test('çok bölümlü Word belgesinde en uzun bölümün sayfa düzeni ve üst b
   assert.ok(JSON.stringify(m.headerElement || m.headerInfo).includes('ÜST'));
   assert.ok(JSON.stringify(m.elements).includes('Tablo eki'));
 });
+
+test('kendine atıf yapan Word dipnotu döngüye girmez', { timeout: 20000 }, async () => {
+  const n = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', ref = id => `<w:r><w:footnoteReference w:id="${id}"/></w:r>`, z = new JSZip();
+  z.file('word/document.xml', `<w:document ${n}><w:body><w:p><w:r><w:t>Metin</w:t></w:r>${ref(1)}</w:p></w:body></w:document>`);
+  z.file('word/footnotes.xml', `<w:footnotes ${n}><w:footnote w:id="1"><w:p><w:r><w:t>Bir</w:t></w:r>${ref(1)}${ref(2)}</w:p></w:footnote><w:footnote w:id="2"><w:p><w:r><w:t>İki</w:t></w:r>${ref(1)}</w:p></w:footnote></w:footnotes>`);
+  const m = await D.docxOku(await z.generateAsync({ type: 'nodebuffer' }));
+  assert.deepEqual(Array.from(m.elements, p => Array.from(p.runs, r => r.text).join('')).slice(2), ['1 Bir12', '2 İki1']);
+});
+
+const odt = tablo => { const z = new JSZip(), ns = ['office', 'table', 'text', 'style'].map(a => `xmlns:${a}="urn:oasis:names:tc:opendocument:xmlns:${a}:1.0"`).join(' ');
+  z.file('mimetype', 'application/vnd.oasis.opendocument.text'); z.file('styles.xml', `<office:document-styles ${ns}/>`);
+  z.file('content.xml', `<office:document-content ${ns}><office:body><office:text>${tablo}</office:text></office:body></office:document-content>`); return z.generateAsync({ type: 'nodebuffer' }); };
+const T = (ic, sutun = 200, satir = 200) => `<table:table><table:table-column table:number-columns-repeated="${sutun}"/><table:table-row table:number-rows-repeated="${satir}"><table:table-cell table:number-columns-repeated="${sutun}">${ic}</table:table-cell></table:table-row></table:table>`;
+
+test('ODT tekrar sayıları sekmeyi kilitleyemez', { timeout: 40000 }, async () => {
+  await assert.rejects(D.odtOku(await odt(T(T(T('<text:p>x</text:p>'))))), /güvenle açılamayacak/);
+  const m = await D.odtOku(await odt(T('<text:p>x</text:p>', 3, 4))); assert.equal(m.elements[0].rows.length, 4); assert.equal(m.elements[0].rows[3].cells.length, 3);
+  const g = await D.odtOku(await odt('<table:table><table:table-column table:number-columns-repeated="999999999"/><table:table-row><table:table-cell><text:p>a</text:p></table:table-cell></table:table-row></table:table>'));
+  assert.equal(g.elements[0].columnCount, 200);
+});
