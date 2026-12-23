@@ -399,7 +399,7 @@
         const mBottom = ptOr(pp.bottomMargin, '15mm');
         const mLeft = ptOr(pp.leftMargin, '15mm');
 
-        const webId = liveCfg ? (liveCfg.showFooter ? liveCfg.webId : '') : (docModel.webId || '');
+        const webId = model ? (model.webId || '') : liveCfg ? (liveCfg.showFooter ? liveCfg.webId : '') : (docModel.webId || '');
         const footerHtml = webId
             ? `<footer class="udf-html-footer">UYAP Bilişim Sistemindeki bu dokümana http://vatandas.uyap.gov.tr adresinden <strong>${esc(webId)}</strong> ile erişebilirsiniz.</footer>`
             : '';
