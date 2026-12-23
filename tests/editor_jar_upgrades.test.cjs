@@ -16,6 +16,7 @@ function createEnv() {
   });
   const w = dom.window;
   w.JSZip = JSZip;
+    w.TextDecoder = TextDecoder;
   w.qrcode = () => ({ addData() {}, make() {}, getModuleCount() { return 21; }, isDark() { return false; } });
   const load = (name) => {
     const code = fs.readFileSync(path.resolve(__dirname, `../assets/js/${name}.js`), 'utf8');

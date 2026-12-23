@@ -66,15 +66,300 @@
         return (unsigned | 0);
     }
 
+    // ----------------------------------------------------
+    // PAKET AÇMA: eski ve yarım kalmış UDF dosyaları
+    // ----------------------------------------------------
+
     /**
-     * UDF Dosyasını (.udf - ZIP) çözümler.
+     * Deflate açıcı. Dizini olmayan paketlerde girdinin nerede bittiği ancak açarken anlaşılır;
+     * yarım kalan veride o ana kadar açılan bölüm döner (tam=false).
+     */
+    function deflateAc(src, bas) {
+        let pos = bas, bit = 0, bitAdet = 0, tam = false, adet = 0;
+        let cikti = new Uint8Array(65536);
+        const yaz = b => {
+            if (adet === cikti.length) {
+                if (adet >= 268435456) throw new Error('Paket içeriği çok büyük.');
+                const y = new Uint8Array(adet * 2); y.set(cikti); cikti = y;
+            }
+            cikti[adet++] = b;
+        };
+        const BITTI = {};
+        const al = n => {
+            while (bitAdet < n) {
+                if (pos >= src.length) throw BITTI;
+                bit |= src[pos++] << bitAdet; bitAdet += 8;
+            }
+            const v = bit & ((1 << n) - 1); bit >>>= n; bitAdet -= n; return v;
+        };
+        const agac = uz => {
+            const say = new Uint16Array(16), kay = new Uint16Array(16), sem = new Uint16Array(uz.length);
+            uz.forEach(u => { say[u]++; }); say[0] = 0;
+            for (let i = 1; i < 16; i++) kay[i] = kay[i - 1] + say[i - 1];
+            uz.forEach((u, i) => { if (u) sem[kay[u]++] = i; });
+            return { say, sem };
+        };
+        const coz = a => {
+            let kod = 0, ilk = 0, sira = 0;
+            for (let u = 1; u < 16; u++) {
+                kod |= al(1);
+                const n = a.say[u];
+                if (kod - n < ilk) return a.sem[sira + (kod - ilk)];
+                sira += n; ilk = (ilk + n) << 1; kod <<= 1;
+            }
+            throw BITTI;
+        };
+        const UZ = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+        const UZB = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+        const GE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+        const SIRA = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+        try {
+            let son = 0;
+            while (!son) {
+                son = al(1);
+                const tip = al(2);
+                if (tip === 0) {
+                    bit = 0; bitAdet = 0;
+                    if (pos + 4 > src.length) throw BITTI;
+                    let n = src[pos] | (src[pos + 1] << 8); pos += 4;
+                    while (n--) { if (pos >= src.length) throw BITTI; yaz(src[pos++]); }
+                    continue;
+                }
+                if (tip === 3) throw BITTI;
+                let harf, uzak;
+                if (tip === 1) {
+                    const u = [];
+                    for (let i = 0; i < 288; i++) u.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8);
+                    harf = agac(u); uzak = agac(new Array(30).fill(5));
+                } else {
+                    const nh = al(5) + 257, nu = al(5) + 1, nk = al(4) + 4, ku = new Array(19).fill(0), u = [];
+                    for (let i = 0; i < nk; i++) ku[SIRA[i]] = al(3);
+                    const ka = agac(ku);
+                    while (u.length < nh + nu) {
+                        const s = coz(ka);
+                        if (s < 16) u.push(s);
+                        else {
+                            const d = s === 16 ? u[u.length - 1] || 0 : 0;
+                            let n = s === 16 ? 3 + al(2) : s === 17 ? 3 + al(3) : 11 + al(7);
+                            while (n--) u.push(d);
+                        }
+                    }
+                    harf = agac(u.slice(0, nh)); uzak = agac(u.slice(nh, nh + nu));
+                }
+                for (;;) {
+                    const s = coz(harf);
+                    if (s === 256) break;
+                    if (s < 256) { yaz(s); continue; }
+                    if (s > 285) throw BITTI;
+                    const n = UZ[s - 257] + al(UZB[s - 257]);
+                    const g = coz(uzak);
+                    if (g > 29) throw BITTI;
+                    const geri = GE[g] + al(g < 4 ? 0 : (g >> 1) - 1);
+                    if (geri > adet) throw BITTI;
+                    for (let i = 0; i < n; i++) yaz(cikti[adet - geri]);
+                }
+            }
+            tam = true;
+        } catch (e) {
+            if (e !== BITTI) throw e;
+        }
+        return { veri: cikti.slice(0, adet), son: pos, tam };
+    }
+
+    /** Paketi resmî editör gibi baştan sona okur; sondaki dizin eksik veya bozuk olsa da girdiler çıkar. */
+    function paketiSirayaOku(b) {
+        const girdiler = {};
+        const u16 = i => b[i] | (b[i + 1] << 8);
+        const u32 = i => (u16(i) | (u16(i + 2) << 16)) >>> 0;
+        let i = 0, yarim = false;
+        const imza = k => b[k] === 0x50 && b[k + 1] === 0x4b && b[k + 2] === 3 && b[k + 3] === 4;
+        while (i + 30 <= b.length) {
+            if (!imza(i)) { i++; continue; }
+            const bayrak = u16(i + 6), yontem = u16(i + 8), boy = u32(i + 18), adUz = u16(i + 26);
+            const veriBas = i + 30 + adUz + u16(i + 28);
+            const ad = new TextDecoder('utf-8').decode(b.subarray(i + 30, i + 30 + adUz)).replace(/\\/g, '/');
+            if (veriBas > b.length) break;
+            if (yontem === 8) {
+                const r = deflateAc(b, veriBas);
+                if (!r.tam) yarim = true;
+                if (!girdiler[ad]) girdiler[ad] = r.veri;
+                i = Math.max(veriBas, r.son);
+            } else if (yontem === 0) {
+                let son = veriBas + boy;
+                if (bayrak & 8 && !boy) { son = veriBas; while (son < b.length && !(b[son] === 0x50 && b[son + 1] === 0x4b && (b[son + 2] === 7 || b[son + 2] === 1 || b[son + 2] === 3))) son++; }
+                if (son > b.length) { son = b.length; yarim = true; }
+                if (!girdiler[ad]) girdiler[ad] = b.slice(veriBas, son);
+                i = Math.max(veriBas, son);
+            } else i = veriBas;
+        }
+        return { girdiler, yarim };
+    }
+
+    /** İmza zarfındaki (CMS/PKCS#7) asıl belgeyi çıkarır; parçalı kodlanmış içeriği birleştirir. */
+    function imzaZarfiniAc(b) {
+        const oid = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x01];
+        let i = -1;
+        for (let k = 0; k < Math.min(b.length - 9, 4096); k++) {
+            if (oid.every((v, j) => b[k + j] === v)) { i = k + 9; break; }
+        }
+        if (i < 0) return null;
+        const parca = [];
+        const oku = (bas, son) => {
+            while (bas < son - 1) {
+                const etiket = b[bas++];
+                if (etiket === 0 && b[bas] === 0) return bas + 1;
+                let uz = b[bas++];
+                if (uz === 0x80) { bas = oku(bas, son); continue; }
+                if (uz > 0x80) { let n = uz & 0x7f; uz = 0; while (n--) uz = uz * 256 + b[bas++]; }
+                const bit = Math.min(bas + uz, son);
+                if (etiket & 0x20) oku(bas, bit); else if (etiket === 4) parca.push(b.subarray(bas, bit));
+                bas = bit;
+            }
+            return bas;
+        };
+        if (b[i] !== 0xa0) return null;
+        let uz = b[i + 1], bas = i + 2, son = b.length;
+        if (uz > 0x80) { let n = uz & 0x7f; uz = 0; while (n--) uz = uz * 256 + b[bas++]; son = Math.min(bas + uz, b.length); }
+        else if (uz < 0x80) son = Math.min(bas + uz, b.length);
+        oku(bas, son);
+        const boy = parca.reduce((t, p) => t + p.length, 0);
+        if (!boy) return null;
+        const cikti = new Uint8Array(boy); let yer = 0;
+        parca.forEach(p => { cikti.set(p, yer); yer += p.length; });
+        return cikti;
+    }
+
+    /** Dosyanın türünü adından değil içeriğinden anlar. */
+    function icerikTuru(b) {
+        if (!b || !b.length) return 'bos';
+        const bas = (...d) => d.every((v, i) => b[i] === v);
+        if (bas(0x50, 0x4b)) return 'zip';
+        if (bas(0x25, 0x50, 0x44, 0x46)) return 'pdf';
+        if (bas(0x1f, 0x8b)) return 'gzip';
+        if (bas(0xd0, 0xcf, 0x11, 0xe0)) return 'doc';
+        if (bas(0xff, 0xd8, 0xff) || bas(0x89, 0x50, 0x4e, 0x47) || bas(0x49, 0x49, 0x2a, 0) || bas(0x4d, 0x4d, 0, 0x2a) || bas(0x42, 0x4d) && b.length > 54) return 'resim';
+        if (b[0] === 0x30 && imzaZarfiniAc(b)) return 'imzali';
+        const metin = metneCevir(b.subarray(0, 4096)).replace(/^[\s\uFEFF\0]+/, '');
+        if (/^\{\\rtf/.test(metin)) return 'rtf';
+        if (/<template[\s>]/.test(metin) || /^<\?xml/.test(metin) && !/<html/i.test(metin)) return 'xml';
+        if (/^(<!doctype html|<html|<head|<body|<p[\s>]|<div)/i.test(metin) || /<html[\s>]/i.test(metin)) return 'html';
+        if (b.every(v => v === 0)) return 'sifir';
+        // Paketin önüne başka veri eklenmişse imza ilk 64 KB içinde aranır
+        for (let i = 1; i < Math.min(b.length - 4, 65536); i++) if (b[i] === 0x50 && b[i + 1] === 0x4b && b[i + 2] === 3 && b[i + 3] === 4) return 'zip';
+        return metin && !/[\0-\x08\x0e-\x1a]/.test(metin) ? 'metin' : 'bilinmiyor';
+    }
+
+    /** İçeriğe göre dosyayı açacak uzantı; uzantısı yanlış verilmiş dosyalar doğru okuyucuya gider. */
+    function gercekUzanti(b) {
+        const tur = icerikTuru(b);
+        if (tur !== 'zip') return { pdf: 'pdf', doc: 'doc', rtf: 'rtf', html: 'html', imzali: 'udf', gzip: 'udf' }[tur]
+            || (tur === 'xml' && /<template[\s>]/.test(metneCevir(b.subarray(0, 4096))) ? 'udf' : '');
+        let ham = '';
+        for (let i = 0; i < b.length; i += 32768) ham += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
+        if (/mimetypeapplication\/vnd\.oasis\.opendocument\.text/.test(ham)) return 'odt';
+        if (ham.includes('word/document.xml')) return 'docx';
+        return /content\.xml|\.udf/i.test(ham) ? 'udf' : '';
+    }
+
+    /** XML'i bildirilen kodlamayla, tutmuyorsa Türkçe Windows kodlamasıyla metne çevirir. */
+    function metneCevir(b) {
+        if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b);
+        if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
+        let ad = '';
+        for (let i = 0; i < Math.min(b.length, 120); i++) ad += String.fromCharCode(b[i]);
+        const bildirilen = (/^[^<]*<\?xml[^>]*encoding\s*=\s*["']([^"']+)/i.exec(ad) || [])[1];
+        if (bildirilen && !/^utf-?8$/i.test(bildirilen)) {
+            try { return new TextDecoder(bildirilen.toLowerCase()).decode(b); } catch (_) {}
+        }
+        const utf = new TextDecoder('utf-8').decode(b);
+        const bozuk = (utf.match(/\uFFFD/g) || []).length, saglam = (utf.match(/[\u0080-\uFFFC]/g) || []).length;
+        return bozuk > saglam ? new TextDecoder('windows-1254').decode(b) : utf;
+    }
+
+    async function baytlar(veri) {
+        if (typeof veri === 'string') return new TextEncoder().encode(veri);
+        if (veri && typeof veri.arrayBuffer === 'function') veri = await veri.arrayBuffer();
+        if (ArrayBuffer.isView(veri)) return new Uint8Array(veri.buffer, veri.byteOffset, veri.byteLength);
+        return new Uint8Array(veri);
+    }
+
+    const TUR_ADI = { pdf: 'PDF belgesi', doc: 'eski Word (.doc) belgesi', rtf: 'RTF belgesi', html: 'web sayfası', resim: 'resim', metin: 'düz metin dosyası' };
+
+    /**
+     * UDF paketini açar. Resmî editör zip olmayan dosyayı doğrudan XML sayar, zip'i de dizine bakmadan
+     * baştan okur; eski sürümlerle kaydedilen belgeler bu yüzden orada açılır. Aynı davranış burada da var.
+     */
+    async function udfPaketiAc(veri, derinlik = 0) {
+        let b = await baytlar(veri);
+        const tur = icerikTuru(b);
+        const yeniPaket = girdiler => { const z = new JSZip(); Object.keys(girdiler).forEach(k => z.file(k, girdiler[k])); return z; };
+        const hata = (mesaj, t) => { const e = new Error(mesaj); e.tur = t; return e; };
+        if (tur === 'bos' || tur === 'sifir') throw hata('Dosyanın içi boş. Belge kaydedilirken veya indirilirken yarım kalmış olabilir; dosyayı yeniden indirin.', tur);
+        if (tur === 'xml') return { zip: yeniPaket({ 'content.xml': b }), kaynak: 'xml' };
+        if (tur === 'gzip' && derinlik < 3) {
+            let i = 10; const f = b[3];
+            if (f & 4) i += 2 + (b[i] | (b[i + 1] << 8));
+            if (f & 8) { while (b[i++]); }
+            if (f & 16) { while (b[i++]); }
+            if (f & 2) i += 2;
+            return udfPaketiAc(deflateAc(b, i).veri, derinlik + 1);
+        }
+        if (tur === 'imzali' && derinlik < 3) {
+            const ic = await udfPaketiAc(imzaZarfiniAc(b), derinlik + 1);
+            if (!ic.zip.file('sign.sgn')) ic.zip.file('sign.sgn', b);
+            ic.kaynak = 'imzali';
+            return ic;
+        }
+        if (tur === 'zip') {
+            let zip = null;
+            try { zip = await JSZip.loadAsync(veri); } catch (_) {}
+            if (zip && zip.file('content.xml')) {
+                try { await zip.file('content.xml').async('uint8array'); return { zip, kaynak: 'zip' }; } catch (_) {}
+            }
+            const s = paketiSirayaOku(b), adlar = Object.keys(s.girdiler);
+            const icerik = adlar.find(a => /(^|\/)content\.xml$/i.test(a));
+            if (icerik) {
+                if (icerik !== 'content.xml') s.girdiler['content.xml'] = s.girdiler[icerik];
+                return { zip: yeniPaket(s.girdiler), kaynak: 'kurtarma', yarim: s.yarim };
+            }
+            // İndirilen paketin içinde asıl belge bir UDF olarak duruyor olabilir
+            const icUdf = adlar.filter(a => /\.udf$/i.test(a));
+            if (icUdf.length === 1 && derinlik < 3) return udfPaketiAc(s.girdiler[icUdf[0]], derinlik + 1);
+            if (adlar.some(a => /^word\//.test(a))) throw hata('Bu dosya UDF değil, Word belgesi.', 'docx');
+            if (s.girdiler.mimetype) throw hata('Bu dosya UDF değil, OpenDocument belgesi.', 'odt');
+            throw hata('Geçersiz UDF dosyası: Arşiv içinde content.xml bulunamadı.', 'zip');
+        }
+        throw hata(TUR_ADI[tur] ? 'Bu dosyanın uzantısı UDF, içeriği ise ' + TUR_ADI[tur] + '.' : 'Dosya okunamadı: içeriği UDF belgesine benzemiyor. Dosya bozulmuş veya şifrelenmiş olabilir.', tur);
+    }
+
+    /** Yarım kalmış content.xml'de metni ve tam kalan paragrafları kurtarır. */
+    function yarimXmliTamamla(xml) {
+        const m = /<content\s*>\s*(?:<!\[CDATA\[)?/.exec(xml);
+        if (!m) return null;
+        let metin = xml.slice(m.index + m[0].length);
+        const son = metin.search(/\]\]>|<\/content>/);
+        if (son >= 0) metin = metin.slice(0, son);
+        const kacis = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        let yer = 0, ogeler = '';
+        const satirlar = metin.split('\n');
+        satirlar.forEach((s, i) => {
+            const uz = s.length + (i < satirlar.length - 1 ? 1 : 0);
+            if (uz) ogeler += `<paragraph Alignment="0" resolver="hvl-default"><content resolver="hvl-default" startOffset="${yer}" length="${uz}" /></paragraph>`;
+            yer += uz;
+        });
+        return `<?xml version="1.0" encoding="UTF-8" ?><template format_id="1.8"><content>${kacis(metin)}</content><properties><pageFormat mediaSizeName="1" leftMargin="70.86" rightMargin="70.86" topMargin="70.86" bottomMargin="70.86" paperOrientation="1" headerFOffset="20.0" footerFOffset="20.0" /></properties><elements resolver="hvl-default">${ogeler}</elements><styles><style name="default" /><style name="hvl-default" family="Times New Roman" size="12" /></styles></template>`;
+    }
+
+    /**
+     * UDF Dosyasını (.udf) çözümler.
      */
     async function parseUdf(fileData) {
         if (typeof JSZip === 'undefined') {
             throw new Error('JSZip kütüphanesi yüklenemedi.');
         }
 
-        const zip = await JSZip.loadAsync(fileData);
+        const paket = await udfPaketiAc(fileData);
+        const zip = paket.zip;
         const contentXmlFile = zip.file('content.xml');
         if (!contentXmlFile) {
             throw new Error('Geçersiz UDF dosyası: Arşiv içinde content.xml bulunamadı.');
@@ -100,13 +385,22 @@
         let editorSettings = {};
         const settingsFile = zip.file('editor-settings.json');
         if (settingsFile) { try { const v = JSON.parse(await settingsFile.async('string')); if (v && typeof v === 'object') editorSettings = v; } catch (_) {} }
-        const xmlText = await contentXmlFile.async('string');
+        let xmlText = metneCevir(await contentXmlFile.async('uint8array')).replace(/^[\s\uFEFF\0]+/, '');
         const parser = new DOMParser();
-        const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+        let xmlDoc = parser.parseFromString(xmlText, 'text/xml');
 
         const parseError = xmlDoc.querySelector('parsererror');
+        let kurtarildi = '';
         if (parseError) {
-            throw new Error('XML Ayrıştırma Hatası: ' + parseError.textContent);
+            const tamam = yarimXmliTamamla(xmlText);
+            if (!tamam) throw new Error('Belgenin içeriği bozuk olduğu için okunamadı. ' + parseError.textContent.replace(/\s+/g, ' ').trim().slice(0, 160));
+            xmlText = tamam;
+            xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+            kurtarildi = 'Belgenin biçim bilgisi bozuktu; yalnız metni kurtarıldı.';
+        } else if (!xmlDoc.querySelector('template')) {
+            const e = new Error('Bu dosya bir XML dosyası, fakat UDF belgesi değil.');
+            e.tur = 'xml';
+            throw e;
         }
 
         const templateNode = xmlDoc.querySelector('template');
@@ -216,7 +510,9 @@
             originalXmlText: xmlText,
             sgnRawBytes,
             editorSettings,
-            zipInstance: zip
+            zipInstance: zip,
+            paketKaynagi: paket.kaynak,
+            kurtarildi
         };
     }
 
@@ -3123,6 +3419,9 @@ ${footerInner}
         argbToHex,
         hexToArgb,
         parseUdf,
+        icerikTuru,
+        gercekUzanti,
+        baytlar,
         parseDocx,
         udfModelToHtml,
         paragraphToDom,

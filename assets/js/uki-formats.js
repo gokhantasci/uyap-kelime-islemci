@@ -582,9 +582,16 @@
     }
 
     async function openAnyFile(file, handlers) {
-        const fname = (file.name || '').toLowerCase();
+        let fname = (file.name || '').toLowerCase();
         handlers = handlers || {};
         try {
+            // Uzantı yanlış olabilir: belge biçimlerinde dosyanın içeriği esas alınır
+            if (/\.(udf|usf|docx?|odt|rtf|pdf|html?|xml|p7s|imz)$/.test(fname) && window.UkiCore && window.UkiCore.gercekUzanti) {
+                const gercek = window.UkiCore.gercekUzanti(await window.UkiCore.baytlar(file));
+                if (gercek && !(gercek === 'html' && fname.endsWith('.xhtml'))) fname = 'belge.' + gercek;
+            }
+            if (/\.(usf|p7s|imz)$/.test(fname)) fname = 'belge.udf';
+            if (fname.endsWith('.doc')) throw new Error('Eski Word (.doc) biçimi tarayıcıda okunamıyor. Belgeyi Word’de .docx olarak kaydedin veya UDF Belge Stüdyosu ile açın.');
             if (fname.endsWith('.udf')) {
                 return handlers.loadUdfFile ? await handlers.loadUdfFile(file) : false;
             }

@@ -1873,7 +1873,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    async function loadDocxFile(file) {
+    async function loadDocxFile(file, shared = false) {
         try {
             setStatus('Word (.docx) belgesi açılıyor...');
             showToast('Word belgesi dönüştürülüyor...', 'info');
@@ -2046,7 +2046,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             setStatus('Hazır');
-            showToast(`"${file.name}" başarıyla açıldı.`, 'success');
+            showToast(udfModel.kurtarildi || `"${file.name}" başarıyla açıldı.`, udfModel.kurtarildi ? 'warning' : 'success');
             if (window.UkiAI && document.getElementById('ai-assistant-drawer')?.classList.contains('open')) {
                 window.UkiAI.runAnalysis();
             }
@@ -2058,7 +2058,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             console.error('UDF Açma Hatası:', err);
             setStatus('Hata');
-            showToast('Dosya açılırken hata oluştu: ' + err.message, 'error');
+            showToast(`"${file.name}" açılamadı. ` + err.message, 'error');
         }
     }
 
