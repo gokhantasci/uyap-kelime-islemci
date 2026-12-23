@@ -279,6 +279,8 @@
         let i = 0; m.forEach(r => { if (r) r.no = ++i; });
         return x => m.get(x.tur + '|' + x.w + '|' + x.h + '|' + x.veri);
     }
+    /** Alt bilgi, alt boşluğa sığmıyorsa gövdeyi yukarı itmesin. */
+    const kirpAltUzaklik = pp => Math.min(pp.footerFOffset, Math.max(12, pp.bottomMargin - 14));
     const sayfaOlculeri = pp => { const y = pp.paperOrientation === 2, w = y ? 841.89 : 595.28, h = y ? 595.28 : 841.89; return { w, h, yatay: y, ic: Math.max(72, w - pp.leftMargin - pp.rightMargin) }; };
 
     // ================================================================== DOCX yazıcı
@@ -396,7 +398,7 @@
             bagla('footer', 'default', bilgi('footer1.xml', 'footer', 'ftr', altIc(true)));
             if (ilkAyri) bagla('footer', 'first', bilgi('footer2.xml', 'footer', 'ftr', altIc(!(num && num.ilkteYok))));
         }
-        const altUzaklik = Math.min(pp.footerFOffset, Math.max(12, pp.bottomMargin - 14));
+        const altUzaklik = kirpAltUzaklik(pp);
         zip.file('word/document.xml', `${XML}<w:document ${NS}><w:body>${govde}<w:sectPr>${baglar}<w:pgSz w:w="${tw(o.w)}" w:h="${tw(o.h)}"${o.yatay ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${tw(pp.topMargin)}" w:right="${tw(pp.rightMargin)}" w:bottom="${tw(pp.bottomMargin)}" w:left="${tw(pp.leftMargin)}" w:header="${tw(pp.headerFOffset)}" w:footer="${tw(altUzaklik)}" w:gutter="0"/>${num && num.basla > 1 ? `<w:pgNumType w:start="${num.basla}"/>` : ''}${ilkAyri ? '<w:titlePg/>' : ''}</w:sectPr></w:body></w:document>`);
         butun.forEach(g => zip.file(`word/media/resim${g.no}.${g.uz}`, g.b));
         zip.file('word/_rels/document.xml.rels', `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${iliskiler.join('')}${resimIliskileri(cx.resimler)}</Relationships>`);
@@ -413,27 +415,133 @@
     const nit = (e, a) => { if (!e) return null; for (const n of e.attributes) if (n.localName === a || n.name === a || n.name.endsWith(':' + a)) return n.value; return null; };
     const deger = (e, a) => nit(cocuk(e, a), 'val');
     const acik = e => e ? !/^(0|false|off|none)$/i.test(nit(e, 'val') || '1') : undefined;
-    const xmlOku = (metin, dosya) => { const d = new window.DOMParser().parseFromString(metin.replace(/^\uFEFF/, ''), 'text/xml'); if (d.getElementsByTagName('parsererror').length) throw new Error(`Belgenin “${dosya}” bölümü bozuk olduğu için okunamadı.`); return d.documentElement; };
+    const xmlOku = metin => { const d = new window.DOMParser().parseFromString(metin.replace(/^\uFEFF/, ''), 'text/xml'); if (d.getElementsByTagName('parsererror').length) throw new Error('Belgenin bir bölümü bozuk olduğu için okunamadı.'); return d.documentElement; };
     const VURGU = { yellow: '#ffff00', green: '#00ff00', cyan: '#00ffff', magenta: '#ff00ff', blue: '#0000ff', red: '#ff0000', darkBlue: '#000080', darkCyan: '#008080', darkGreen: '#008000', darkMagenta: '#800080', darkRed: '#800000', darkYellow: '#808000', darkGray: '#808080', lightGray: '#c0c0c0', black: '#000000' };
     const renkOku = v => /^[0-9a-f]{6}$/i.test(v || '') ? '#' + v.toLowerCase() : null;
     const parlaklik = h => { const n = parseInt(String(h).slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000; };
     const buyuk = s => s.toLocaleUpperCase('tr-TR');
 
+    /** Paketi açar. Açılmış boyut, başlıkta yazan değere değil gerçekten çıkan bayta bakılarak bütün belge için sınırlanır. */
     async function paketAc(veri, gerekli, tur) {
         let zip; try { zip = await window.JSZip.loadAsync(veri); } catch (_) { throw new Error(`Bu dosya geçerli bir ${tur} belgesi değil ya da parola korumalı.`); }
-        let toplam = 0;
-        zip.forEach((_, f) => { toplam += (f._data && f._data.uncompressedSize) || 0; });
-        if (toplam > PAKET_SINIRI) throw new Error('Belgenin açılmış boyutu çok büyük; güvenlik nedeniyle açılmadı.');
-        if (!(gerekli instanceof RegExp ? Object.keys(zip.files).some(f => gerekli.test(f)) : zip.file(gerekli))) throw new Error(`Bu dosya geçerli bir ${tur} belgesi değil.`);
-        return zip;
+        const adlar = Object.keys(zip.files).filter(f => !zip.files[f].dir);
+        if (!adlar.some(f => gerekli.test(f))) throw new Error(`Bu dosya geçerli bir ${tur} belgesi değil.`);
+        let kalan = PAKET_SINIRI;
+        const bayt = f => new Promise((tamam, hata) => {
+            const parca = []; let n = 0, bitti = false;
+            const akim = zip.file(f).internalStream('uint8array');
+            akim.on('data', b => {
+                if (bitti) return;
+                n += b.length; kalan -= b.length;
+                if (kalan < 0) { bitti = true; akim.pause(); hata(new Error('Belgenin açılmış boyutu çok büyük; güvenlik nedeniyle açılmadı.')); return; }
+                parca.push(b);
+            }).on('error', e => { bitti = true; hata(e); }).on('end', () => { if (bitti) return; const t = new Uint8Array(n); let y = 0; for (const p of parca) { t.set(p, y); y += p.length; } tamam(t); }).resume();
+        });
+        return { adlar, var: f => adlar.includes(f), bayt: async f => adlar.includes(f) ? bayt(f) : null, xml: async f => adlar.includes(f) ? xmlOku(new window.TextDecoder().decode(await bayt(f))) : null };
+    }
+    const bosHarita = () => Object.create(null);
+    /** Word en çok 63 sütun yazar; daha büyüğü bozuk veya kötü niyetli dosyadır. */
+    const EN_COK_SUTUN = 63, sinirli = (v, en) => Math.min(en, Math.max(0, parseInt(v, 10) || 0));
+
+    // ------------------------------------------------------------------ okuyucuların ortak paragraf kurucusu
+    /** Metin akışını biriktirir: aynı biçimli komşular birleşir, satır ve sayfa sonları paragrafı böler. */
+    function akis(o, y) {
+        const cikti = []; let runs = [];
+        return {
+            koy(text, f, ek) {
+                if (!text && !ek) return;
+                const s = runs[runs.length - 1], b = { bold: !!f.bold, italic: !!f.italic, underline: !!f.underline, strikethrough: !!f.strikethrough, subscript: !!f.subscript, superscript: !!f.superscript, size: Math.max(1, Math.round(f.size || 12)), family: f.family || VARSAYILAN_YAZI, foreground: f.foreground || null, background: f.background || o.zemin || (y.zemin && f.foreground && parlaklik(f.foreground) > 200 ? y.zemin : null) };
+                if (s && !ek && !s.imageData && !s.barcodeData && !s._alan && ayniBicim(s, b)) s.text += text; else runs.push(yeniParca(Object.assign(b, { text }, ek)));
+            },
+            resim(g, w, h, f, aciklama) {
+                const b = /^UDF-BARKOD:(.+)$/.exec(aciklama || '');
+                if (b) this.koy('', f, { type: 'barcode', barcodeData: b[1] });
+                else if (g) this.koy(String.fromCharCode(184), f, { type: 'image', imageData: g.b64, imgWidth: String(yuv(w || g.w * 0.75 || 50)), imgHeight: String(yuv(h || g.h * 0.75 || 50)) });
+            },
+            bol(tur) { cikti.push({ runs, sonra: tur }); runs = []; },
+            bitti() { cikti.push({ runs, sonra: null }); runs = []; return cikti; },
+            get bos() { return !runs.length && !cikti.length; }
+        };
+    }
+    /**
+     * Çözülmüş paragraf özelliklerinden (o: punto cinsinden sol, sag, ilk, ust, alt, satir, kural, sekme, hiza, kes) model blokları kurar.
+     * imR: paragraf iminin yazı biçimi, N: numara bilgisi, y: { varsSekme, udfSayac, duzey, stilId, zemin, bilgi, bolumSonu }
+     */
+    function paragrafYap(cikti, o, imR, N, y) {
+        const VS = y.varsSekme || 36;
+        const sekme = new Map(); (o.sekme || []).forEach(t => { if (t.tur === 'clear') sekme.delete(Math.round(t.yer * 20)); else if (t.tur !== 'bar') sekme.set(Math.round(t.yer * 20), { yer: t.yer, hiza: { right: 'right', end: 'right', decimal: 'right', center: 'center' }[t.tur] || 'left' }); });
+        const boy = Math.max(1, ...cikti.flatMap(c => c.runs.map(r => r.size)), cikti.every(c => !c.runs.length) ? Math.round(imR.size || 12) : 0);
+        const LS = o.satir === undefined ? 0 : (o.kural === 'auto' ? o.satir / 12 : o.kural === 'exact' ? o.satir / (boy * 1.15) : Math.max(1, o.satir / (boy * 1.15))) - 1;
+        let sol = o.sol || 0, ilk = o.ilk || 0;
+        const p = { alignment: o.hiza || 'left', rightIndent: yuv(o.sag), spaceAbove: yuv(o.ust), spaceBelow: yuv(o.alt), lineSpacing: Math.max(0, yuv(LS, 1000)) };
+        if (o.baglam) { p._baglam = y.stilId; }
+        let onEk = null;
+        if (N) {
+            const f = Object.assign({}, imR, N.l.r), beklenen = N.madde ? 0 : (y.udfSayac[N.id] || 0) + 1;
+            if (N.tur && (N.madde || N.sayi === beklenen)) {
+                if (N.madde) Object.assign(p, { bulleted: true, bulletType: N.tur }); else { Object.assign(p, { numbered: true, numberType: N.tur, listId: N.id }); y.udfSayac[N.id] = N.sayi; }
+                p.listLevel = (y.duzey || 0) + 1; p.listColor = N.l.r.foreground || '';
+                // UYAP imi, metnin 12,5 punto soluna koyar; metnin yeri Word'dekiyle aynı kalır. Kendi yazdığımız 12,5 puntoluk pay geri alınır.
+                const durak = [...sekme.values()].find(s => s.yer > sol + ilk);
+                if (ilk < 0) { if (Math.abs(ilk + 12.5) > 0.11 && durak && Math.abs(durak.yer - (sol + ilk + 12.5)) < 0.11) { sekme.delete(Math.round(durak.yer * 20)); ilk += 12.5; } else ilk = 0; }
+                else ilk += durak && Math.abs(durak.yer - (sol + ilk + 12.5)) < 0.11 ? (sekme.delete(Math.round(durak.yer * 20)), 12.5) : 25;
+            } else if (N.metin.trim()) onEk = { metin: N.madde ? ({ '\uf0fc': '✓', '\uf0fb': '✗' }[N.metin] || (N.metin.charCodeAt(0) >= 0xf000 ? '•' : N.metin)) : N.metin, f: Object.assign({}, f, N.madde ? { family: 'Segoe UI Symbol' } : null), ek: N.l.ek };
+        }
+        if (onEk) { const a = akis(o, y); a.koy(onEk.metin, onEk.f); if (onEk.ek !== 'nothing') a.koy(onEk.ek === 'space' ? ' ' : '\t', onEk.f); cikti[0].runs = a.bitti()[0].runs.concat(cikti[0].runs); }
+        if (ilk < 0) Object.assign(p, { leftIndent: yuv(sol + ilk), hanging: yuv(-ilk) }); else Object.assign(p, { leftIndent: yuv(sol), firstLineIndent: yuv(ilk) });
+        let duraklar = [...sekme.values()].sort((a, b) => a.yer - b.yer);
+        const sekmeSayisi = c => c.runs.reduce((a, r) => a + (r.text || '').split('\t').length - 1, 0), enCok = Math.max(0, ...cikti.map(sekmeSayisi));
+        // Word asılı girintiyi sekme durağı sayar; özel duraklar bitince de belgenin varsayılan aralığına geçer.
+        if (enCok && ilk < 0 && !p.bulleted && !p.numbered && !duraklar.some(s => s.yer > sol + ilk && s.yer <= sol + 0.1)) duraklar.push({ yer: sol, hiza: 'left' });
+        const kendiDizisi = duraklar.length > 1 && Math.abs(duraklar[duraklar.length - 1].yer - duraklar[duraklar.length - 2].yer - 5) < 0.11;
+        if (enCok && !kendiDizisi && (duraklar.length ? enCok > duraklar.length || VS !== 72 : Math.abs(VS - 72) > 0.1)) {
+            const bas = duraklar.length ? Math.max(...duraklar.map(s => s.yer)) : 0;
+            for (let d = (Math.floor(bas / VS + 0.001) + 1) * VS, i = 0; d < 760 && i < 40; d += VS, i++) duraklar.push({ yer: d, hiza: 'left' });
+        }
+        Object.assign(p, tabSetYaz(duraklar));
+
+        const sonuc = [];
+        if (o.kes && !y.bilgi) sonuc.push({ type: 'page-break' });
+        cikti.forEach((c, i) => {
+            const q = yeniParagraf(Object.assign({}, p, { runs: c.runs }));
+            if (i > 0) { Object.assign(q, { spaceAbove: 0, firstLineIndent: 0, leftIndent: yuv(p.leftIndent + (p.hanging || 0)), hanging: 0, bulleted: false, numbered: false }); }
+            if (i < cikti.length - 1) q.spaceBelow = 0;
+            if (!c.runs.length) q.runs = [yeniParca({ text: '', bold: !!imR.bold, italic: !!imR.italic, size: Math.round(imR.size || 12), family: imR.family })];
+            const bosKes = c.sonra === 'sayfa' && !c.runs.length, artik = i > 0 && cikti[i - 1].sonra === 'sayfa' && !c.runs.length && i === cikti.length - 1;
+            if (!bosKes && !artik) sonuc.push(q);
+            if (c.sonra === 'sayfa') sonuc.push({ type: 'page-break' });
+        });
+        if (y.bolumSonu && !y.bilgi) sonuc.push({ type: 'page-break' });
+        // Tablo ve hücre sonlarındaki görünmez ara satır belgeye taşınmaz.
+        if (sonuc.length === 1 && !cikti[0].runs.length && o.kural === 'exact' && o.satir <= 2) { sonuc.length = 0; if (o.kes) sonuc.push({ type: 'page-break' }); }
+        return sonuc;
+    }
+
+    /** Word ve RTF numaralarını sayar: (numara kimliği, tanımı { aid, d: düzeyler, sifirla }, düzey) → im metni, sırası ve UYAP türü. */
+    function numaralayici() {
+    const sayac = bosHarita(), kullanilan = bosHarita(), listeNo = bosHarita();
+    return (num, n, duzey) => {
+        if (!n || !n.d[duzey]) return null;
+        const l = n.d[duzey], s = sayac[n.aid] = sayac[n.aid] || bosHarita();
+        if (!kullanilan[num]) { kullanilan[num] = true; Object.keys(n.sifirla).forEach(i => { delete s[i]; }); }
+        const yeni = s[duzey] === undefined;
+        s[duzey] = yeni ? l.basla : s[duzey] + 1;
+        Object.keys(s).forEach(i => { if (+i > duzey && (n.d[i] || {}).yenile !== '0') delete s[i]; });
+        const bicimle = (v, f) => { const t = { lowerLetter: 'NUMBER_TYPE_CHAR_SMALL_DOT', upperLetter: 'NUMBER_TYPE_CHAR_BIG_DOT', lowerRoman: 'NUMBER_TYPE_ROMAN_SMALL_DOT', upperRoman: 'NUMBER_TYPE_ROMAN_BIG_DOT' }[f]; return t ? C.formatNumberMarker(t, v).slice(0, -1) : f === 'decimalZero' ? String(v).padStart(2, '0') : f === 'none' ? '' : String(v); };
+        const madde = l.fmt === 'bullet', metin = madde ? l.metin : l.metin.replace(/%(\d)/g, (_, i) => { const d = n.d[i - 1] || l, v = s[i - 1] === undefined ? (s[i - 1] = d.basla) : s[i - 1]; return bicimle(v, d.fmt); });
+        const anahtar = n.aid + '_' + duzey;
+        if (yeni) listeNo[anahtar] = (listeNo[anahtar] || 0) + 1;
+        const m = l.metin.match(/^(\(?)%(\d)([.)\-–]?)$/), tur = madde ? imTuru(l.metin) : m && +m[2] === duzey + 1 ? sayiTuru(l.fmt, m[1], m[3].replace('–', '-')) : '';
+        return { l, madde, metin, sayi: s[duzey], tur, id: `${n.aid}${duzey ? '.' + duzey : ''}${listeNo[anahtar] > 1 ? '-' + listeNo[anahtar] : ''}`, ilk: yeni };
+    };
     }
 
     async function docxOku(veri) {
         const BELGE = /^word\/document\d*\.xml$/i, zip = await paketAc(veri, BELGE, 'Word (.docx)');
-        const oku = async f => { const z = zip.file(f); return z ? xmlOku(await z.async('string'), f) : null; };
-        const anaYol = Object.keys(zip.files).find(f => BELGE.test(f)), anaAd = anaYol.replace(/^word\//, '');
+        const oku = zip.xml;
+        const anaYol = zip.adlar.find(f => BELGE.test(f)), anaAd = anaYol.replace(/^word\//, '');
         const [belge, stilX, numX, ayarX, temaX, dipX, sonX] = await Promise.all([oku(anaYol), oku('word/styles.xml'), oku('word/numbering.xml'), oku('word/settings.xml'), oku('word/theme/theme1.xml'), oku('word/footnotes.xml'), oku('word/endnotes.xml')]);
-        const iliskiOku = async f => { const x = await oku(`word/_rels/${f}.rels`), m = {}; cocuklar(x).forEach(r => { m[r.getAttribute('Id')] = { hedef: r.getAttribute('Target') || '', dis: r.getAttribute('TargetMode') === 'External', tur: (r.getAttribute('Type') || '').split('/').pop() }; }); return m; };
+        const iliskiOku = async f => { const x = await oku(`word/_rels/${f}.rels`), m = bosHarita(); cocuklar(x).forEach(r => { m[r.getAttribute('Id')] = { hedef: r.getAttribute('Target') || '', dis: r.getAttribute('TargetMode') === 'External', tur: (r.getAttribute('Type') || '').split('/').pop() }; }); return m; };
 
         // --- yazı tipi teması
         const tema = {}; if (temaX) for (const [k, y] of [['major', 'majorFont'], ['minor', 'minorFont']]) { const f = temaX.getElementsByTagNameNS('*', y)[0]; tema[k] = f ? nit(cocuk(f, 'latin'), 'typeface') || '' : ''; }
@@ -475,7 +583,7 @@
                 case 'contextualSpacing': o.baglam = acik(c); break;
                 case 'pageBreakBefore': o.kes = acik(c); break;
                 case 'tabs': o.sekme = cocuklar(c, 'tab').map(t => ({ yer: tv(t, 'pos') || 0, tur: nit(t, 'val') })); break;
-                case 'numPr': { const n = deger(c, 'numId'), l = deger(c, 'ilvl'); if (n !== null) o.num = n; if (l !== null) o.duzey = +l || 0; break; }
+                case 'numPr': { const n = deger(c, 'numId'), l = deger(c, 'ilvl'); if (n !== null) o.num = n; if (l !== null) o.duzey = sinirli(l, 8); break; }
                 case 'shd': o.zemin = renkOku(nit(c, 'fill')); break;
                 case 'rPr': o.im = rPr(c); break;
                 case 'sectPr': o.bolum = c; break;
@@ -486,7 +594,7 @@
         const kenarOku = e => { const o = {}; cocuklar(e).forEach(c => { const v = nit(c, 'val'), k = { start: 'left', end: 'right' }[ad(c)] || ad(c); o[k] = !v || v === 'nil' || v === 'none' ? null : { kalin: Math.max(0.25, (parseFloat(nit(c, 'sz')) || 4) / 8), tur: /dot/i.test(v) && !/dash/i.test(v) ? 'borderStyle-dotted' : /dash/i.test(v) ? 'borderStyle-dashed' : '', renk: renkOku(nit(c, 'color')) || '' }; }); return o; };
 
         // --- stiller
-        const stiller = {}, ilkStil = {};
+        const stiller = bosHarita(), ilkStil = {};
         cocuklar(stilX, 'style').forEach(s => { const id = nit(s, 'styleId'), tur = nit(s, 'type') || 'paragraph'; stiller[id] = { id, tur, ata: deger(s, 'basedOn'), p: pPr(cocuk(s, 'pPr')), r: rPr(cocuk(s, 'rPr')), t: cocuk(s, 'tblPr'), kosul: cocuklar(s, 'tblStylePr') }; if (/^(1|true)$/.test(nit(s, 'default') || '')) ilkStil[tur] = id; });
         const zincir = id => { const l = [], g = new Set(); while (id && stiller[id] && !g.has(id)) { g.add(id); l.unshift(stiller[id]); id = stiller[id].ata; } return l; };
         const vars = cocuk(stilX, 'docDefaults'), varsR = rPr(cocuk(cocuk(vars, 'rPrDefault'), 'rPr')), varsP = pPr(cocuk(cocuk(vars, 'pPrDefault'), 'pPr'));
@@ -494,35 +602,21 @@
         const varsSekme = ayarX && cocuk(ayarX, 'defaultTabStop') ? tv(cocuk(ayarX, 'defaultTabStop'), 'val') || 36 : 36;
 
         // --- numaralar
-        const soyut = {}, numaralar = {};
+        const soyut = bosHarita(), numaralar = bosHarita();
         cocuklar(numX, 'abstractNum').forEach(a => { soyut[nit(a, 'abstractNumId')] = a; });
         const duzeyOku = l => ({ basla: parseInt(deger(l, 'start') ?? '1', 10), fmt: deger(l, 'numFmt') || 'decimal', metin: deger(l, 'lvlText') || '', p: pPr(cocuk(l, 'pPr')), r: rPr(cocuk(l, 'rPr')), ek: deger(l, 'suff') || 'tab', yenile: deger(l, 'lvlRestart') });
         const soyutDuzeyler = (a, derin = 0) => {
             const bag = deger(a, 'numStyleLink');
             if (bag && derin < 4) { const s = stiller[bag], n = s && s.p.num && cocuklar(numX, 'num').find(x => nit(x, 'numId') === s.p.num); const h = n && soyut[deger(n, 'abstractNumId')]; if (h && h !== a) return soyutDuzeyler(h, derin + 1); }
-            const d = {}; cocuklar(a, 'lvl').forEach(l => { d[nit(l, 'ilvl')] = duzeyOku(l); }); return d;
+            const d = bosHarita(); cocuklar(a, 'lvl').forEach(l => { d[nit(l, 'ilvl')] = duzeyOku(l); }); return d;
         };
         cocuklar(numX, 'num').forEach(n => {
-            const aid = deger(n, 'abstractNumId'), d = soyut[aid] ? soyutDuzeyler(soyut[aid]) : {}, o = {};
+            const aid = deger(n, 'abstractNumId'), d = soyut[aid] ? soyutDuzeyler(soyut[aid]) : bosHarita(), o = bosHarita();
             cocuklar(n, 'lvlOverride').forEach(v => { const i = nit(v, 'ilvl'), l = cocuk(v, 'lvl'), b = deger(v, 'startOverride'); if (l) d[i] = duzeyOku(l); if (b !== null) { if (d[i]) d[i] = Object.assign({}, d[i], { basla: +b }); o[i] = true; } });
             numaralar[nit(n, 'numId')] = { aid, d, sifirla: o };
         });
-        const sayac = {}, kullanilan = {}, listeNo = {};
-        function numaraVer(num, duzey) {
-            const n = numaralar[num]; if (!n || !n.d[duzey]) return null;
-            const l = n.d[duzey], s = sayac[n.aid] = sayac[n.aid] || {};
-            if (!kullanilan[num]) { kullanilan[num] = true; Object.keys(n.sifirla).forEach(i => { delete s[i]; }); }
-            const yeni = s[duzey] === undefined;
-            s[duzey] = yeni ? l.basla : s[duzey] + 1;
-            Object.keys(s).forEach(i => { if (+i > duzey && (n.d[i] || {}).yenile !== '0') delete s[i]; });
-            const bicimle = (v, f) => { const t = { lowerLetter: 'NUMBER_TYPE_CHAR_SMALL_DOT', upperLetter: 'NUMBER_TYPE_CHAR_BIG_DOT', lowerRoman: 'NUMBER_TYPE_ROMAN_SMALL_DOT', upperRoman: 'NUMBER_TYPE_ROMAN_BIG_DOT' }[f]; return t ? C.formatNumberMarker(t, v).slice(0, -1) : f === 'decimalZero' ? String(v).padStart(2, '0') : f === 'none' ? '' : String(v); };
-            const madde = l.fmt === 'bullet', metin = madde ? l.metin : l.metin.replace(/%(\d)/g, (_, i) => { const d = n.d[i - 1] || l, v = s[i - 1] === undefined ? (s[i - 1] = d.basla) : s[i - 1]; return bicimle(v, d.fmt); });
-            const anahtar = n.aid + '_' + duzey;
-            if (yeni) listeNo[anahtar] = (listeNo[anahtar] || 0) + 1;
-            const m = l.metin.match(/^(\(?)%(\d)([.)\-–]?)$/), tur = madde ? imTuru(l.metin) : m && +m[2] === duzey + 1 ? sayiTuru(l.fmt, m[1], m[3].replace('–', '-')) : '';
-            return { l, madde, metin, sayi: s[duzey], tur, id: `${n.aid}${duzey ? '.' + duzey : ''}${listeNo[anahtar] > 1 ? '-' + listeNo[anahtar] : ''}`, ilk: yeni };
-        }
-        const udfSayac = {};
+        const numaraVer = numaralayici();
+        const udfSayac = bosHarita();
 
         // --- içerik
         const notlar = [], notMetni = (x, id) => cocuklar(x).find(n => nit(n, 'id') === id);
@@ -536,26 +630,18 @@
             cizelge.forEach(s => { o = pBirlestir(o, s.p); Object.assign(R, s.r); });
             z.forEach(s => { if (s.p.num !== undefined) stilNum = s.p.num; if (s.p.duzey !== undefined) stilDuzey = s.p.duzey; });
             const num = dogrudan.num !== undefined ? dogrudan.num : stilNum, duzey = dogrudan.duzey !== undefined ? dogrudan.duzey : dogrudan.num !== undefined ? 0 : stilDuzey;
-            const N = num && num !== '0' ? numaraVer(num, duzey) : null;
+            const N = num && num !== '0' ? numaraVer(num, numaralar[num], duzey) : null;
             z.forEach(s => { if (N && s.p.num !== undefined && dogrudan.num === undefined) o = pBirlestir(o, N.l.p); o = pBirlestir(o, s.p); Object.assign(R, s.r); });
            
             if (N && dogrudan.num !== undefined) o = pBirlestir(o, N.l.p);
             o = pBirlestir(o, dogrudan);
             const imR = Object.assign({}, R, dogrudan.im || {});
 
-            const cikti = [], ekBloklar = []; let runs = [], sonra = null;
+            const ekBloklar = [], metin = akis(o, k), parcaKoy = metin.koy, bitir = metin.bol;
             const bicimle = b => { const y = Object.assign({}, R); zincir(b.stil).forEach(s => Object.assign(y, s.r)); Object.assign(y, b); return y; };
-            const parcaKoy = (text, f, ek) => { if (!text && !ek) return; const s = runs[runs.length - 1], b = { bold: !!f.bold, italic: !!f.italic, underline: !!f.underline, strikethrough: !!f.strikethrough, subscript: !!f.subscript, superscript: !!f.superscript, size: Math.max(1, Math.round(f.size || 12)), family: f.family || VARSAYILAN_YAZI, foreground: f.foreground || null, background: f.background || o.zemin || (k.zemin && f.foreground && parlaklik(f.foreground) > 200 ? k.zemin : null) }; if (s && !ek && !s.imageData && !s.barcodeData && !s._alan && ayniBicim(s, b)) s.text += text; else runs.push(yeniParca(Object.assign(b, { text }, ek))); };
-            const bitir = tur => { cikti.push({ runs, sonra: tur }); runs = []; };
             const alan = [];
             const metinGec = () => alan.every(a => a.sonuc);
             const alanBasi = kod => { const a = /^\s*(PAGE|NUMPAGES|SECTIONPAGES)\b/i.exec(kod); return a ? (a[1].toUpperCase() === 'PAGE' ? 'sayfa' : 'toplam') : ''; };
-            const resimKoy = (id, w, h, f, aciklama) => {
-                const b = /^UDF-BARKOD:(.+)$/.exec(aciklama || '');
-                if (b) { parcaKoy('', f, { type: 'barcode', barcodeData: b[1] }); return; }
-                const g = k.resimler[id]; if (!g) { k.eksikResim = true; return; }
-                parcaKoy(String.fromCharCode(184), f, { type: 'image', imageData: g.b64, imgWidth: String(yuv(w || g.w * 0.75 || 50)), imgHeight: String(yuv(h || g.h * 0.75 || 50)) });
-            };
             const icerik = (n, f) => {
                 for (const c of cocuklar(n)) switch (ad(c)) {
                     case 'r': { const b = rPr(cocuk(c, 'rPr')), y = bicimle(b); if (!y.gizli) icerik(c, y); else cocuklar(c, 'fldChar').forEach(x => icerik({ firstElementChild: x }, y)); break; }
@@ -579,59 +665,12 @@
                 gezici(n);
                 const olcu = n.getElementsByTagNameNS('*', 'extent')[0], tanim = n.getElementsByTagNameNS('*', 'docPr')[0], sekil = [...n.getElementsByTagNameNS('*', 'shape')][0], st = (sekil && sekil.getAttribute('style')) || '';
                 const punto = a => { const m = new RegExp('(?:^|;)\\s*' + a + ':\\s*([\\d.]+)(pt|in|cm|px)?').exec(st); return m ? m[1] * ({ in: 72, cm: 28.35, px: 0.75 }[m[2]] || 1) : 0; };
-                blip.forEach(b => resimKoy(nit(b, 'embed') || nit(b, 'id') || nit(b, 'link'), olcu ? nit(olcu, 'cx') / 12700 : punto('width'), olcu ? nit(olcu, 'cy') / 12700 : punto('height'), f, tanim && tanim.getAttribute('descr')));
+                blip.forEach(b => metin.resim(k.resimler[nit(b, 'embed') || nit(b, 'id') || nit(b, 'link')], olcu ? nit(olcu, 'cx') / 12700 : punto('width'), olcu ? nit(olcu, 'cy') / 12700 : punto('height'), f, tanim && tanim.getAttribute('descr')));
                 kutu.forEach(x => ekBloklar.push(...bloklar(x, k)));
             };
             icerik(e, null);
-            cikti.push({ runs, sonra: null });
-
-            // --- model paragrafı
-            const sekme = new Map(); (o.sekme || []).forEach(t => { if (t.tur === 'clear') sekme.delete(Math.round(t.yer * 20)); else if (t.tur !== 'bar') sekme.set(Math.round(t.yer * 20), { yer: t.yer, hiza: { right: 'right', end: 'right', decimal: 'right', center: 'center' }[t.tur] || 'left' }); });
-            const boy = Math.max(1, ...cikti.flatMap(c => c.runs.map(r => r.size)), cikti.every(c => !c.runs.length) ? Math.round(imR.size || 12) : 0);
-            const LS = o.satir === undefined ? 0 : (o.kural === 'auto' ? o.satir / 12 : o.kural === 'exact' ? o.satir / (boy * 1.15) : Math.max(1, o.satir / (boy * 1.15))) - 1;
-            let sol = o.sol || 0, ilk = o.ilk || 0;
-            const p = { alignment: o.hiza || 'left', rightIndent: yuv(o.sag), spaceAbove: yuv(o.ust), spaceBelow: yuv(o.alt), lineSpacing: Math.max(0, yuv(LS, 1000)) };
-            if (o.baglam) { p._baglam = stilId; }
-            let onEk = null;
-            if (N) {
-                const f = Object.assign({}, imR, N.l.r), beklenen = N.madde ? 0 : (udfSayac[N.id] || 0) + 1;
-                if (N.tur && (N.madde || N.sayi === beklenen)) {
-                    if (N.madde) Object.assign(p, { bulleted: true, bulletType: N.tur }); else { Object.assign(p, { numbered: true, numberType: N.tur, listId: N.id }); udfSayac[N.id] = N.sayi; }
-                    p.listLevel = duzey + 1; p.listColor = N.l.r.foreground || '';
-                    // UYAP imi, metnin 12,5 punto soluna koyar; metnin yeri Word'dekiyle aynı kalır. Kendi yazdığımız 12,5 puntoluk pay geri alınır.
-                    const durak = [...sekme.values()].find(s => s.yer > sol + ilk);
-                    if (ilk < 0) { if (Math.abs(ilk + 12.5) > 0.11 && durak && Math.abs(durak.yer - (sol + ilk + 12.5)) < 0.11) { sekme.delete(Math.round(durak.yer * 20)); ilk += 12.5; } else ilk = 0; }
-                    else ilk += durak && Math.abs(durak.yer - (sol + ilk + 12.5)) < 0.11 ? (sekme.delete(Math.round(durak.yer * 20)), 12.5) : 25;
-                } else if (N.metin.trim()) onEk = { metin: N.madde ? ({ '\uf0fc': '✓', '\uf0fb': '✗' }[N.metin] || (N.metin.charCodeAt(0) >= 0xf000 ? '•' : N.metin)) : N.metin, f: Object.assign({}, f, N.madde ? { family: 'Segoe UI Symbol' } : null), ek: N.l.ek };
-            }
-            if (onEk) { const s = runs; runs = []; parcaKoy(onEk.metin, onEk.f); if (onEk.ek !== 'nothing') parcaKoy(onEk.ek === 'space' ? ' ' : '\t', onEk.f); cikti[0].runs = runs.concat(cikti[0].runs); runs = s; }
-            if (ilk < 0) Object.assign(p, { leftIndent: yuv(sol + ilk), hanging: yuv(-ilk) }); else Object.assign(p, { leftIndent: yuv(sol), firstLineIndent: yuv(ilk) });
-            let duraklar = [...sekme.values()].sort((a, b) => a.yer - b.yer);
-            const sekmeSayisi = c => c.runs.reduce((a, r) => a + (r.text || '').split('\t').length - 1, 0), enCok = Math.max(0, ...cikti.map(sekmeSayisi));
-            // Word asılı girintiyi sekme durağı sayar; özel duraklar bitince de belgenin varsayılan aralığına geçer.
-            if (enCok && ilk < 0 && !p.bulleted && !p.numbered && !duraklar.some(s => s.yer > sol + ilk && s.yer <= sol + 0.1)) duraklar.push({ yer: sol, hiza: 'left' });
-            const kendiDizisi = duraklar.length > 1 && Math.abs(duraklar[duraklar.length - 1].yer - duraklar[duraklar.length - 2].yer - 5) < 0.11;
-            if (enCok && !kendiDizisi && (duraklar.length ? enCok > duraklar.length || varsSekme !== 72 : Math.abs(varsSekme - 72) > 0.1)) {
-                const bas = duraklar.length ? Math.max(...duraklar.map(s => s.yer)) : 0;
-                for (let y = (Math.floor(bas / varsSekme + 0.001) + 1) * varsSekme, i = 0; y < 760 && i < 40; y += varsSekme, i++) duraklar.push({ yer: y, hiza: 'left' });
-            }
-            Object.assign(p, tabSetYaz(duraklar));
-
-            const sonuc = [];
-            if (o.kes && !k.bilgi) sonuc.push({ type: 'page-break' });
-            cikti.forEach((c, i) => {
-                const y = yeniParagraf(Object.assign({}, p, { runs: c.runs }));
-                if (i > 0) { Object.assign(y, { spaceAbove: 0, firstLineIndent: 0, leftIndent: yuv(p.leftIndent + (p.hanging || 0)), hanging: 0, bulleted: false, numbered: false }); }
-                if (i < cikti.length - 1) y.spaceBelow = 0;
-                if (!c.runs.length) y.runs = [yeniParca({ text: '', bold: !!imR.bold, italic: !!imR.italic, size: Math.round(imR.size || 12), family: imR.family })];
-                const bosKes = c.sonra === 'sayfa' && !c.runs.length, artik = i > 0 && cikti[i - 1].sonra === 'sayfa' && !c.runs.length && i === cikti.length - 1;
-                if (!bosKes && !artik) sonuc.push(y);
-                if (c.sonra === 'sayfa') sonuc.push({ type: 'page-break' });
-            });
-            if (o.bolum && !k.bilgi && !/continuous/.test(deger(o.bolum, 'type') || '')) sonuc.push({ type: 'page-break' });
-            // Tablo ve hücre sonlarındaki görünmez ara satır belgeye taşınmaz.
-            if (sonuc.length === 1 && !cikti[0].runs.length && o.kural === 'exact' && o.satir <= 2) { sonuc.length = 0; if (o.kes) sonuc.push({ type: 'page-break' }); }
-            return sonuc.concat(ekBloklar);
+            const cikti = metin.bitti();
+            return paragrafYap(cikti, o, imR, N, { duzey, stilId, varsSekme, udfSayac, zemin: k.zemin, bilgi: k.bilgi, bolumSonu: !!o.bolum && !/continuous/.test(deger(o.bolum, 'type') || '') }).concat(ekBloklar);
         }
 
         function tablo(e, k) {
@@ -644,18 +683,19 @@
             const satirlar = [], satirAc = n => cocuklar(n).forEach(c => { if (ad(c) === 'tr') satirlar.push(c); else if (/^(sdt|sdtContent|ins|customXml)$/.test(ad(c))) satirAc(c); });
             satirAc(e);
             const ham = satirlar.map(tr => {
-                const tp = cocuk(tr, 'trPr'), h = []; let c = parseInt(deger(tp, 'gridBefore') || '0', 10);
+                const tp = cocuk(tr, 'trPr'), h = []; let c = sinirli(deger(tp, 'gridBefore'), EN_COK_SUTUN);
                 if (c) h.push({ bas: 0, son: c, bosluk: true });
                 const hucreAc = n => cocuklar(n).forEach(x => {
-                    if (ad(x) === 'tc') { const t = cocuk(x, 'tcPr'), g = Math.max(1, parseInt(deger(t, 'gridSpan') || '1', 10)), v = cocuk(t, 'vMerge'); h.push({ e: x, t, bas: c, son: c + g, gen: tv(cocuk(t, 'tcW'), 'w'), genTur: nit(cocuk(t, 'tcW'), 'type'), birles: v ? (nit(v, 'val') === 'restart' ? 'bas' : 'devam') : '' }); c += g; }
+                    if (ad(x) === 'tc') { const t = cocuk(x, 'tcPr'), g = Math.max(1, sinirli(deger(t, 'gridSpan'), EN_COK_SUTUN)), v = cocuk(t, 'vMerge'); h.push({ e: x, t, bas: c, son: c + g, gen: tv(cocuk(t, 'tcW'), 'w'), genTur: nit(cocuk(t, 'tcW'), 'type'), birles: v ? (nit(v, 'val') === 'restart' ? 'bas' : 'devam') : '' }); c += g; }
                     else if (/^(sdt|sdtContent|ins|customXml)$/.test(ad(x))) hucreAc(x);
                 });
                 hucreAc(tr);
-                const sonra = parseInt(deger(tp, 'gridAfter') || '0', 10); if (sonra) h.push({ bas: c, son: c + sonra, bosluk: true });
+                const sonra = sinirli(deger(tp, 'gridAfter'), EN_COK_SUTUN); if (sonra) h.push({ bas: c, son: c + sonra, bosluk: true });
                 return { tr, tp, h, sil: !!cocuk(tp, 'del') };
             }).filter(r => r.h.length && !r.sil);
             if (!ham.length) return [];
             const n = Math.max(...ham.map(r => r.h[r.h.length - 1].son));
+            if (n > EN_COK_SUTUN * 4) throw new Error('Belgedeki bir tablo desteklenenden çok sütun içeriyor.');
             while (genler.length < n) genler.push(0);
             genler = genler.slice(0, n);
             if (genler.some(g => !(g > 0))) { // ızgara eksikse genişlikler hücrelerden okunur
@@ -702,7 +742,7 @@
             }
             return l;
         }
-        const resimleriOku = async il => { const o = {}; for (const id in il) if (il[id].tur === 'image' && !il[id].dis) { const f = zip.file(('word/' + il[id].hedef.replace(/^\/word\//, '').replace(/^\.\//, '')).replace(/^word\/\.\.\//, '')) || zip.file(il[id].hedef.replace(/^\//, '')); if (!f) continue; const b = await f.async('uint8array'), g = resimBilgisi(b); if (g) o[id] = Object.assign({ b64: yazB64(b) }, g); } return o; };
+        const resimleriOku = async il => { const o = bosHarita(); for (const id in il) if (il[id].tur === 'image' && !il[id].dis) { const h = il[id].hedef, f = [('word/' + h.replace(/^\/word\//, '').replace(/^\.\//, '')).replace(/^word\/\.\.\//, ''), h.replace(/^\//, '')].find(zip.var); if (!f) continue; const b = await zip.bayt(f), g = resimBilgisi(b); if (g) o[id] = Object.assign({ b64: yazB64(b) }, g); } return o; };
 
         const govde = cocuk(belge, 'body'), bolum = cocuk(govde, 'sectPr') || [...belge.getElementsByTagNameNS('*', 'sectPr')].pop(), boy = cocuk(bolum, 'pgSz'), pay = cocuk(bolum, 'pgMar');
         const w = tv(boy, 'w') || 595.28, h = tv(boy, 'h') || 841.89, sol = (tv(pay, 'left') ?? 72) + (tv(pay, 'gutter') || 0), sag = tv(pay, 'right') ?? 72;
@@ -714,7 +754,7 @@
 
         // --- üst ve alt bilgi
         const ilkAyri = acik(cocuk(bolum, 'titlePg')) === true;
-        const basvuru = async (tur, yer) => { const r = cocuklar(bolum, tur + 'Reference').find(x => (nit(x, 'type') || 'default') === yer), il = r && iliski[nit(r, 'id')]; if (!il) return null; const dosya = il.hedef.replace(/^\/word\//, ''), x = await oku('word/' + dosya); if (!x) return null; const kk = { resimler: await resimleriOku(await iliskiOku(dosya)), genislik: k.genislik, bilgi: true }; return duzlestir(bloklar(x, kk)); };
+        const basvuru = async (tur, yer) => { const r = cocuklar(bolum, tur + 'Reference').find(x => (nit(x, 'type') || 'default') === yer), il = r && iliski[nit(r, 'id')]; if (!il) return null; const dosya = il.hedef.replace(/^\/word\//, ''); if (!/^[\w.-]+\.xml$/i.test(dosya)) return null; const x = await oku('word/' + dosya); if (!x) return null; const kk = { resimler: await resimleriOku(await iliskiOku(dosya)), genislik: k.genislik, bilgi: true }; return duzlestir(bloklar(x, kk)); };
         const dolu = l => !!l && l.some(p => p.runs.some(r => (r.text || '').trim() || r.imageData || r.barcodeData || r._alan));
         const ustler = { d: await basvuru('header', 'default'), f: ilkAyri ? await basvuru('header', 'first') : null }, altlar = { d: await basvuru('footer', 'default'), f: ilkAyri ? await basvuru('footer', 'first') : null };
         let ust = null, alt = null, webId = '';
@@ -788,6 +828,11 @@
         h.forEach(({ x }) => { delete x._k; });
         return t;
     }
+    /** Ortak kenar iki komşu hücreden yalnız birinde yazılı olabilir; izle: "satır|sütun" → hücre. */
+    function ortakKenarlar(izle, S, n) {
+        const es = (a, x, b, y) => { if (a && b && a !== b) { if (a._k[x] && !b._k[y]) b._k[y] = a._k[x]; else if (!a._k[x] && b._k[y]) a._k[x] = b._k[y]; } };
+        for (let i = 0; i < S; i++) for (let j = 0; j < n; j++) { es(izle.get(i + '|' + j), 'right', izle.get(i + '|' + (j + 1)), 'left'); es(izle.get(i + '|' + j), 'bottom', izle.get((i + 1) + '|' + j), 'top'); }
+    }
     /** UYAP tabloyu hep sayfa genişliğine yayar. Dar veya kaydırılmış tablo, çizgisiz boş sütunlarla aynı yerde tutulur. */
     function tabloyuYerlestir(t, genislik, { yer, girinti, kullanilir }) {
         if (!(kullanilir > 0) || !(genislik > 0)) return t;
@@ -806,7 +851,7 @@
 
     window.UkiDonusum = {
         docxYaz, docxOku, model: yeniModel,
-        _: { C, kacis, yuv, yeniParca, yeniParagraf, yeniHucre, yeniTablo, yeniModel, bilgiBolumu, sayfaNumarasiKoy, sayfaNumarasi, webYazisi, webAyikla, numaraAyikla, alanlariYaz, duzlestir, duzParcalar, bosBicim, bicimi, ayniBicim, sekmeler, tabSetYaz, listeler, gez, sayiBicimi, sayiTuru, imTuru, izgara, kenarlar, yalnizCerceveliTablo, hucreBloklari, satirBoyu, resimleriTopla, resimBilgisi, cozB64, yazB64, sayfaOlculeri, paketAc, xmlOku, ad, cocuk, cocuklar, nit, renkOku, parlaklik, tabloKenarligi, tabloyuYerlestir, baglamAraligi, VARSAYILAN_YAZI }
+        _: { C, kacis, yuv, yeniParca, yeniParagraf, yeniHucre, yeniTablo, yeniModel, bilgiBolumu, sayfaNumarasiKoy, sayfaNumarasi, webYazisi, webAyikla, numaraAyikla, alanlariYaz, duzlestir, duzParcalar, bosBicim, bicimi, ayniBicim, sekmeler, tabSetYaz, listeler, gez, sayiBicimi, sayiTuru, imTuru, izgara, kenarlar, yalnizCerceveliTablo, hucreBloklari, satirBoyu, resimleriTopla, resimBilgisi, cozB64, yazB64, sayfaOlculeri, paketAc, xmlOku, ad, cocuk, cocuklar, nit, renkOku, parlaklik, tabloKenarligi, tabloyuYerlestir, baglamAraligi, akis, paragrafYap, bosHarita, sinirli, numaralayici, ortakKenarlar, tw, kirpAltUzaklik, VARSAYILAN_YAZI }
     };
 
     /** Editördeki belge → model. Kayıt yolu ile aynı yoldan geçer; dışa aktarılan her biçim, kaydedilen UDF ile aynı içeriği taşır. */

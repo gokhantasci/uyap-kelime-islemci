@@ -152,6 +152,8 @@
     <script src="assets/vendor/jszip.min.js"></script>
     <script src="assets/js/uki-core.js"></script>
     <script src="assets/js/uki-donusum.js"></script>
+    <script src="assets/js/uki-donusum-odt.js"></script>
+    <script src="assets/js/uki-donusum-rtf.js"></script>
     <script>
         (function() {
             const params = new URLSearchParams(window.location.search);
@@ -196,7 +198,7 @@
                 editorEl.innerHTML = `
                     <div style="text-align:center; padding:40px 20px; color:#334155; font-family:sans-serif;">
                         <div style="font-size:32px; margin-bottom:8px;">⚠️</div>
-                        <h4 style="margin:0 0 8px 0; color:#ef4444;">${msg}</h4>
+                        <h4 style="margin:0 0 8px 0; color:#ef4444;"></h4>
                         <p style="color:#64748b; font-size:13px; max-width:440px; margin:0 auto 16px auto;">
                             Uzak sunucu CORS paylaşımına izin vermiyor olabilir veya bağlantı adresi geçersiz.
                         </p>
@@ -206,6 +208,7 @@
                         </div>
                     </div>
                 `;
+                editorEl.querySelector('h4').textContent = msg; // ileti belgeden gelen metin taşıyabilir
                 const btnSample = document.getElementById('btn-load-sample');
                 if (btnSample) {
                     btnSample.onclick = () => loadRemote('assets/data/ornek-belge.udf');
