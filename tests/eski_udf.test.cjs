@@ -65,6 +65,15 @@ test('Dizini eksik, yarım kalmış ve önüne veri eklenmiş paket açılır', 
     }
 });
 
+test('Önüne veri eklenmiş sıkıştırmasız paket, saat bilgisi ne olursa olsun paket sayılır', async () => {
+    for (let saat = 0; saat < 24; saat++) {
+        const z = await new JSZip().file('content.xml', xml(), { date: new Date(Date.UTC(2026, 11, 23, saat, saat * 2, saat * 2)) }).generateAsync({ type: 'nodebuffer', compression: 'STORE' });
+        const veri = Buffer.concat([Buffer.from('HTTP/1.1 200 OK\r\n\r\n'), z]);
+        assert.equal(C.icerikTuru(veri), 'zip', `saat ${saat}`);
+        await bekle(veri);
+    }
+});
+
 test('Paketin ortasından kesilen belgede metin kurtarılır', async () => {
     const z = await paket(xml().replace('</elements>', `<!--${Array.from({ length: 9000 }, (_, i) => (i * 7919) % 9973).join(' ')}--></elements>`));
     const m = await bekle(z.subarray(0, Math.floor(z.length * 0.6)), 'kurtarma');

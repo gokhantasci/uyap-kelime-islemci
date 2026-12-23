@@ -248,11 +248,12 @@
         if (b[0] === 0x30 && imzaZarfiniAc(b)) return 'imzali';
         const metin = metneCevir(b.subarray(0, 4096)).replace(/^[\s\uFEFF\0]+/, '');
         if (/^\{\\rtf/.test(metin)) return 'rtf';
+        // Paketin önüne başka veri eklenmişse imza ilk 64 KB içinde aranır.
+        // XML denetiminden önce gelir: sıkıştırılmamış pakette belge metni de okunur, imza ise XML içinde bulunamaz
+        for (let i = 1; i < Math.min(b.length - 4, 65536); i++) if (b[i] === 0x50 && b[i + 1] === 0x4b && b[i + 2] === 3 && b[i + 3] === 4) return 'zip';
         if (/<template[\s>]/.test(metin) || /^<\?xml/.test(metin) && !/<html/i.test(metin)) return 'xml';
         if (/^(<!doctype html|<html|<head|<body|<p[\s>]|<div)/i.test(metin) || /<html[\s>]/i.test(metin)) return 'html';
         if (b.every(v => v === 0)) return 'sifir';
-        // Paketin önüne başka veri eklenmişse imza ilk 64 KB içinde aranır
-        for (let i = 1; i < Math.min(b.length - 4, 65536); i++) if (b[i] === 0x50 && b[i + 1] === 0x4b && b[i + 2] === 3 && b[i + 3] === 4) return 'zip';
         return metin && !/[\0-\x08\x0e-\x1a]/.test(metin) ? 'metin' : 'bilinmiyor';
     }
 
