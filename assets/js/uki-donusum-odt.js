@@ -146,7 +146,7 @@
             case 'master-page': analar[nit(s, 'name')] = s; break;
             case 'font-face': yaziTipleri[nit(s, 'name')] = (nit(s, 'font-family') || '').replace(/['"]/g, ''); break;
         }
-        const zincir = (aile, isim, bilgi) => { const l = [], g = new Set(); while (isim && !g.has(isim) && g.size < 100) { g.add(isim); const s = (bilgi && stiller[aile + '|' + isim + '|b']) || stiller[aile + '|' + isim]; if (!s) break; l.unshift(s); isim = nit(s, 'parent-style-name'); } return l; };
+        const zincirler = new Map(), zincir = (aile, isim, bilgi) => { const anahtar = aile + '|' + isim + (bilgi ? '|b' : ''), hazir = zincirler.get(anahtar); if (hazir) return hazir; const l = [], g = new Set(); zincirler.set(anahtar, l); while (isim && !g.has(isim) && g.size < 100) { g.add(isim); const s = (bilgi && stiller[aile + '|' + isim + '|b']) || stiller[aile + '|' + isim]; if (!s) break; l.unshift(s); isim = nit(s, 'parent-style-name'); } return l; };
         const yazi = (e, taban) => {
             const o = {}; if (!e) return o;
             for (const n of e.attributes) { const v = n.value; switch (n.localName) {
@@ -232,8 +232,10 @@
         // --- paragraf
         const notlar = [];
         // Tekrar sayıları iç içe tablolarda çarpılır: açılan hücrelerin toplam yükü belge başına sınırlıdır.
-        let butce = 1e6 + 20 * icerik.getElementsByTagName('*').length; /* gerçekten uzun belge elenmez */ const harca = n => { butce -= n; if (butce < 0) throw new Error('Belgedeki tablolar güvenle açılamayacak kadar büyük.'); };
+        // Süre sınırı, hesaba katılmamış her çoğaltmayı da keser; okuma tek seferde yürüdüğü için sekme ondan uzun kilitlenmez.
+        let butce = Math.min(5e6, 1e6 + 20 * icerik.getElementsByTagName('*').length); /* gerçekten uzun belge elenmez */ const bitis = Date.now() + 30000, harca = n => { butce -= n; if (butce < 0 || Date.now() > bitis) throw new Error('Belgedeki tablolar güvenle açılamayacak kadar büyük.'); };
         function paragraf(e, k) {
+            harca(0);
             const isim = nit(e, 'style-name'), z = zincir('paragraph', isim, k.bilgi), o = {}, v = varsayilan.paragraph;
             paragrafNit(o, cocuk(v, 'paragraph-properties')); const R = yaziTopla({ family: VARSAYILAN_YAZI, size: 12 }, v ? [v] : []);
             let L = k.liste; const kendi = z.map(s => nit(s, 'list-style-name')).filter(x => x !== null).pop();
@@ -286,9 +288,9 @@
             if (genler.some(g => !(g > 0))) { const rel = []; cocuklar(e, 'table-column').forEach(c => { const v = parseFloat(nz('table-column', c, 'table-column-properties')['rel-column-width']) || 0; for (let i = Math.min(200, +(nit(c, 'number-columns-repeated') || 1)); i > 0 && rel.length < n; i--) rel.push(v); }); for (let i = 0; i < n; i++) genler[i] = rel.every(v => v > 0) ? rel[i] : genler[i] || 100; }
             const toplam = genler.reduce((a, b) => a + b, 0), genislik = olcu(T.width) || (toplam > 30 ? toplam : k.genislik);
             const izle = new Map(), rows = satirlar.map(({ e: tr, baslik }, ri) => {
-                const cells = []; let c = 0;
+                const cells = []; let c = 0; harca(1 + tr.childElementCount / 10);
                 cocuklar(tr).forEach(x => {
-                    const a = ad(x); if (a !== 'table-cell' && a !== 'covered-table-cell') return;
+                    if (c >= n) return; const a = ad(x); if (a !== 'table-cell' && a !== 'covered-table-cell') return;
                     const yuk = a === 'covered-table-cell' ? 1 : 1 + x.getElementsByTagName('*').length + x.textContent.length / 50;
                     for (let t = Math.min(200, +(nit(x, 'number-columns-repeated') || 1)); t > 0 && c < n; t--, c++) {
                         harca(yuk); if (a === 'covered-table-cell') continue;
@@ -308,6 +310,7 @@
             return (T['break-before'] === 'page' && !k.icte ? [{ type: 'page-break' }] : []).concat([yerli], T['break-after'] === 'page' && !k.icte ? [{ type: 'page-break' }] : []);
         }
         function bloklar(e, k) {
+            harca(0);
             const l = [];
             for (const c of e.tek ? [e.tek] : cocuklar(e)) switch (ad(c)) {
                 case 'p': case 'h': l.push(...paragraf(c, k)); break;

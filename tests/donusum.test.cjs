@@ -99,6 +99,8 @@ test('ODT tekrar sayıları sekmeyi kilitleyemez', { timeout: 40000 }, async () 
   const m = await D.odtOku(await odt(T('<text:p>x</text:p>', 3, 4))); assert.equal(m.elements[0].rows.length, 4); assert.equal(m.elements[0].rows[3].cells.length, 3);
   const bos = '<table:table><table:table-column table:number-columns-repeated="200"/><table:table-row table:number-rows-repeated="200"/></table:table>';
   await assert.rejects(D.odtOku(await odt(T(bos))), /güvenle açılamayacak/);
+  const kalabalik = '<table:table><table:table-column/><table:table-row table:number-rows-repeated="200">' + '<table:table-cell/>'.repeat(20000) + '</table:table-row></table:table>', t0 = Date.now();
+  await D.odtOku(await odt(kalabalik)); assert.ok(Date.now() - t0 < 15000);
   const g = await D.odtOku(await odt('<table:table><table:table-column table:number-columns-repeated="999999999"/><table:table-row><table:table-cell><text:p>a</text:p></table:table-cell></table:table-row></table:table>'));
   assert.equal(g.elements[0].columnCount, 200);
 });
@@ -110,4 +112,10 @@ test('binlerce dipnot ve uzun stil zinciri okumayı yavaşlatmaz', { timeout: 20
   z.file('word/styles.xml', `<w:styles ${n}>${no.map(i => `<w:style w:type="paragraph" w:styleId="s${i}"><w:basedOn w:val="s${i + 1}"/></w:style>`).join('')}</w:styles>`);
   const m = await D.docxOku(await z.generateAsync({ type: 'nodebuffer' })), p = m.elements[m.elements.length - 1];
   assert.equal(Array.from(p.runs, r => r.text).join(''), N + ' N0');
+});
+
+test('ODT okuma süre sınırını aşınca durur', async () => {
+  const veri = await odt('<text:p>a</text:p><text:p>b</text:p>'), asil = w.Date.now; let t = 0;
+  try { w.Date.now = () => (t += 20000); await assert.rejects(D.odtOku(veri), /güvenle açılamayacak/); } finally { w.Date.now = asil; }
+  assert.equal((await D.odtOku(veri)).elements.length, 2);
 });
