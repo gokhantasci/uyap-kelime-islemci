@@ -638,9 +638,11 @@
 
             const model = window.__ukiGetCurrentDocModel ? window.__ukiGetCurrentDocModel() : null;
             if (model) {
-                const yeni = leftVal || rightVal ? Object.assign({}, model.headerInfo, { left: leftVal, right: rightVal }) : null;
+                const eski = model.headerInfo || {}, ayni = (eski.left || '').trim() === leftVal && (eski.right || '').trim() === rightVal;
+                // Metin değiştiyse özgün paragraflar eskimiştir; silinen yazı dosyada kalmasın
+                const yeni = ayni ? model.headerInfo : leftVal || rightVal ? { left: leftVal, right: rightVal, startPage: curStart } : null;
                 model.headerInfo = yeni;
-                if (!yeni) model.headerElement = null;
+                if (!ayni) model.headerElement = null;
                 if (model.pageProperties) model.pageProperties.headerInfo = yeni;
             }
             if (typeof window.showToast === 'function') {
@@ -733,6 +735,9 @@
             activeInlineEdit = null;
 
             cfg.footerParas = [{ tabSet: '', runs: [{ text: textVal, fontName: 'Times New Roman', size: 11 }] }];
+            // Kaydedilen dosya belge modelinden yazılır; düzenleme oraya da işlenir
+            const belge = window.__ukiGetCurrentDocModel ? window.__ukiGetCurrentDocModel() : null;
+            if (belge) belge.footerElement = Object.assign({ type: 'footer', attrs: {} }, belge.footerElement, { paragraphs: cfg.footerParas });
             cfg.footerEl = true;
             cfg.showFooter = true;
             try { document.dispatchEvent(new (window.Event || Event)('uki-document-change')); } catch(e) {}

@@ -29,3 +29,15 @@ test('Kaldırılan üst bilgi kaydedilen dosyaya geri yazılmaz; değişmeyen ü
   const xml = await yaz({ left: 'Davacı: Ayşe YILMAZ', right: '', startPage: 1 });
   assert.match(xml, /<header[^>]*><paragraph[^>]*><content[^>]*\/><content[^>]*bold="true"/);
 });
+
+test('KVKK: ad iki üst bilgi paragrafına bölünmüşse ve alt bilgi ekranda değiştirilmişse de eski metin geri gelmez', () => {
+  const w = ortam(), ed = w.document.getElementById('editor');
+  const headerElement = { startPage: 1, attrs: {}, paragraphs: [{ alignment: 'left', runs: [run('Ayşe')] }, { alignment: 'left', runs: [run('YILMAZ')] }] };
+  const docModel = { headerElement, footerElement: null, headerInfo: w.UkiCore.extractHeaderInfo(headerElement), pageProperties: {} };
+  const footerParas = [{ runs: [run('Ayşe '), run('YILMAZ')] }];
+  let ekran = { left: 'Ayşe YILMAZ', right: '', startPage: 1 };
+  w.UkiPages = { getHeader: () => ({ ...ekran }), setHeader(h) { ekran = h; }, getConfig: () => ({ footerParas }), setPageNumber() {}, setFooter() {}, repaginate() {} };
+  w.UkiKvkk.applyRedaction(ed, [{ original: 'Ayşe YILMAZ', replacement: 'A. Y.' }], { stripMeta: true, docModel, onPurgeMeta() {} });
+  assert.equal(ekran.left, 'A. Y.');
+  assert.ok(!/YILMAZ/.test(JSON.stringify([docModel, footerParas])), JSON.stringify(docModel));
+});

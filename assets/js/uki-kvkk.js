@@ -1349,10 +1349,17 @@
             }
             if (canli) {
                 const degisti = alanlar(canli, YAN);
-                if (docModel) docModel.headerInfo = Object.assign({}, docModel.headerInfo, canli);
+                if (docModel) {
+                    // Ekrandaki metin esastır. Özgün paragraflar (biçimiyle) yalnız ekrandaki metinle birebir aynıysa kalır; ad iki paragrafa bölünmüş olabilir.
+                    const oz = docModel.headerElement && window.UkiCore && window.UkiCore.extractHeaderInfo ? window.UkiCore.extractHeaderInfo(docModel.headerElement) : null;
+                    const ayni = oz && YAN.every(k => (oz[k] || '').trim() === (canli[k] || '').trim());
+                    docModel.headerInfo = ayni ? Object.assign({}, oz, canli) : Object.assign({}, canli);
+                    if (!ayni) docModel.headerElement = null;
+                }
                 if (degisti && P.setHeader) P.setHeader(canli);
             }
             const ayar = P && P.getConfig ? P.getConfig() : null;
+            if (ayar && Array.isArray(ayar.footerParas) && !(docModel && docModel.footerElement && docModel.footerElement.paragraphs === ayar.footerParas)) bolum({ paragraphs: ayar.footerParas });
             if (ayar && alanlar(ayar, NUMARA) && P.setPageNumber) P.setPageNumber({ showPageNumber: ayar.showPageNumber, pageNumberForeStr: ayar.pageNumberForeStr, pageNumberAfterStr: ayar.pageNumberAfterStr });
             return adet;
         },
