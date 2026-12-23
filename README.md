@@ -186,7 +186,19 @@ python print_to_udf.py --daemon
 
 ---
 
-## 🆕 Son Sürüm: v2.8.1 (Aralık 2026)
+## 🆕 Son Sürüm: v2.9.0 (Aralık 2026)
+
+- **Yeni düzen** — Komutlar resmî editördeki gibi Dosya, Giriş, Ekle, Görünüm, Biçim ve Araçlar sekmelerinde toplandı. Ek araçlar İnceleme, Tablo, Şablon ve 657 Araçları sekmelerinde.
+- **Klasik UYAP görünümü** — Görünüm sekmesinden masaüstündeki UYAP Doküman Editörü'nün düzenine geçebilirsiniz.
+- **Açıklamalar** — Seçtiğiniz metne açıklama ekleyin. UYAP Doküman Editörü ile karşılıklı okunur.
+- **Değişiklikleri izle** — Eklenen, silinen ve değişen paragrafları yan panelde görün; tek tek kabul edin veya geri alın.
+- **Listeler ve tablolar** — Madde imi, numaralı liste, hücre birleştirme ve bölme UDF'ye UYAP biçimiyle yazılır.
+- **Makro ve Kişisel sekme** — Tekrarlanan işleri kaydedip çalıştırın. Bir düğmeye sağ tıklayarak Kişisel sekmesine ekleyin.
+- **Dönüştürme** — Word, ODT, RTF ve HTML dönüşümü yenilendi. İmza bloklarında tablo çizgisi, metinde fazladan boşluk oluşmaz.
+- **Eski dosyalar** — Eski editörle kaydedilmiş veya uzantısı yanlış UDF dosyaları açılır.
+- **KVKK** — Karartma, açıklamaları ve dosyanın içinde saklanan sicil ile doğrulama kodunu da temizler.
+
+### Önceki sürüm v2.8.1 (Aralık 2026)
 
 - Yerleşim kuralları (satır yüksekliği, satır sonu, girinti, tablo, liste, sayfa sonu, üst/alt bilgi, sayfa numarası) kurulu UYAP Doküman Editörü'nün PDF çıktısıyla ölçülerek eşlendi; kurallar `tests/uyap_olcu.test.cjs` içinde sabit.
 - Barkod UYAP gibi Code 39 basılır; yatay belgeler yazdırılırken kesilmez.

@@ -68,13 +68,13 @@ test('E-imzala: belge uygulamaya tek kullanımlık anahtarla gider, PIN sayfada 
   w.UkiEsign.open();
   const dugme = [...w.document.querySelectorAll('button')].find(b => b.textContent === 'Uygulamada aç ve imzala');
   assert.ok(dugme, w.document.body.textContent.slice(0, 400)); assert.equal(w.document.querySelectorAll('input[type=password]').length, 0);
-  const bas = async () => { dugme.click(); await new Promise(r => setTimeout(r, 60)); return w.document.querySelector('[role=status]').textContent; };
-  assert.match(await bas(), /uyuşmuyor/); assert.equal(indi, 0);
+  const bas = async bek => { dugme.click(); let s = ''; for (let i = 0; i < 150; i++) { await new Promise(r => setTimeout(r, 20)); s = w.document.querySelector('[role=status]').textContent; if (bek.test(s)) break; } return s; };
+  assert.match(await bas(/uyuşmuyor/), /uyuşmuyor/); assert.equal(indi, 0);
   durum = 'uyusuyor';
   donen = null; // imza içermeyen yanıt
-  assert.match(await bas(), /imza gelmedi/); assert.equal(indi, 0);
+  assert.match(await bas(/imza gelmedi/), /imza gelmedi/); assert.equal(indi, 0);
   donen = 'BAŞKA BELGE'; // karşı tarafın gönderdiği metin değil, bizim belgemiz kaydedilir
-  assert.match(await bas(), /Belge imzalandı.*AYŞE ÖRNEK/); assert.equal(indi, 1);
+  assert.match(await bas(/Belge imzalandı.*AYŞE ÖRNEK/), /Belge imzalandı.*AYŞE ÖRNEK/); assert.equal(indi, 1);
   assert.equal(await (await JSZip.loadAsync(await sonBlob.arrayBuffer())).file('content.xml').async('string'), 'BELGE');
   const g = istekler.filter(x => x.url.endsWith('/imzala'));
   assert.equal(g.length, 3); assert.ok(g.every(x => x.url.includes(':56571/')));

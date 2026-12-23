@@ -13,7 +13,7 @@ Aşağıdaki özellikler, UYAP masaüstü JAR arşivlerindeki sınıflar (`tr.co
 | :--- | :--- | :--- | :--- |
 | **Yeni Belge** | Boş UYAP çalışma belgesi oluşturma (`Ctrl+N`) | `new.png`, `newBig.png` |  Tamamlandı |
 | **UDF Belge Aç** | Diskten şifresiz veya imzalı `.udf` arşivini açma (`Ctrl+O`) | `open.png`, `openBig.png` |  Tamamlandı |
-| **Yedeklerden Belge Aç** | Çökme kurtarma ve otomatik yedeklenen belgeleri açma | `openBackups.png` | ⏳ Faz 2 (IndexedDB yedekleme) |
+| **Yedeklerden Belge Aç** | Çökme kurtarma ve otomatik yedeklenen belgeleri açma | `openBackups.png` | ✅ Tamamlandı (v2.9.0) |
 | **UDF Kaydet** | Düzenlenen içeriği UDF 1.8 standart XML arşivi olarak indirme (`Ctrl+S`) | `save.png`, `saveBig.png` |  Tamamlandı |
 | **Word (.docx) İndir** | Web editördeki kararı/metni doğrudan Microsoft Word belgesi olarak indirme | JSZip OpenXML |  Tamamlandı |
 | **Word (.docx) Aç (Tersine İçe Aktarım)** | Bilgisayardaki Word (.docx) belgelerini doğrudan web editörde açma, düzenleme ve UDF'e çevirme | JSZip OpenXML DOM |  Tamamlandı |
@@ -22,8 +22,8 @@ Aşağıdaki özellikler, UYAP masaüstü JAR arşivlerindeki sınıflar (`tr.co
 | **Yazdır / Print to PDF** | Tarayıcı yazdırma ve PDF çıktı üretimi (`Ctrl+P`) | `print.png`, `printBig.png` |  Tamamlandı |
 | **Toplu Belge Yazdırma** | Birden çok UDF belgesini sırayla kuyruğa alma | `printBatch.png` | ⏳ Faz 2 |
 | **İmzalı Belge Dışa Aktar** | Elektronik imzalı haliyle paketi dışa aktarma | `exportSignedDocBig.png` |  Tamamlandı |
-| **E-Posta Eki Yap** | Belgeyi varsayılan e-posta istemcisine ek olarak verme | `attachtomail.png` | ⏳ Faz 2 (`mailto:` URI) |
-| **Gizli Belge Şifreleme** | Belgeyi parola ile AES-256 kriptolayarak kaydetme | `secretDocument.png` | ⏳ Faz 3 (WebCrypto API) |
+| **E-Posta Eki Yap** | Belgeyi varsayılan e-posta istemcisine ek olarak verme | `attachtomail.png` | ✅ Tamamlandı (v2.9.0) |
+| **Gizli Belge Şifreleme** | Belgeyi parola ile AES-256 kriptolayarak kaydetme | `secretDocument.png` | ⏳ E-imza kartıyla birlikte (resmî editör alıcı sertifikasıyla şifreler) |
 | **Belge Özellikleri** | Yazar, oluşturulma tarihi, şablon tipi meta bilgileri | `ini.png` |  Tamamlandı (`documentproperties.xml`) |
 
 ### 1.2. Düzen (Edit) & Arama İşlemleri
@@ -35,7 +35,7 @@ Aşağıdaki özellikler, UYAP masaüstü JAR arşivlerindeki sınıflar (`tr.co
 | **Biçimi Temizle** | Seçili metindeki tüm özel stilleri varsayılana döndürme | `clean.png`, `clearFormat.png` |  Tamamlandı |
 | **Tümünü Seç** | Tüm belge içeriğini seçme (`Ctrl+A`) | `selectAll.png` |  Tamamlandı |
 | **Bul ve Değiştir** | Belge içi metin arama ve toplu değiştirme (`Ctrl+F`, `Ctrl+H`) | `find.png`, `replace.png`, `replaceText.png` |  Tamamlandı (UYAP Modalı) |
-| **Kısayol Metinler (AutoText)** | Sık kullanılan resmî ibareleri kısayol koduyla otomatik tamamlama | `autoText.png`, `textShortCut.png` | ⏳ Faz 2 |
+| **Kısayol Metinler (AutoText)** | Sık kullanılan resmî ibareleri kısayol koduyla otomatik tamamlama | `autoText.png`, `textShortCut.png` | ✅ Tamamlandı (v2.9.0) |
 
 ### 1.3. Görünüm (View) & Tema
 | Özellik | Açıklama | Masaüstü İkon/Kaynak | Mevcut Web Durumu |
@@ -57,13 +57,13 @@ Aşağıdaki özellikler, UYAP masaüstü JAR arşivlerindeki sınıflar (`tr.co
 | **İtalik (Italic)** | Metni eğik yapma (`Ctrl+T` UYAP veya `Ctrl+I`) | `italic.png` |  Tamamlandı |
 | **Altı Çizili (Underline)** | Metnin altını çizme (`Shift+Ctrl+A` UYAP veya `Ctrl+U`) | `underline.png` |  Tamamlandı |
 | **Üstü Çizili (Strikethrough)** | Metnin üstünü çizme | `strikeThrough.png` |  Tamamlandı |
-| **Alt Simge / Üst Simge** | Formül ve dipnotlar için subscript / superscript | `subScript.png`, `superScript.png` | ⏳ Faz 2 |
+| **Alt Simge / Üst Simge** | Formül ve dipnotlar için subscript / superscript | `subScript.png`, `superScript.png` | ✅ Tamamlandı (v2.9.0) |
 | **Yazı Rengi & Vurgu Rengi** | Metin rengi ve metin arka plan fosforlu vurgusu | `textColor.png`, `editColorsBig.png` |  Tamamlandı |
-| **Büyük/Küçük Harf Dönüştür** | TÜMÜ BÜYÜK, tümü küçük, Baş Harfleri Büyük, Harfleri Tersine Çevir | `toUpperCase.png`, `changeCaseLower.png`, `switchLetters.png` | ⏳ Faz 2 |
+| **Büyük/Küçük Harf Dönüştür** | TÜMÜ BÜYÜK, tümü küçük, Baş Harfleri Büyük, Harfleri Tersine Çevir | `toUpperCase.png`, `changeCaseLower.png`, `switchLetters.png` | ✅ Tamamlandı (v2.9.0) |
 | **Paragraf Hizalama** | Sola (`Ctrl+L`), Ortala (`Ctrl+E`), Sağa (`Ctrl+R`), İki Yana Yasla (`Ctrl+J`) | `alignLeft.png`, `alignCenter.png`, `alignRight.png`, `alignJustify.png` |  Tamamlandı |
 | **Girinti Yönetimi** | Girintiyi Artır, Girintiyi Azalt, İlk Satır Girintisi (`Shift+Ctrl+Q`) | `increaseIndent.png`, `decreaseIndent.png` |  Tamamlandı |
 | **Satır Aralığı (Line Spacing)** | 1.0 (Tek), 1.15, 1.5, 2.0 (Çift) satır aralığı | `lineGap.png` |  Tamamlandı (Paragraf Ayarları Modalı) |
-| **Madde İmleri & Numaralandırma** | Liste türleri (Nokta, Roma rakamı, Alfabetik, Çok düzeyli) | `bullet2.png`, `number.png`, `numberType1..8.png`, `mlListType1..5.png` | ⏳ Faz 2 |
+| **Madde İmleri & Numaralandırma** | Liste türleri (Nokta, Roma rakamı, Alfabetik, Çok düzeyli) | `bullet2.png`, `number.png`, `numberType1..8.png`, `mlListType1..5.png` | ✅ Tamamlandı (v2.9.0) |
 
 ### 1.5. Ekle (Insert) & Nesneler
 | Özellik | Açıklama | Masaüstü İkon/Kaynak | Mevcut Web Durumu |
@@ -73,11 +73,11 @@ Aşağıdaki özellikler, UYAP masaüstü JAR arşivlerindeki sınıflar (`tr.co
 | **Doğrulama Kodu & Karekod (QR Kod)** | Sayfa altında `vatandas.uyap.gov.tr` doğrulama kodu ve QR kod mühür | `barcode.png`, `barcodeBig.png` |  Tamamlandı |
 | **Sağ Üst Altın Mühür Rozeti** | İmzacıların listelendiği altın madalya ve kırmızı kurdeleli e-imza mühür | `certificate72.png`, `certificateSBG.png` |  Tamamlandı |
 | **Sicil Numaralı Çapraz Filigran** | Sayfayı kaplayan 45 derece eğimli açık mavi sicil no tekrarı | `bgImage.png`, `watermark` |  Tamamlandı |
-| **Sayfa Sonu (Page Break)** | Yeni sayfaya zorunlu geçiş (`Ctrl+Enter`) | `insertPageBreak.png` | ⏳ Faz 2 |
-| **Özel Karakter & Simge Ekle** | Resmî simgeler: § (Paragraf), ©, ®, €, ₺, ™ | `addSymbolBig.png` | ⏳ Faz 2 |
-| **Resim Ekleme & Düzenleme** | Belge içine resim gömme (Base64), yeniden boyutlandırma | `insertImage.png`, `resize.png`, `rotate-left.png` | ⏳ Faz 2 |
+| **Sayfa Sonu (Page Break)** | Yeni sayfaya zorunlu geçiş (`Ctrl+Enter`) | `insertPageBreak.png` | ✅ Tamamlandı (v2.9.0) |
+| **Özel Karakter & Simge Ekle** | Resmî simgeler: § (Paragraf), ©, ®, €, ₺, ™ | `addSymbolBig.png` | ✅ Tamamlandı (v2.9.0) |
+| **Resim Ekleme & Düzenleme** | Belge içine resim gömme (Base64), yeniden boyutlandırma | `insertImage.png`, `resize.png`, `rotate-left.png` | ✅ Tamamlandı (v2.9.0) |
 | **Köprü / Web Linki Ekle** | Tıklanabilir URL bağlantısı | `link.png`, `linkBig.png` |  Tamamlandı |
-| **Zaman Damgası Ekle** | Belgeye anlık tarih/saat damgası ekleme | `timeStamp.png` | ⏳ Faz 2 |
+| **Zaman Damgası Ekle** | Belgeye anlık tarih/saat damgası ekleme | `timeStamp.png` | ✅ Tamamlandı (v2.9.0) |
 
 ### 1.6. Tablo (Table) İşlemleri
 | Özellik | Açıklama | Masaüstü İkon/Kaynak | Mevcut Web Durumu |
@@ -86,8 +86,8 @@ Aşağıdaki özellikler, UYAP masaüstü JAR arşivlerindeki sınıflar (`tr.co
 | **Excel & Word Tablo Yapıştırma** | Excel, Word, Google E-Tablolar ve TSV'den panoya kopyalanan tabloları doğrudan UDF tablosu olarak yapıştırma | `table.png` |  Tamamlandı (`Ctrl+V` Akıllı Ayrıştırıcı) |
 | **Satır Ekle / Sil** | Üste satır ekle, alta satır ekle, geçerli satırı sil | `insertTableRowBefore.png`, `insertTableRowAfter.png`, `deleteRow.png` |  Tamamlandı |
 | **Sütun Ekle / Sil** | Sola sütun ekle, sağa sütun ekle, geçerli sütunu sil | `insertColumnLeft.png`, `insertColumnRight.png`, `deleteColumn.png` |  Tamamlandı |
-| **Hücreleri Birleştir (Merge Cells)** | Seçili hücreleri tek hücrede birleştirme (`colspan` / `rowspan`) | `combineTableCell.png` | ⏳ Faz 2 |
-| **Hücreyi Böl (Split Cell)** | Birleştirilmiş hücreyi yeniden satır/sütunlara bölme | `divideTableCell.png` | ⏳ Faz 2 |
+| **Hücreleri Birleştir (Merge Cells)** | Seçili hücreleri tek hücrede birleştirme (`colspan` / `rowspan`) | `combineTableCell.png` | ✅ Tamamlandı (v2.9.0) |
+| **Hücreyi Böl (Split Cell)** | Birleştirilmiş hücreyi yeniden satır/sütunlara bölme | `divideTableCell.png` | ✅ Tamamlandı (v2.9.0) |
 | **Tablo Kenarlıkları** | Kenarlıklı tablo (`borderCell`), görünmez kenarlıklı tablo (`borderNone`) | `tableEditBorder.png`, `table-border-24.png` |  Tamamlandı |
 | **Tablo Özellikleri** | Satır yüksekliği, hücre dolgusu (padding), hizalama | `tableProperties.png`, `tableRowHeights.png` |  Tamamlandı |
 | **Tabloyu Sil** | Tabloyu tamamen kaldırma | `removeTable.png` |  Tamamlandı |
@@ -96,18 +96,18 @@ Aşağıdaki özellikler, UYAP masaüstü JAR arşivlerindeki sınıflar (`tr.co
 ### 1.7. İnceleme (Review), Değişiklikleri İzle & Açıklamalar
 | Özellik | Açıklama | Masaüstü İkon/Kaynak | Mevcut Web Durumu |
 | :--- | :--- | :--- | :--- |
-| **Değişiklikleri İzle (Track Changes)** | Belgedeki ekleme (yeşil altı çizili) ve silmeleri (kırmızı üstü çizili) kaydetme | `watchChanges.png`, `watchChangesBig.png` | ⏳ Faz 2 |
-| **Değişiklik Kabul / Ret** | Değişikliği kabul et, reddet, tümünü kabul et, tümünü reddet | `acceptChanges.png`, `rejectChanges.png`, `acceptAllChanges.png`, `rejectAllChanges.png` | ⏳ Faz 2 |
-| **Değişiklikler Arasında Gezin** | Sonraki / önceki değişikliğe atlama | `nextChanges.png`, `previousChanges.png` | ⏳ Faz 2 |
-| **Yorum / Açıklama Ekle** | Paragraf veya kelimeye yazar açıklaması ekleme | `commentAdd2.png`, `commentAdd2Small.png` | ⏳ Faz 2 |
-| **Yorumları Yönet** | Yorum sil, önceki/sonraki yoruma git, yorumları göster/gizle | `commentRemove.png`, `commentNext.png`, `commentPrevious.png`, `commentShow.png` | ⏳ Faz 2 |
+| **Değişiklikleri İzle (Track Changes)** | Belgedeki ekleme (yeşil altı çizili) ve silmeleri (kırmızı üstü çizili) kaydetme | `watchChanges.png`, `watchChangesBig.png` | ✅ Tamamlandı (v2.9.0) |
+| **Değişiklik Kabul / Ret** | Değişikliği kabul et, reddet, tümünü kabul et, tümünü reddet | `acceptChanges.png`, `rejectChanges.png`, `acceptAllChanges.png`, `rejectAllChanges.png` | ✅ Tamamlandı (v2.9.0) |
+| **Değişiklikler Arasında Gezin** | Sonraki / önceki değişikliğe atlama | `nextChanges.png`, `previousChanges.png` | ✅ Tamamlandı (v2.9.0) |
+| **Yorum / Açıklama Ekle** | Paragraf veya kelimeye yazar açıklaması ekleme | `commentAdd2.png`, `commentAdd2Small.png` | ✅ Tamamlandı (v2.9.0) |
+| **Yorumları Yönet** | Yorum sil, önceki/sonraki yoruma git, yorumları göster/gizle | `commentRemove.png`, `commentNext.png`, `commentPrevious.png`, `commentShow.png` | ✅ Tamamlandı (v2.9.0) |
 
 ### 1.8. Dil & İmla Denetimi (Zemberek)
 | Özellik | Açıklama | Masaüstü İkon/Kaynak | Mevcut Web Durumu |
 | :--- | :--- | :--- | :--- |
-| **Türkçe İmla Denetimi** | Masaüstünde Zemberek kütüphanesiyle morfolojik kelime doğrulaması | `spellCheck.png` | ⏳ Faz 3 (Wasm/Pure JS Zemberek motoru) |
-| **Öneri Listesi** | Hatalı kelimeye sağ tıklandığında doğru alternatifleri sunma | Context Menu | ⏳ Faz 3 |
-| **Özel Sözlüğe Ekle** | Hukuki terimleri ve özel isimleri sözlüğe ekleme | Context Menu | ⏳ Faz 3 |
+| **Türkçe İmla Denetimi** | Masaüstünde Zemberek kütüphanesiyle morfolojik kelime doğrulaması | `spellCheck.png` | ✅ Tamamlandı (v2.9.0) |
+| **Öneri Listesi** | Hatalı kelimeye sağ tıklandığında doğru alternatifleri sunma | Context Menu | ✅ Tamamlandı (v2.9.0) |
+| **Özel Sözlüğe Ekle** | Hukuki terimleri ve özel isimleri sözlüğe ekleme | Context Menu | ✅ Tamamlandı (v2.9.0) |
 | **Sözcük ve Karakter Sayımı** | Gerçek zamanlı sayfa, kelime ve karakter istatistikleri | Durum Çubuğu |  Tamamlandı |
 
 ### 1.9. Elektronik İmza & Sertifika Altyapısı
@@ -123,10 +123,10 @@ Aşağıdaki özellikler, UYAP masaüstü JAR arşivlerindeki sınıflar (`tr.co
 | Özellik | Açıklama | Masaüstü İkon/Kaynak | Mevcut Web Durumu |
 | :--- | :--- | :--- | :--- |
 | **Dinamik Yargı Alanları (`<field>`)** | Mahkeme Adı, Dosya No, Karar No, Hâkim, Kâtip, Davacı, Sanık vb. | `addField.png`, `addFieldGroup.png`, `removeFieldGroup.png` |  Tamamlandı (XML Parser + Model) |
-| **Taraf ve Tanık Bilgisi Alanları** | Sanık, Müşteki, Tanık dinamik veri blokları | `hak_sanik.png`, `hak_musteki.png`, `hak_tanik.png`, `addWitness.png` | ⏳ Faz 2 |
-| **Şablon Dönüştürme Sihirbazı** | Düz metni UYAP resmî şablonuna otomatik dönüştürme | `templateConvertBig.png`, `templateUnConvert.png` | ⏳ Faz 3 |
+| **Taraf ve Tanık Bilgisi Alanları** | Sanık, Müşteki, Tanık dinamik veri blokları | `hak_sanik.png`, `hak_musteki.png`, `hak_tanik.png`, `addWitness.png` | — UYAP sunucusundaki dosya verisine bağlı |
+| **Şablon Dönüştürme Sihirbazı** | Düz metni UYAP resmî şablonuna otomatik dönüştürme | `templateConvertBig.png`, `templateUnConvert.png` | — UYAP sunucusundaki şablonlara bağlı |
 | **Yargıtay Karar Arama Entegrasyonu** | Yargıtay emsal kararlarını arama ve belgeye aktarma | `modules/yargitay/1.png`, `searchDecisions.png` | ⏳ Faz 3 |
-| **Makro Desteği** | Tekrarlayan biçimlendirme ve metin komutlarını kaydetme/çalıştırma | `macroStartNew.png`, `macroRunCurrent.png`, `macroStop.png` | ⏳ Faz 4 |
+| **Makro Desteği** | Tekrarlayan biçimlendirme ve metin komutlarını kaydetme/çalıştırma | `macroStartNew.png`, `macroRunCurrent.png`, `macroStop.png` | ✅ Tamamlandı (v2.9.0) |
 
 ---
 

@@ -2,10 +2,21 @@
 
 GELİŞTİRİCİ	: Gökhan TAŞÇI
 GÖREVİ	: Sakarya Yazı İşleri Müdürü (Sicil No: 139329)
-SÜRÜM	: v2.8.1 – 23 Aralık 2026
+SÜRÜM	: v2.9.0 – 23 Aralık 2026
 DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağlıdır.
 
-## BU SÜRÜMDE YENİ OLANLAR (v2.8.1)
+## BU SÜRÜMDE YENİ OLANLAR (v2.9.0)
+1. **Yeni düzen** — Komutlar resmî editördeki gibi Dosya, Giriş, Ekle, Görünüm, Biçim ve Araçlar sekmelerinde toplandı. Ek araçlar İnceleme, Tablo, Şablon ve 657 Araçları sekmelerinde.
+2. **Klasik UYAP görünümü** — Görünüm sekmesinden masaüstündeki UYAP Doküman Editörü'nün düzenine geçebilirsiniz.
+3. **Açıklamalar** — Seçtiğiniz metne açıklama ekleyin. UYAP Doküman Editörü ile karşılıklı okunur.
+4. **Değişiklikleri izle** — Eklenen, silinen ve değişen paragrafları yan panelde görün; tek tek kabul edin veya geri alın.
+5. **Listeler ve tablolar** — Madde imi, numaralı liste, hücre birleştirme ve bölme UDF'ye UYAP biçimiyle yazılır.
+6. **Makro ve Kişisel sekme** — Tekrarlanan işleri kaydedip çalıştırın. Bir düğmeye sağ tıklayarak Kişisel sekmesine ekleyin.
+7. **Dönüştürme** — Word, ODT, RTF ve HTML dönüşümü yenilendi. İmza bloklarında tablo çizgisi, metinde fazladan boşluk oluşmaz.
+8. **Eski dosyalar** — Eski editörle kaydedilmiş veya uzantısı yanlış UDF dosyaları açılır.
+9. **KVKK** — Karartma, açıklamaları ve dosyanın içinde saklanan sicil ile doğrulama kodunu da temizler.
+
+## ÖNCEKİ SÜRÜM (v2.8.1)
 1. **UYAP ile aynı görünüm** — Satır yüksekliği, satır sonları, girintiler, tablolar ve sayfa sonları kurulu UYAP Doküman Editörü'nün çıktısıyla ölçülerek eşlendi.
 2. **Üst ve alt bilgi** — Çok satırlı üst yazı satır satır çizilir; sayfa numarası dosyada yazan yere (sol, orta, sağ) gelir.
 3. **Barkod** — UYAP'ın kullandığı Code 39 biçimiyle basılır.
