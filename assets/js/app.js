@@ -878,18 +878,23 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!sel || !sel.rangeCount) return;
         const range = sel.getRangeAt(0);
 
-        const pb = document.createElement('div');
-        pb.className = 'udf-page-break';
-        pb.setAttribute('data-page-break', '1');
-        pb.contentEditable = 'false';
-        pb.innerHTML = '<span class="page-break-badge">─── Sayfa Kesmesi (Ctrl+Enter) ───</span>';
-
-        const nextP = document.createElement('p');
-        nextP.innerHTML = '<br>';
-
+        if (!editorEl.contains(range.startContainer)) return;
         range.deleteContents();
-        range.insertNode(nextP);
-        range.insertNode(pb);
+        // Kesme paragrafın içine değil, iki paragrafın arasına konur; imleçten sonrası yeni sayfaya geçer
+        let blok = range.startContainer;
+        while (blok !== editorEl && blok.parentNode !== editorEl) blok = blok.parentNode;
+        if (blok === editorEl) blok = editorEl.childNodes[Math.max(0, range.startOffset - 1)] || editorEl.appendChild(document.createElement('p'));
+        let nextP = document.createElement('p');
+        if (blok.nodeType === 1 && blok.tagName !== 'TABLE' && !blok.querySelector('table')) {
+            nextP = blok.cloneNode(false);
+            const kalan = document.createRange();
+            kalan.setStart(range.startContainer, range.startOffset);
+            kalan.setEnd(blok, blok.childNodes.length);
+            nextP.appendChild(kalan.extractContents());
+            if (!blok.textContent && !blok.querySelector('img')) blok.innerHTML = '<br>';
+        }
+        if (!nextP.textContent && !nextP.querySelector('img,.udf-tab')) nextP.innerHTML = '<br>';
+        blok.after(UkiCore.sayfaKesmesi(), nextP);
 
         // İmleci sonraki paragrafa taşı
         const newRange = document.createRange();
@@ -2061,6 +2066,7 @@ document.addEventListener('DOMContentLoaded', () => {
             headerInfo: liveHeader || (currentDocModel && (currentDocModel.headerInfo || currentDocModel.headerElement)),
             footerInfo: liveConfig,
             webId: docWebId,
+            headerElement: currentDocModel ? currentDocModel.headerElement : null,
             footerElement: currentDocModel ? currentDocModel.footerElement : null
         }), origZip);
     }
@@ -2071,18 +2077,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function triggerSave() {
         try {
             setStatus('UDF oluşturuluyor...');
-            const pageProps = currentDocModel ? (currentDocModel.pageProperties || {}) : {};
-            const origZip = currentDocModel ? currentDocModel.zipInstance : null;
-            const liveConfig = (window.UkiPages && window.UkiPages.getConfig) ? window.UkiPages.getConfig() : {};
-            const liveHeader = (window.UkiPages && window.UkiPages.getHeader) ? window.UkiPages.getHeader() : null;
-            const docWebId = liveConfig.webId || (currentDocModel && currentDocModel.webId) || '';
-
-            const blob = await UkiCore.exportUdfBlob(editorEl, Object.assign({}, pageProps, {
-                headerInfo: liveHeader || (currentDocModel && (currentDocModel.headerInfo || currentDocModel.headerElement)),
-                footerInfo: liveConfig,
-                webId: docWebId,
-                footerElement: currentDocModel ? currentDocModel.footerElement : null
-            }), origZip);
+            const blob = await buildCurrentUdfBlob();
 
             let filename = (docTitleInput ? docTitleInput.value.trim() : '') || 'belge';
             if (!filename.toLowerCase().endsWith('.udf')) {

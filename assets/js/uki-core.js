@@ -492,6 +492,8 @@
                     }
                 } else if (tagName === 'table') {
                     elements.push(parseTableNode(child, rawContent, rootData, rootData, stylesMap));
+                } else if (tagName === 'page-break') {
+                    elements.push({ type: 'page-break' });
                 } else if (tagName === 'header') {
                     headerElement = parseHeaderFooterNode(child, rawContent, 'header', stylesMap);
                 } else if (tagName === 'footer') {
@@ -1380,6 +1382,8 @@
                 container.appendChild(paragraphToDom(elem, idx, listCounters));
             } else if (elem.type === 'table') {
                 container.appendChild(tableToDom(elem, listCounters));
+            } else if (elem.type === 'page-break') {
+                container.appendChild(sayfaKesmesi());
             }
         });
 
@@ -1467,6 +1471,7 @@
         }
         if (p.listId) pEl.setAttribute('data-listid', p.listId);
         if (p.listLevel) pEl.setAttribute('data-listlevel', String(p.listLevel));
+        if (p.listColor) pEl.setAttribute('data-listcolor', p.listColor);
 
         const firstSize = (runs.find(r => r.size) || {}).size || 12;
         const effFirstSize = +Number(firstSize).toFixed(2);
@@ -1866,6 +1871,31 @@
         return span;
     }
 
+    /** Elle konan sayfa kesmesi; UDF'de <page-break> öğesidir. */
+    function sayfaKesmesi() {
+        const pb = document.createElement('div');
+        pb.className = 'udf-page-break';
+        pb.setAttribute('data-page-break', '1');
+        pb.setAttribute('contenteditable', 'false');
+        pb.innerHTML = '<span class="page-break-badge">─── Sayfa Kesmesi (Ctrl+Enter) ───</span>';
+        return pb;
+    }
+
+    /** Kenarlık nitelikleri ekranda görünmeseler de kaydederken kaybolmasın diye öğede saklanır. */
+    const KENAR = [['borderColor', 'data-border-color'], ['borderStyle', 'data-border-line'], ['borderSpec', 'data-border-spec'], ['borderWidth', 'data-border-width']];
+    function kenarNitelikleri(el, o, kendisi) {
+        if (kendisi && o.border) el.setAttribute('data-border', o.border);
+        for (const [ad, veri] of KENAR) if (o[ad]) el.setAttribute(veri, String(o[ad]));
+    }
+    function kenarXml(el, kendisi) {
+        let x = kendisi && el.getAttribute('data-border') ? ` border="${escAttr(el.getAttribute('data-border'))}"` : '';
+        for (const [ad, veri] of KENAR) {
+            const v = el.getAttribute(veri);
+            if (v) x += ` ${ad}="${escAttr(ad === 'borderColor' ? hexToArgb(v) : v)}"`;
+        }
+        return x;
+    }
+
     function tableToDom(tbl, listCounters = {}) {
         const tableEl = document.createElement('table');
         tableEl.className = 'udf-table';
@@ -1875,7 +1905,9 @@
         tableEl.style.margin = '0';
 
         const isBorderNone = tbl.border === 'borderNone';
-        tableEl.setAttribute('data-border', tbl.border);
+        tableEl.setAttribute('data-border', tbl.border || 'borderCell');
+        kenarNitelikleri(tableEl, tbl, false);
+        if (tbl.rowSpans && tbl.rowSpans.length) tableEl.setAttribute('data-row-spans', tbl.rowSpans.join(','));
 
         // Sütun genişlikleri: columnSpans oransal ağırlıktır; yoksa eşit bölünür (sabit yerleşim)
         const nCols = Math.max(1, tbl.columnCount || 0, ...tbl.rows.map(r => r.cells.reduce((acc, c) => acc + (c.colSpan || 1), 0)));
@@ -1898,6 +1930,9 @@
         tbl.rows.forEach((r, rIdx) => {
             const tr = document.createElement('tr');
             if (r.rowType) tr.setAttribute('data-row-type', r.rowType);
+            if (r.height > 0) tr.setAttribute('data-height', String(r.height));
+            kenarNitelikleri(tr, r, true);
+            if (r.columnSpans && r.columnSpans.length) tr.setAttribute('data-col-spans', r.columnSpans.join(','));
             const effRowH = r.height > 0 ? r.height : ((tbl.rowSpans && tbl.rowSpans[rIdx]) || 0);
             if (effRowH > 0) tr.style.height = effRowH + 'pt';
             const rowSpansArr = (r.columnSpans && r.columnSpans.length > 0) ? r.columnSpans : spans;
@@ -1914,6 +1949,7 @@
                 const rowSpan = c.rowSpan || 1;
                 if (colSpan > 1) td.colSpan = colSpan;
                 if (rowSpan > 1) td.rowSpan = rowSpan;
+                kenarNitelikleri(td, c, true);
 
                 const blocks = (c.blocks && c.blocks.length > 0) ? c.blocks : (c.paragraphs || []);
                 const hasNestedTable = blocks.some(b => b.type === 'table');
@@ -1931,6 +1967,15 @@
                     : 'solid';
                 if (effStyle === 'borderStyle-dottedDashed') td.setAttribute('data-border-style', 'dottedDashed');
                 td.style.border = cellNoBorder ? 'none' : `${borderW} ${borderSt} ${borderCol}`;
+                if (effBorder === 'borderTable' || effBorder === 'borderOuter' || effBorder === 'borderRow') {
+                    // borderTable yalnız dış çerçeveyi, borderRow ayrıca satır çizgilerini çizer
+                    if (effBorder !== 'borderRow') {
+                        if (rIdx > 0) td.style.borderTop = 'none';
+                        if (rIdx + rowSpan < tbl.rows.length) td.style.borderBottom = 'none';
+                    }
+                    if (colCursor > 0) td.style.borderLeft = 'none';
+                    if (colCursor + colSpan < nCols) td.style.borderRight = 'none';
+                }
                 // UYAP'ta hücre iç boşluğu yoktur ve kenarlık çizgisi satırı yükseltmez.
                 td.style.padding = '0';
                 if (!cellNoBorder && !hasNestedTable) td.classList.add('udf-cerceve');
@@ -2018,7 +2063,14 @@
             hi = extractHeaderInfo(rawHeaderEl);
         }
 
-        if (hi && (hi.left || hi.right)) {
+        // Üst bilgi ekranda değiştirilmediyse bütün paragrafları ve biçimiyle olduğu gibi yazılır
+        const ozgunHi = rawHeaderEl && rawHeaderEl.paragraphs ? extractHeaderInfo(rawHeaderEl) : null;
+        const degismedi = ozgunHi && (!hi || (['left', 'right'].every(k => (hi[k] || '').trim() === (ozgunHi[k] || '').trim()) && (hi.startPage || 1) === (ozgunHi.startPage || 1)));
+        if (degismedi && rawHeaderEl.paragraphs.some(p => (p.runs || []).some(r => (r.text || '').trim() || r.imageData || r.barcodeData))) {
+            const nit = Object.assign({ foreground: '-8355712', background: '-1' }, rawHeaderEl.attrs);
+            if ((rawHeaderEl.startPage || 1) > 1) nit.startPage = String(rawHeaderEl.startPage);
+            xmlElements.push(`<header ${Object.keys(nit).map(k => `${k}="${escAttr(nit[k])}"`).join(' ')}>${rawHeaderEl.paragraphs.map(serializeParagraphNodeModel).join('')}</header>`);
+        } else if (hi && (hi.left || hi.right)) {
             const leftText = (hi.left || '').trim();
             const rightText = (hi.right || '').trim();
             const startPg = (hi.startPage !== undefined && hi.startPage !== null) ? hi.startPage : (hi.attrs && hi.attrs.startPage ? parseInt(hi.attrs.startPage, 10) : 1);
@@ -2081,6 +2133,12 @@
                     xmlElements.push(pInfo.xml);
                     continue;
                 }
+                if (block.classList.contains('udf-page-break') || block.getAttribute('data-page-break') === '1') {
+                    fullText += '\n';
+                    xmlElements.push(`<page-break><paragraph Alignment="0" resolver="hvl-default"><content resolver="hvl-default" startOffset="${currentOffset}" length="1" /></paragraph></page-break>`);
+                    currentOffset += 1;
+                    continue;
+                }
                 if (block.getAttribute('contenteditable') === 'false' || block.classList.contains('pb-spacer')) continue;
                 if (block.classList && (
                     block.classList.contains('udf-seal-stamp') ||
@@ -2111,7 +2169,41 @@
             }
         }
 
+        /**
+         * Satır sonu (Shift+Enter) UDF'de yoktur; UYAP paragraf içindeki satır sonunu göstermez, metni bitiştirir (motorda ölçüldü).
+         * Bu yüzden her satır, görünüşü bozmayacak girinti ve boşluklarla ayrı paragraf yazılır.
+         */
         function serializeParagraph(pEl) {
+            const parcalar = [];
+            let kalan = pEl;
+            if (pEl.querySelector && pEl.querySelector('br')) {
+                kalan = pEl.cloneNode(true);
+                const r = document.createRange();
+                const doluMu = f => f.textContent.replace(/\u200B/g, '') !== '' || f.querySelector('img,.udf-tab,.udf-barcode,br');
+                for (let br; (br = kalan.querySelector('br'));) {
+                    r.setStartAfter(br);
+                    r.setEnd(kalan, kalan.childNodes.length);
+                    if (!doluMu(r.cloneContents())) { br.remove(); if (kalan.querySelector('br')) continue; break; }
+                    r.setStart(kalan, 0);
+                    r.setEndBefore(br);
+                    const ilk = kalan.cloneNode(false);
+                    ilk.appendChild(r.extractContents());
+                    br.remove();
+                    ilk.setAttribute('data-spacebelow', '0.0');
+                    parcalar.push(ilk);
+                    const say = k => parseFloat(kalan.getAttribute(k)) || 0;
+                    kalan.setAttribute('data-li', String((kalan.hasAttribute('data-li') ? say('data-li') : parseFloat(kalan.style.marginLeft) || 0) + say('data-hanging')));
+                    kalan.setAttribute('data-fli', '0.0');
+                    kalan.setAttribute('data-hanging', '0.0');
+                    kalan.setAttribute('data-spaceabove', '0.0');
+                    kalan.style.textIndent = '';
+                    ['data-bulleted', 'data-numbered'].forEach(k => kalan.removeAttribute(k));
+                }
+            }
+            return { xml: [...parcalar, kalan].map(serializeTekParagraf).join('\n') };
+        }
+
+        function serializeTekParagraf(pEl) {
             const align = pEl.style.textAlign || 'left';
             const alignCode = UDF_CONSTANTS.ALIGNMENTS_REV[align] || '0';
 
@@ -2188,6 +2280,8 @@
                 const llvl = pEl.getAttribute('data-listlevel');
                 if (llvl) extraParaAttrs += ` ListLevel="${llvl}"`;
             }
+            const lcol = pEl.getAttribute && pEl.getAttribute('data-listcolor');
+            if (lcol && /Bulleted|Numbered/.test(extraParaAttrs)) extraParaAttrs += ` ListColor="${hexToArgb(lcol)}"`;
 
             const contentsXml = [];
             let lastTextRunIdx = -1;
@@ -2280,9 +2374,7 @@
                 currentOffset += 1;
             }
 
-            return {
-                xml: `<paragraph LineSpacing="${lineSpacingAttr}" LeftIndent="${leftIndentAttr}" SpaceAbove="${spaceAboveAttr}"${tabSetXml} RightIndent="${rightIndentAttr}" Alignment="${alignCode}" resolver="hvl-default" Hanging="${hangAttr}" SpaceBelow="${spaceBelowAttr}"${fliAttr}${extraParaAttrs}>${contentsXml.map(e => (typeof e === 'function' ? e() : e)).join('')}</paragraph>`
-            };
+            return `<paragraph LineSpacing="${lineSpacingAttr}" LeftIndent="${leftIndentAttr}" SpaceAbove="${spaceAboveAttr}"${tabSetXml} RightIndent="${rightIndentAttr}" Alignment="${alignCode}" resolver="hvl-default" Hanging="${hangAttr}" SpaceBelow="${spaceBelowAttr}"${fliAttr}${extraParaAttrs}>${contentsXml.map(e => (typeof e === 'function' ? e() : e)).join('')}</paragraph>`;
         }
 
         function serializeParagraphText(text) {
@@ -2307,7 +2399,8 @@
             for (let rIdx = 0; rIdx < rows.length; rIdx++) {
                 const tr = rows[rIdx];
                 const cells = tr.querySelectorAll(':scope > td, :scope > th');
-                if (cells.length > maxCols) maxCols = cells.length;
+                const genis = Array.from(cells).reduce((t, h) => t + (h.colSpan || 1), 0);
+                if (genis > maxCols) maxCols = genis;
 
                 const cellXmls = [];
                 for (let cIdx = 0; cIdx < cells.length; cIdx++) {
@@ -2328,17 +2421,20 @@
 
                     const cSpan = td.colSpan > 1 ? ` colSpan="${td.colSpan}"` : '';
                     const rSpan = td.rowSpan > 1 ? ` rowSpan="${td.rowSpan}"` : '';
-                    cellXmls.push(`<cell${cSpan}${rSpan}>${blockXmls.join('')}</cell>`);
+                    cellXmls.push(`<cell${cSpan}${rSpan}${kenarXml(td, true)}>${blockXmls.join('')}</cell>`);
                 }
                 const rowType = tr.getAttribute('data-row-type') || 'dataRow';
-                rowXmls.push(`<row rowName="row${rIdx + 1}" rowType="${rowType}">${cellXmls.join('')}</row>`);
+                const boy = parseFloat(tr.getAttribute('data-height')) > 0 ? ` height="${parseFloat(tr.getAttribute('data-height'))}"` : '';
+                const satirSutun = tr.getAttribute('data-col-spans') ? ` columnSpans="${escAttr(tr.getAttribute('data-col-spans'))}"` : '';
+                rowXmls.push(`<row rowName="row${rIdx + 1}" rowType="${rowType}"${boy}${satirSutun}${kenarXml(tr, true)}>${cellXmls.join('')}</row>`);
             }
 
             let tblTag = '';
+            const satirBoylari = tableEl.getAttribute('data-row-spans') ? ` rowSpans="${escAttr(tableEl.getAttribute('data-row-spans'))}"` : '';
             if (colSpansAttr) {
-                tblTag = `<table tableName="${tblName}" columnCount="${maxCols}" columnSpans="${colSpansAttr}" border="${borderAttr}">${rowXmls.join('')}</table>`;
+                tblTag = `<table tableName="${escAttr(tblName)}" columnCount="${maxCols}" columnSpans="${colSpansAttr}"${satirBoylari} border="${borderAttr}"${kenarXml(tableEl)}>${rowXmls.join('')}</table>`;
             } else {
-                tblTag = `<table border="${borderAttr}">${rowXmls.join('')}</table>`;
+                tblTag = `<table border="${borderAttr}"${kenarXml(tableEl)}>${rowXmls.join('')}</table>`;
             }
             return {
                 xml: tblTag
@@ -2511,26 +2607,35 @@
             if (!origAttrs['foreground']) origAttrs['foreground'] = '-8355712';
             if (!origAttrs['background']) origAttrs['background'] = '-1';
 
-            const footerAttrStr = Object.keys(origAttrs).map(k => `${k}="${origAttrs[k]}"`).join(' ');
+            const footerAttrStr = Object.keys(origAttrs).map(k => `${k}="${escAttr(origAttrs[k])}"`).join(' ');
             xmlElements.push(`<footer ${footerAttrStr}>${footParasXml}</footer>`);
         }
 
-        function serializeParagraphNodeModel(pModel) {
-            const pRunsXml = [];
-            const runs = pModel.runs || [];
+        /** Ekranda düzenlenmeyen üst ve alt bilgi paragrafını bütün biçimiyle geri yazar. */
+        function serializeParagraphNodeModel(p) {
+            const runs = (p.runs || []).filter(r => r.text || r.imageData || r.barcodeData);
+            const parcalar = [];
             runs.forEach(r => {
-                const txt = r.text || '';
-                const start = currentOffset;
+                const txt = r.imageData || r.barcodeData ? String.fromCharCode(184) : r.text;
+                const yer = ` startOffset="${currentOffset}" length="${txt.length}"`;
                 fullText += txt;
                 currentOffset += txt.length;
-                pRunsXml.push(`<content resolver="${r.resolver || 'default'}" size="${r.size || 12}" family="${r.family || 'Times New Roman'}" startOffset="${start}" length="${txt.length}" />`);
+                if (r.barcodeData) { parcalar.push(`<barcode barcodeData="${escAttr(r.barcodeData)}"${yer} />`); return; }
+                const res = ` resolver="${escAttr(r.resolver || 'default')}"`;
+                if (r.imageData) {
+                    parcalar.push(`<image${res} imageData="${escAttr(r.imageData)}"${r.imgWidth ? ` width="${escAttr(r.imgWidth)}"` : ''}${r.imgHeight ? ` height="${escAttr(r.imgHeight)}"` : ''}${yer} />`);
+                    return;
+                }
+                const bicim = ['bold', 'italic', 'underline', 'strikethrough', 'subscript', 'superscript'].filter(k => r[k]).map(k => ` ${k}="true"`).join('');
+                parcalar.push(`<content${res} size="${r.size || 12}" family="${escAttr(r.family || 'Times New Roman')}"${bicim}${r.foreground ? ` foreground="${hexToArgb(r.foreground)}"` : ''}${r.background ? ` background="${hexToArgb(r.background)}"` : ''}${yer} />`);
             });
-            if (runs.length === 0) {
+            if (!/\n$/.test(runs.length ? runs[runs.length - 1].text || '' : '')) {
                 fullText += '\n';
-                pRunsXml.push(`<content resolver="default" size="12" family="Times New Roman" startOffset="${currentOffset}" length="1" />`);
+                parcalar.push(`<content resolver="default" size="12" family="Times New Roman" startOffset="${currentOffset}" length="1" />`);
                 currentOffset += 1;
             }
-            return `<paragraph size="12" LineSpacing="0.0" description="Gövde" LeftIndent="0.0" SpaceAbove="0.0" RightIndent="0.0" Alignment="0" resolver="default" family="Times New Roman" SpaceBelow="0.0">${pRunsXml.join('')}</paragraph>`;
+            const sayi = v => String(Number(v) || 0).replace(/^(-?\d+)$/, '$1.0');
+            return `<paragraph LineSpacing="${sayi(p.lineSpacing)}" LeftIndent="${sayi(p.leftIndent)}" SpaceAbove="${sayi(p.spaceAbove)}" RightIndent="${sayi(p.rightIndent)}" Alignment="${UDF_CONSTANTS.ALIGNMENTS_REV[p.alignment] || '0'}" resolver="default" SpaceBelow="${sayi(p.spaceBelow)}"${p.firstLineIndent ? ` FirstLineIndent="${sayi(p.firstLineIndent)}"` : ''}${p.hanging ? ` Hanging="${sayi(p.hanging)}"` : ''}${p.tabSet ? ` TabSet="${escAttr(p.tabSet)}"` : ''}>${parcalar.join('')}</paragraph>`;
         }
 
         const settings = {};
@@ -3505,6 +3610,11 @@ ${footerInner}
         imzalariDogrula,
         parseDocx,
         udfModelToHtml,
+        sayfaKesmesi,
+        formatBulletGlyph,
+        formatNumberMarker,
+        extractHeaderInfo,
+        parseTabStops,
         paragraphToDom,
         layoutTabs,
         layoutLines,
