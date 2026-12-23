@@ -146,7 +146,7 @@
             case 'master-page': analar[nit(s, 'name')] = s; break;
             case 'font-face': yaziTipleri[nit(s, 'name')] = (nit(s, 'font-family') || '').replace(/['"]/g, ''); break;
         }
-        const zincir = (aile, isim, bilgi) => { const l = [], g = new Set(); while (isim && !g.has(isim)) { g.add(isim); const s = (bilgi && stiller[aile + '|' + isim + '|b']) || stiller[aile + '|' + isim]; if (!s) break; l.unshift(s); isim = nit(s, 'parent-style-name'); } return l; };
+        const zincir = (aile, isim, bilgi) => { const l = [], g = new Set(); while (isim && !g.has(isim) && g.size < 100) { g.add(isim); const s = (bilgi && stiller[aile + '|' + isim + '|b']) || stiller[aile + '|' + isim]; if (!s) break; l.unshift(s); isim = nit(s, 'parent-style-name'); } return l; };
         const yazi = (e, taban) => {
             const o = {}; if (!e) return o;
             for (const n of e.attributes) { const v = n.value; switch (n.localName) {
@@ -232,7 +232,7 @@
         // --- paragraf
         const notlar = [];
         // Tekrar sayıları iç içe tablolarda çarpılır: açılan hücrelerin toplam yükü belge başına sınırlıdır.
-        let butce = 1e6; const harca = n => { butce -= n; if (butce < 0) throw new Error('Belgedeki tablolar güvenle açılamayacak kadar büyük.'); };
+        let butce = 1e6 + 20 * icerik.getElementsByTagName('*').length; /* gerçekten uzun belge elenmez */ const harca = n => { butce -= n; if (butce < 0) throw new Error('Belgedeki tablolar güvenle açılamayacak kadar büyük.'); };
         function paragraf(e, k) {
             const isim = nit(e, 'style-name'), z = zincir('paragraph', isim, k.bilgi), o = {}, v = varsayilan.paragraph;
             paragrafNit(o, cocuk(v, 'paragraph-properties')); const R = yaziTopla({ family: VARSAYILAN_YAZI, size: 12 }, v ? [v] : []);
@@ -249,7 +249,7 @@
                     if (c.nodeType !== 1) continue;
                     switch (ad(c)) {
                         case 'span': { const g = yaziTopla(Object.assign({}, f), zincir('text', nit(c, 'style-name'), k.bilgi)); if (!g.gizli) ic(c, g); break; }
-                        case 's': m.koy(' '.repeat(Math.min(500, +(nit(c, 'c') || 1))), f); onBosluk = false; break;
+                        case 's': { const say = Math.min(500, U.sinirli(nit(c, 'c') || 1, 500)); harca(say / 50); m.koy(' '.repeat(say), f); } onBosluk = false; break;
                         case 'tab': m.koy('\t', f); onBosluk = false; break;
                         case 'line-break': m.bol('satir'); onBosluk = true; break;
                         case 'soft-page-break': case 'annotation': case 'annotation-end': case 'bookmark': case 'bookmark-start': case 'bookmark-end': case 'change': case 'change-start': case 'change-end': case 'sequence-decls': break;
@@ -278,10 +278,11 @@
         function tablo(e, k) {
             const nz = (aile, x, oz) => { const o = H(); zincir(aile, nit(x, 'style-name'), k.bilgi).forEach(s => { const p = cocuk(s, oz); if (p) for (const n of p.attributes) o[n.localName] = n.value; }); return o; };
             const T = nz('table', e, 'table-properties'), genler = [], satirlar = [], sutunVars = [];
-            const topla = (x, baslik) => cocuklar(x).forEach(c => { const a = ad(c); if (a === 'table-column') { const w = olcu(nz('table-column', c, 'table-column-properties')['column-width']) || 0; for (let i = Math.min(200, +(nit(c, 'number-columns-repeated') || 1)); i > 0; i--) { if (genler.length <= 250) genler.push(w); sutunVars.push(nit(c, 'default-cell-style-name')); } } else if (a === 'table-row') { for (let i = Math.min(200, +(nit(c, 'number-rows-repeated') || 1)); i > 0; i--) satirlar.push({ e: c, baslik }); } else if (/^table-(header-)?(columns|rows|column-group|row-group)$/.test(a)) topla(c, baslik || a === 'table-header-rows'); });
+            const topla = (x, baslik) => cocuklar(x).forEach(c => { const a = ad(c); if (a === 'table-column') { const w = olcu(nz('table-column', c, 'table-column-properties')['column-width']) || 0; for (let i = Math.min(200, +(nit(c, 'number-columns-repeated') || 1)); i > 0; i--) { harca(1); if (genler.length <= 250) genler.push(w); sutunVars.push(nit(c, 'default-cell-style-name')); } } else if (a === 'table-row') { for (let i = Math.min(200, +(nit(c, 'number-rows-repeated') || 1)); i > 0; i--) { harca(1); satirlar.push({ e: c, baslik }); } } else if (/^table-(header-)?(columns|rows|column-group|row-group)$/.test(a)) topla(c, baslik || a === 'table-header-rows'); });
             topla(e, false);
             const n = genler.length || 1; if (!satirlar.length) return [];
             if (n > 250) throw new Error('Belgedeki bir tablo desteklenenden çok sütun içeriyor.');
+            harca(satirlar.length * n / 10); // ızgara, hücresi olmayan satırlarda da baştan sona gezilir
             if (genler.some(g => !(g > 0))) { const rel = []; cocuklar(e, 'table-column').forEach(c => { const v = parseFloat(nz('table-column', c, 'table-column-properties')['rel-column-width']) || 0; for (let i = Math.min(200, +(nit(c, 'number-columns-repeated') || 1)); i > 0 && rel.length < n; i--) rel.push(v); }); for (let i = 0; i < n; i++) genler[i] = rel.every(v => v > 0) ? rel[i] : genler[i] || 100; }
             const toplam = genler.reduce((a, b) => a + b, 0), genislik = olcu(T.width) || (toplam > 30 ? toplam : k.genislik);
             const izle = new Map(), rows = satirlar.map(({ e: tr, baslik }, ri) => {

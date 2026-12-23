@@ -97,6 +97,17 @@ const T = (ic, sutun = 200, satir = 200) => `<table:table><table:table-column ta
 test('ODT tekrar sayıları sekmeyi kilitleyemez', { timeout: 40000 }, async () => {
   await assert.rejects(D.odtOku(await odt(T(T(T('<text:p>x</text:p>'))))), /güvenle açılamayacak/);
   const m = await D.odtOku(await odt(T('<text:p>x</text:p>', 3, 4))); assert.equal(m.elements[0].rows.length, 4); assert.equal(m.elements[0].rows[3].cells.length, 3);
+  const bos = '<table:table><table:table-column table:number-columns-repeated="200"/><table:table-row table:number-rows-repeated="200"/></table:table>';
+  await assert.rejects(D.odtOku(await odt(T(bos))), /güvenle açılamayacak/);
   const g = await D.odtOku(await odt('<table:table><table:table-column table:number-columns-repeated="999999999"/><table:table-row><table:table-cell><text:p>a</text:p></table:table-cell></table:table-row></table:table>'));
   assert.equal(g.elements[0].columnCount, 200);
+});
+
+test('binlerce dipnot ve uzun stil zinciri okumayı yavaşlatmaz', { timeout: 20000 }, async () => {
+  const n = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', N = 3000, z = new JSZip(), no = [...Array(N).keys()];
+  z.file('word/document.xml', `<w:document ${n}><w:body>${no.map(i => `<w:p><w:pPr><w:pStyle w:val="s0"/></w:pPr><w:r><w:footnoteReference w:id="${N - 1 - i}"/></w:r></w:p>`).join('')}</w:body></w:document>`);
+  z.file('word/footnotes.xml', `<w:footnotes ${n}>${no.map(i => `<w:footnote w:id="${i}"><w:p><w:r><w:t>N${i}</w:t></w:r></w:p></w:footnote>`).join('')}</w:footnotes>`);
+  z.file('word/styles.xml', `<w:styles ${n}>${no.map(i => `<w:style w:type="paragraph" w:styleId="s${i}"><w:basedOn w:val="s${i + 1}"/></w:style>`).join('')}</w:styles>`);
+  const m = await D.docxOku(await z.generateAsync({ type: 'nodebuffer' })), p = m.elements[m.elements.length - 1];
+  assert.equal(Array.from(p.runs, r => r.text).join(''), N + ' N0');
 });

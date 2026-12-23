@@ -599,7 +599,7 @@
         // --- stiller
         const stiller = bosHarita(), ilkStil = {};
         cocuklar(stilX, 'style').forEach(s => { const id = nit(s, 'styleId'), tur = nit(s, 'type') || 'paragraph'; stiller[id] = { id, tur, ata: deger(s, 'basedOn'), p: pPr(cocuk(s, 'pPr')), r: rPr(cocuk(s, 'rPr')), t: cocuk(s, 'tblPr'), kosul: cocuklar(s, 'tblStylePr') }; if (/^(1|true)$/.test(nit(s, 'default') || '')) ilkStil[tur] = id; });
-        const zincir = id => { const l = [], g = new Set(); while (id && stiller[id] && !g.has(id)) { g.add(id); l.unshift(stiller[id]); id = stiller[id].ata; } return l; };
+        const zincir = id => { const l = [], g = new Set(); while (id && stiller[id] && !g.has(id) && g.size < 100) { g.add(id); l.unshift(stiller[id]); id = stiller[id].ata; } return l; };
         const vars = cocuk(stilX, 'docDefaults'), varsR = rPr(cocuk(cocuk(vars, 'rPrDefault'), 'rPr')), varsP = pPr(cocuk(cocuk(vars, 'pPrDefault'), 'pPr'));
         if (!varsR.family) varsR.family = VARSAYILAN_YAZI; if (!varsR.size) varsR.size = 10;
         const varsSekme = ayarX && cocuk(ayarX, 'defaultTabStop') ? tv(cocuk(ayarX, 'defaultTabStop'), 'val') || 36 : 36;
@@ -622,7 +622,7 @@
         const udfSayac = bosHarita();
 
         // --- içerik
-        const notlar = [], notNo = new Map(), notMetni = (x, id) => cocuklar(x).find(n => nit(n, 'id') === id);
+        const notlar = [], notNo = new Map(), notDizini = new Map(), notMetni = (x, id) => { if (!x) return undefined; let d = notDizini.get(x); if (!d) { d = new Map(); cocuklar(x).forEach(n => { const a = nit(n, 'id'); if (!d.has(a)) d.set(a, n); }); notDizini.set(x, d); } return d.get(id); };
         let sonStil = null;
 
         /** Paragraf birden çok parçaya bölünebilir (satır sonu, sayfa sonu, metin kutusu); dönüş blok listesi. */
