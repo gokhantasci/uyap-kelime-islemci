@@ -825,7 +825,7 @@
         bcodeSpan.style.cssText = 'display:inline-block;margin:4pt 0;line-height:1;user-select:none;vertical-align:middle;';
         
         if (window.UkiCore && typeof window.UkiCore.generateBarcodeSvg === 'function') {
-            bcodeSpan.innerHTML = window.UkiCore.generateBarcodeSvg(code, 44);
+            bcodeSpan.innerHTML = window.UkiCore.generateBarcodeSvg(code);
         } else {
             bcodeSpan.innerHTML = `<span style="font-family:monospace;letter-spacing:2px;padding:4px 8px;border:1px solid #000;background:#fff;">||| ${code} |||</span>`;
         }

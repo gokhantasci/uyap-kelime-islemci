@@ -186,7 +186,13 @@ python print_to_udf.py --daemon
 
 ---
 
-## 🆕 Son Sürüm: v2.8.0 (Aralık 2026)
+## 🆕 Son Sürüm: v2.8.1 (Aralık 2026)
+
+- Yerleşim kuralları (satır yüksekliği, satır sonu, girinti, tablo, liste, sayfa sonu, üst/alt bilgi, sayfa numarası) kurulu UYAP Doküman Editörü'nün PDF çıktısıyla ölçülerek eşlendi; kurallar `tests/uyap_olcu.test.cjs` içinde sabit.
+- Barkod UYAP gibi Code 39 basılır; yatay belgeler yazdırılırken kesilmez.
+- İmzalı belge kaydedilirken e-imza rozetinin metni dosyaya sızmaz.
+
+### Önceki sürüm v2.8.0 (Aralık 2026)
 
 - UDF şablonlarındaki veri alanları, iç içe tablolar, sekmeler ve üst/alt bilgi yerleşimi iyileştirildi.
 - QR veya bağlantı ile cihazlar arası paylaşımda kullanıcı onayıyla şifrelenen geçici aktarım kullanılabilir.

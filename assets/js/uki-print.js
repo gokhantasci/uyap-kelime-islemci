@@ -36,7 +36,7 @@
         if (!g) return null;
 
         const isLandscape = ed.classList.contains('orientation-landscape');
-        const pageOrientation = isLandscape ? 'landscape' : 'portrait';
+        const [en, boy] = isLandscape ? ['297mm', '210mm'] : ['210mm', '297mm'];
 
         const iframe = document.createElement('iframe');
         iframe.setAttribute('aria-hidden', 'true');
@@ -51,14 +51,14 @@
         const style = doc.createElement('style');
         style.textContent = `
             @page {
-                size: 210mm 297mm;
+                size: ${en} ${boy};
                 margin: 0;
             }
             html, body {
                 margin: 0 !important;
                 padding: 0 !important;
                 background: #ffffff !important;
-                width: 210mm !important;
+                width: ${en} !important;
                 height: auto !important;
             }
             body {
@@ -67,10 +67,10 @@
             }
             .uki-print-page {
                 position: relative !important;
-                width: 210mm !important;
-                height: 297mm !important;
-                max-width: 210mm !important;
-                max-height: 297mm !important;
+                width: ${en} !important;
+                height: ${boy} !important;
+                max-width: ${en} !important;
+                max-height: ${boy} !important;
                 overflow: hidden !important;
                 contain: strict !important;
                 background: #ffffff !important;
@@ -111,19 +111,15 @@
                 opacity: 0 !important;
             }
             .uki-print-page .pb-header {
-                font: 400 9.84pt 'Times New Roman', serif !important;
-                color: #808080 !important;
-                white-space: nowrap !important;
                 border-bottom: none !important;
             }
             .uki-print-page .pb-header-left {
                 white-space: nowrap !important;
-                font-size: 9.84pt !important;
-                font-weight: 700 !important;
+                font-size: inherit !important;
             }
             .uki-print-page .pb-header-right {
                 white-space: nowrap !important;
-                font-size: 9.84pt !important;
+                font-size: inherit !important;
                 font-weight: 400 !important;
             }
             .uki-print-page .pb-header-right b {
@@ -135,36 +131,32 @@
             .uki-print-page .pb-qr,
             .pb-qr {
                 position: absolute !important;
-                width: 50.04pt !important;
-                height: 50.04pt !important;
-                max-width: 50.04pt !important;
-                max-height: 50.04pt !important;
-                right: 9.00pt !important;
+                width: 51pt !important;
+                height: 51pt !important;
+                max-width: 51pt !important;
+                max-height: 51pt !important;
                 z-index: 10 !important;
                 overflow: hidden !important;
             }
             .uki-print-page .pb-qr svg,
             .pb-qr svg {
-                width: 50.04pt !important;
-                height: 50.04pt !important;
-                max-width: 50.04pt !important;
-                max-height: 50.04pt !important;
+                width: 51pt !important;
+                height: 51pt !important;
+                max-width: 51pt !important;
+                max-height: 51pt !important;
                 display: block !important;
             }
             .uki-print-page .pb-footer.pb-footer-text,
             .uki-print-page .pb-footer-text {
                 position: absolute !important;
-                font-family: 'Times New Roman', serif !important;
-                font-size: 11pt !important;
-                color: #333333 !important;
             }
             .uki-print-page .pb-footer.pb-notice,
             .uki-print-page .pb-notice {
                 position: absolute !important;
                 border-top: 0.96pt solid #000000 !important;
-                padding-top: 2.8pt !important;
+                padding-top: 0 !important;
                 font-family: 'Times New Roman', serif !important;
-                font-size: 6.84pt !important;
+                font-size: 7pt !important;
                 line-height: 1.1 !important;
                 white-space: nowrap !important;
                 color: #000000 !important;
@@ -174,15 +166,13 @@
             .uki-print-page .pb-notice b,
             .uki-print-page .pb-notice .pb-copy-code {
                 font-family: Consolas, 'Courier New', monospace !important;
-                font-size: 9.84pt !important;
+                font-size: 10pt !important;
                 font-weight: 400 !important;
                 letter-spacing: normal !important;
             }
             .uki-print-page .pb-footer.pb-pagenum {
                 font-family: Arial, sans-serif !important;
-                font-size: 10.8pt !important;
                 color: #000000 !important;
-                text-align: right !important;
             }
         `;
         doc.head.appendChild(style);

@@ -2578,6 +2578,12 @@ kbd {
     background: #f8fafc !important;
 }
 
+/* Dosyadan gelen üst bilgi kendi paragraflarıyla çizilir; sol/sağ alanlar yalnız düzenlerken açılır. */
+.pb-header-rich { flex: 1; min-width: 0; white-space: break-spaces; }
+.pb-header-dosya:not(.pb-header-editing) { padding: 0; }
+.pb-header-dosya:not(.pb-header-editing) > :is(.pb-header-left, .pb-header-right),
+.pb-header-editing > .pb-header-rich { display: none; }
+
 .pb-header-left {
     white-space: nowrap;
     font-weight: 700;
@@ -2723,8 +2729,8 @@ kbd {
 
 .pb-notice {
     border-top: 0.96pt solid #000;
-    padding-top: 2.8pt;
-    font: 6.84pt 'Times New Roman', serif;
+    padding-top: 0;
+    font: 7pt 'Times New Roman', serif;
     line-height: 1.1;
     white-space: nowrap;
     overflow: visible;
@@ -2734,7 +2740,7 @@ kbd {
 }
 
 .pb-notice b {
-    font: 400 9.84pt Consolas, 'Courier New', monospace;
+    font: 400 10pt Consolas, 'Courier New', monospace;
     letter-spacing: normal;
 }
 
@@ -2763,16 +2769,6 @@ kbd {
         display: none !important;
     }
 
-    .pb-header {
-        font-size: 9.84pt !important;
-        font-weight: 400 !important;
-        white-space: nowrap !important;
-    }
-
-    .pb-header-left {
-        font-weight: 700 !important;
-    }
-
     .pb-header-right {
         font-weight: 400 !important;
     }
@@ -2787,30 +2783,28 @@ kbd {
 
     .pb-notice {
         font-family: 'Times New Roman', serif !important;
-        font-size: 6.84pt !important;
+        font-size: 7pt !important;
         white-space: nowrap !important;
         border-top: 0.96pt solid #000 !important;
     }
 
     .pb-notice b {
         font-family: Consolas, monospace !important;
-        font-size: 9.84pt !important;
+        font-size: 10pt !important;
         font-weight: 400 !important;
         letter-spacing: normal !important;
     }
 
     .pb-qr {
-        width: 50.04pt !important;
-        height: 50.04pt !important;
-        right: 9.00pt !important;
-        bottom: 17.88pt !important;
+        width: 51pt !important;
+        height: 51pt !important;
     }
 
     .pb-qr svg {
-        width: 50.04pt !important;
-        height: 50.04pt !important;
-        max-width: 50.04pt !important;
-        max-height: 50.04pt !important;
+        width: 51pt !important;
+        height: 51pt !important;
+        max-width: 51pt !important;
+        max-height: 51pt !important;
         display: block !important;
     }
 }
@@ -3236,8 +3230,8 @@ mark.find-hit.current {
 .pb-footer.pb-notice {
     position: absolute;
     border-top: 0.96pt solid #000;
-    padding-top: 2.8pt;
-    font: 6.84pt 'Times New Roman', serif;
+    padding-top: 0;
+    font: 7pt 'Times New Roman', serif;
     line-height: 1.1;
     white-space: nowrap;
     overflow: visible;
@@ -3674,22 +3668,22 @@ mark.find-hit.current {
     position: absolute;
     pointer-events: none;
     line-height: 0;
-    width: 50.04pt;
-    height: 50.04pt;
+    width: 51pt;
+    height: 51pt;
     z-index: 10;
 }
 
 .pb-qr svg {
-    width: 50.04pt !important;
-    height: 50.04pt !important;
-    max-width: 50.04pt !important;
-    max-height: 50.04pt !important;
+    width: 51pt !important;
+    height: 51pt !important;
+    max-width: 51pt !important;
+    max-height: 51pt !important;
     display: block !important;
 }
 
 .pb-notice .pb-copy-code {
     font-family: Consolas, monospace;
-    font-size: 9.84pt;
+    font-size: 10pt;
     font-weight: 400;
     letter-spacing: normal;
     pointer-events: auto;

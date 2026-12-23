@@ -335,6 +335,7 @@
             const medalEl = document.createElement('div');
             medalEl.id = 'ude-page-seal-ribbon';
             medalEl.className = 'ude-page-seal-ribbon';
+            medalEl.setAttribute('contenteditable', 'false'); // rozet arayüz öğesidir, belgeye yazılmaz
             medalEl.setAttribute('role', 'button');
             medalEl.setAttribute('tabindex', '0');
             medalEl.title = `Elektronik İmzalı Belge (${signatures.length} İmza - İncelemek için tıklayın)`;

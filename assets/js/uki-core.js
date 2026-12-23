@@ -1021,41 +1021,21 @@
             .replace(/'/g, '&#39;');
     }
 
-    const C128_PATTERNS = [
-        '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
-        '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
-        '221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
-        '212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
-        '231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
-        '231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
-        '314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
-        '112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
-        '111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
-        '214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
-        '114131','311141','411131','211412','211214','211232','2331112'
-    ];
-
-    function generateBarcodeSvg(data, heightPt = 42) {
-        if (!data) return '';
-        let sum = 104;
-        const codes = [104];
-        for (let i = 0; i < data.length; i++) {
-            const code = data.charCodeAt(i) - 32;
-            const validCode = (code >= 0 && code <= 95) ? code : 0;
-            codes.push(validCode);
-            sum += validCode * (i + 1);
-        }
-        codes.push(sum % 103);
-        codes.push(106);
-        let modules = '';
-        for (const c of codes) {
-            const pat = C128_PATTERNS[c] || '212222';
-            for (let j = 0; j < pat.length; j++) {
-                modules += (j % 2 === 0 ? '1' : '0').repeat(parseInt(pat[j], 10));
-            }
-        }
-        const modW = 0.84; // masaüstü UYAP: 11 haneli Code128 ~131pt genişlik (ölçüldü)
-        const totalW = Math.round(modules.length * modW);
+    // UYAP Doküman Editörü barkodu Code 39 basar: sağlama karakteri çizgilerde var, yazıda yok (motor çıktısı çözülerek doğrulandı).
+    const C39_HARF = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%*';
+    const C39_KALIP = ('000110100 100100001 001100001 101100000 000110001 100110000 001110000 000100101 100100100 001100100 100001001 '
+        + '001001001 101001000 000011001 100011000 001011000 000001101 100001100 001001100 000011100 100000011 001000011 101000010 '
+        + '000010011 100010010 001010010 000000111 100000110 001000110 000010110 110000001 011000001 111000000 010010001 110010000 '
+        + '011010000 010000101 110000100 011000100 010101000 010100010 010001010 000101010 010010100').split(' ');
+    function generateBarcodeSvg(data, heightPt = 43) {
+        const yazi = String(data || '').trim();
+        const kod = Array.from(yazi.toUpperCase()).filter(ch => ch !== '*' && C39_HARF.includes(ch));
+        if (!kod.length) return '';
+        const saglama = C39_HARF[kod.reduce((t, ch) => t + C39_HARF.indexOf(ch), 0) % 43];
+        const modules = ['*', ...kod, saglama, '*'].map(ch => Array.from(C39_KALIP[C39_HARF.indexOf(ch)])
+            .map((w, i) => (i % 2 ? '0' : '1').repeat(w === '1' ? 2 : 1)).join('')).join('0');
+        const modW = 0.7;
+        const totalW = +(modules.length * modW).toFixed(1);
         const barH = heightPt - 13;
         let rects = '';
         let runStart = -1;
@@ -1141,27 +1121,22 @@
         // Masaüstü UYAP: madde işareti/numara, ilk metin parçasının kalınlığını taşır (düz metinde normal)
         const markerBold = !!((runs.find(r => r.text && String(r.text).trim()) || {}).bold);
         // Madde işareti veya numaralandırma ön eki (editor.jar gerçek BULLET_TYPE_* / NUMBER_TYPE_* + SecListTypeLevel1..6)
+        // UYAP imi metnin 12,5 punto soluna ortalar; im 12 puntodur, satır yüksekliğini ve metnin yerini değiştirmez (motorda ölçüldü).
+        let imMetni = '';
         if (p.bulleted) {
-            const bulletChar = formatBulletGlyph(p.bulletType);
-            const marker = document.createElement('span');
-            marker.className = 'udf-list-marker';
-            marker.setAttribute('contenteditable', 'false');
-            marker.style.cssText = 'user-select:none;display:inline-block;width:18pt;font-weight:' + (markerBold ? 'bold' : 'normal') + ';'
-                + (p.listColor ? 'color:' + p.listColor + ';' : '');
-            marker.textContent = bulletChar + ' ';
-            pEl.appendChild(marker);
+            imMetni = formatBulletGlyph(p.bulletType);
         } else if (p.numbered) {
             const lId = p.listId || ('lvl_' + (p.listLevel || 1));
             const count = (listCounters[lId] = (listCounters[lId] || 0) + 1);
-            const numText = formatNumberMarker(p.numberType, count);
+            imMetni = formatNumberMarker(p.numberType, count);
+        }
+        if (imMetni) {
             const marker = document.createElement('span');
             marker.className = 'udf-list-marker';
             marker.setAttribute('contenteditable', 'false');
-            marker.style.cssText = 'user-select:none;display:inline-block;width:18pt;font-weight:' + (markerBold ? 'bold' : 'normal') + ';'
-                + (p.listColor ? 'color:' + p.listColor + ';' : '');
-            // Numara, metnin sol girintisi içinde kalmalı.
-            if (!hanging && !effFli && effLi >= 18) marker.style.marginLeft = '-18pt';
-            marker.textContent = numText + ' ';
+            marker.style.cssText = 'user-select:none;display:inline-block;width:25pt;margin-left:-25pt;text-indent:0;text-align:center;white-space:nowrap;'
+                + 'font-size:12pt;line-height:0;font-weight:' + (markerBold ? 'bold' : 'normal') + ';' + (p.listColor ? 'color:' + p.listColor + ';' : '');
+            marker.textContent = imMetni;
             pEl.appendChild(marker);
         }
 
@@ -1212,8 +1187,9 @@
                 bcodeSpan.className = 'udf-barcode';
                 bcodeSpan.setAttribute('data-barcode', run.barcodeData);
                 bcodeSpan.setAttribute('contenteditable', 'false');
-                bcodeSpan.style.cssText = 'display:inline-block;margin:4pt 0;line-height:1;user-select:none;';
-                bcodeSpan.innerHTML = generateBarcodeSvg(run.barcodeData, 44);
+                // Satırda yalnız çizgiler yer tutar; altındaki yazı UYAP'taki gibi sonraki satıra taşar.
+                bcodeSpan.style.cssText = 'display:inline-block;height:30pt;line-height:1;vertical-align:bottom;user-select:none;';
+                bcodeSpan.innerHTML = generateBarcodeSvg(run.barcodeData);
                 pEl.appendChild(bcodeSpan);
                 return;
             }
@@ -1301,10 +1277,10 @@
             const ls = p.getAttribute('data-linespacing');
             // UDF dışından gelen ve kendi oranını taşıyan paragrafa dokunma.
             if (ls === null && p.style.lineHeight && !/pt$/.test(p.style.lineHeight)) return;
-            const spans = Array.from(p.querySelectorAll('span')).filter(s => !s.closest('.udf-barcode') && !s.classList.contains('pb-spacer'));
+            const spans = Array.from(p.querySelectorAll('span')).filter(s => !s.closest('.udf-barcode') && !s.classList.contains('pb-spacer') && !s.classList.contains('udf-list-marker'));
             const boylar = spans.map(s => [s, olcu(s, ls)]);
             // Satırı içindeki en büyük parça belirler; paragrafın kendi payı en küçük parçayı aşmamalı.
-            const dolu = boylar.filter(([s]) => (s.textContent || '').trim() && !s.classList.contains('udf-list-marker')).map(x => x[1]);
+            const dolu = boylar.filter(([s]) => (s.textContent || '').trim()).map(x => x[1]);
             const cipla = Array.from(p.childNodes).some(n => n.nodeType === 3 && n.nodeValue.trim());
             isler.push([p, dolu.length && !cipla ? Math.min(...dolu) : olcu(p, ls)], ...boylar);
         });
@@ -1483,12 +1459,17 @@
         if (run.italic) span.style.fontStyle = 'italic';
         if (run.underline) span.style.textDecoration = 'underline';
         if (run.strikethrough) span.style.textDecoration = (span.style.textDecoration ? span.style.textDecoration + ' ' : '') + 'line-through';
-        if (run.subscript) span.style.verticalAlign = 'sub';
-        if (run.superscript) span.style.verticalAlign = 'super';
         if (run.size) {
             span.setAttribute('data-size', String(run.size));
             const effPt = +Number(run.size).toFixed(2);
             span.style.fontSize = `${effPt}pt`;
+        }
+        if (run.subscript || run.superscript) {
+            // UYAP üst/alt simgeyi iki punto küçük basar; özgün boy kaydederken geri okunur.
+            span.style.verticalAlign = run.superscript ? 'super' : 'sub';
+            const boy = parseFloat(run.size) || 12;
+            span.setAttribute('data-simge-boy', String(boy));
+            span.style.fontSize = Math.max(1, boy - 2) + 'pt';
         }
         if (run.family) {
             const safeFamily = sanitizeFontFamily(run.family);
@@ -1718,6 +1699,7 @@
                 if (block.getAttribute('contenteditable') === 'false' || block.classList.contains('pb-spacer')) continue;
                 if (block.classList && (
                     block.classList.contains('udf-seal-stamp') ||
+                    block.classList.contains('ude-page-seal-ribbon') ||
                     block.classList.contains('udf-watermark') ||
                     block.classList.contains('udf-footer-bar') ||
                     block.classList.contains('udf-page1-footer')
@@ -2025,7 +2007,9 @@
                     if (!isNaN(pt)) style.size = pt;
                 } else if (node.style.fontSize) {
                     const pt = parseFloat(node.style.fontSize);
-                    if (!isNaN(pt)) style.size = Math.round(pt);
+                    const simgeBoy = parseFloat(node.getAttribute('data-simge-boy'));
+                    if (simgeBoy && pt === simgeBoy - 2) style.size = Math.round(simgeBoy);
+                    else if (!isNaN(pt)) style.size = Math.round(pt);
                 }
                 if (node.style.fontFamily) {
                     style.family = node.style.fontFamily.replace(/["']/g, '').split(',')[0].trim();
@@ -2133,6 +2117,12 @@
             if (!origAttrs['pageNumber-fontFace']) origAttrs['pageNumber-fontFace'] = 'Arial';
             if (!origAttrs['pageNumber-color']) origAttrs['pageNumber-color'] = '-16777216';
             if (!origAttrs['pageNumber-spec']) origAttrs['pageNumber-spec'] = 'BSP32_2120';
+            if (footerInfo.pageNumberEdited) {
+                const eski = parseInt(String(origAttrs['pageNumber-spec']).replace(/^BSP32_/, ''), 10) || 2120;
+                const yer = { left: 16, center: 32, right: 64 }[footerInfo.pageNumberAlign] || 64;
+                const tek = /^(single|dot|dash|bullet|tilde|roman_single)$/.test(footerInfo.pageNumberFormat || '');
+                origAttrs['pageNumber-spec'] = 'BSP32_' + ((eski & ~(16 | 32 | 64 | 2048 | 4096)) | yer | (tek ? 0 : 2048) | (footerInfo.showPageNumberOnFirstPage === false ? 4096 : 0));
+            }
             if (!origAttrs['foreground']) origAttrs['foreground'] = '-8355712';
             if (!origAttrs['background']) origAttrs['background'] = '-1';
 

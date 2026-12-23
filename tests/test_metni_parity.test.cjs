@@ -38,11 +38,14 @@ test('Belge girintisi, standart satır adımı ve numara yeri korunur', (t) => {
     const p = para({ hanging: 189, primaryTabStop: 183 });
     assert.equal(p.style.paddingLeft, '189pt');
     assert.equal(p.style.textIndent, '-189pt');
-    assert.equal(Number(p.style.lineHeight), 14 / 12);
+    env.w.UkiCore.layoutLines(Object.assign(env.w.document.createElement('div'), { innerHTML: p.outerHTML }));
+    assert.equal(env.w.UkiCore.rowHeightPt('Times New Roman', 12, 0), 14);
+    // Kurulu UYAP Doküman Editörü'nün PDF'inde im, girinti ne olursa olsun metnin 12,5 punto soluna ortalanır.
     const marker = props => para({ numbered: true, leftIndent: 24, ...props }).querySelector('.udf-list-marker');
-    assert.equal(marker({}).style.marginLeft, '-18pt');
-    assert.equal(marker({ hanging: 18 }).style.marginLeft, '');
-    assert.equal(marker({ leftIndent: 0 }).style.marginLeft, '');
+    for (const props of [{}, { hanging: 18 }, { leftIndent: 0 }, { firstLineIndent: 20 }]) {
+        assert.equal(marker(props).style.marginLeft, '-25pt');
+        assert.equal(marker(props).style.width, '25pt');
+    }
 });
 
 test('QR şeridi sayfaya sığar, zengin alt bilgi kendi ölçülerini korur', (t) => {
@@ -58,10 +61,10 @@ test('QR şeridi sayfaya sığar, zengin alt bilgi kendi ölçülerini korur', (
         pages.configure({ webId: 'demo', docProperties: { uyapdogrulamakodu: 'demo' },
             footerElement: { paragraphs: rich ? [{ runs: [{ text: 'Alt bilgi' }] }] : [] } });
         const { footer, H } = pages.geometry();
-        assert.equal(footer.size, rich ? 66.72 : 40);
+        // Kurulu UYAP editöründe karekod 51 punto; yeri alt bilgiye göre değişmez.
+        assert.equal(footer.size, 68);
         assert.ok(footer.qr + footer.size < H);
-        assert.ok(footer.page < footer.qr);
-        if (!rich) assert.ok(footer.bottom < footer.page);
+        assert.ok(footer.line > footer.qr && footer.line < H);
     }
 });
 
@@ -195,7 +198,7 @@ test('örnek karar.udf: Roundtrip export Hanging=190.0, RepeatingLabel ve edf st
     assert.ok(pBeraat, 'BERAAT - C.V.Y.O paragrafı bulunmalı');
     assert.equal(pBeraat.getAttribute('data-fli'), '345.23813', 'FirstLineIndent ham değeri korunmalı');
     // DOM'da gerçek Swing 1.00x pt ölçeği: 345.23813 -> 345.24pt
-    assert.equal(pBeraat.style.textIndent, '345.24pt', 'BERAAT - C.V.Y.O metin girintisi 1.00 ölçekli 345.24pt olmalı');
+    assert.equal(pBeraat.style.textIndent, '345pt', 'BERAAT - C.V.Y.O metin girintisi UYAP gibi tam puntoya (345pt) inmeli');
 
     env.close();
 });

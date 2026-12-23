@@ -918,10 +918,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const kagitW = land ? 841.89 : 595.28, kagitH = land ? 595.28 : 841.89;
         const ekranW = (editorEl.clientWidth || kagitW * 96 / 72) * 72 / 96;
         const sol = Math.floor(props.leftMargin) + 1, ust = Math.max(0, Math.floor(props.topMargin) - 1);
-        const metinW = Math.ceil(kagitW - props.leftMargin - props.rightMargin) + 0.2; // 0.2: tarayıcının piksel yuvarlama payı
+        const metinW = Math.ceil(kagitW - props.leftMargin - props.rightMargin) + 0.1; // 0.2: tarayıcının piksel yuvarlama payı
         const metinH = Math.floor(kagitH - props.topMargin - props.bottomMargin);
         const sag = Math.max(0, ekranW - sol - metinW), alt = Math.max(0, kagitH - ust - metinH);
         editorEl.style.padding = `${ust}pt ${sag.toFixed(2)}pt ${alt.toFixed(2)}pt ${sol}pt`;
+        editorEl.dataset.ustPt = props.topMargin;
+        editorEl.dataset.altPt = props.bottomMargin;
 
         // Yatay Cetvel Marjin İşaretçilerini Güncelle
         updateRulerMarkers(parseFloat(props.leftMarginCm) || 2.0, parseFloat(props.rightMarginCm) || 2.5);
@@ -2258,10 +2260,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
 GELİŞTİRİCİ	: Gökhan TAŞÇI
 GÖREVİ	: Sakarya Yazı İşleri Müdürü (Sicil No: 139329)
-SÜRÜM	: v2.8.0 – 21 Aralık 2026
+SÜRÜM	: v2.8.1 – 23 Aralık 2026
 DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağlıdır.
 
-## BU SÜRÜMDE YENİ OLANLAR (v2.8.0)
+## BU SÜRÜMDE YENİ OLANLAR (v2.8.1)
+1. **UYAP ile aynı görünüm** — Satır yüksekliği, satır sonları, girintiler, tablolar ve sayfa sonları kurulu UYAP Doküman Editörü'nün çıktısıyla ölçülerek eşlendi.
+2. **Üst ve alt bilgi** — Çok satırlı üst yazı satır satır çizilir; sayfa numarası dosyada yazan yere (sol, orta, sağ) gelir.
+3. **Barkod** — UYAP'ın kullandığı Code 39 biçimiyle basılır.
+4. **Yatay belgeler** — Yazdırırken ve PDF alırken sağ tarafın kesilmesi giderildi.
+5. **İmzalı belgeler** — Kaydederken e-imza rozetinin yazısı belgeye eklenmez.
+
+## ÖNCEKİ SÜRÜM (v2.8.0)
 1. **Belge düzeni** — Şablon alanları, iç içe tablolar, sekmeler, üst ve alt bilgi yerleşimi iyileştirildi.
 2. **Cihazlar arası paylaşım** — Kullanıcı onayıyla şifrelenen belgeyi bağlantı veya QR kodla başka cihazda açabilirsiniz.
 3. **KVKK taraması** — Yevmiye, tesisat, abone ve tescil numaralarının tanınması geliştirildi.
@@ -2300,7 +2309,7 @@ Sakarya Yazı İşleri Müdürü – 139329
         try {
             let text = '';
             try {
-                const response = await fetch('assets/data/surum-duyurusu.md?v=2.8.0');
+                const response = await fetch('assets/data/surum-duyurusu.md?v=2.8.1');
                 if (response.ok) text = await response.text();
             } catch (_) {}
             if (!text || !text.trim()) text = EMBEDDED_SURUM_DUYURUSU_MD;

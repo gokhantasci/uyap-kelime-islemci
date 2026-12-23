@@ -11,6 +11,7 @@
     'use strict';
 
     const GAP = 28; // iki sayfa arasındaki görsel boşluk (px)
+    const SIGMA = 1; // tarayıcının biriken yuvarlaması; satırlar tam punto (1,33 px) olduğundan fazladan satır sığdırmaz
     const SKIP_CLASSES = ['page-boundaries-layer', 'a4-antet-layer', 'a4-watermark-layer',
         'e-sign-seal-badge', 'udf-seal-stamp', 'ude-page-seal-ribbon', 'pb-spacer', 'uki-img-overlay', 'uki-img-toolbar'];
 
@@ -135,109 +136,57 @@
         }
     }
 
-    // Ölçüm ve çizim aynı alt bilgi koordinatlarını kullanır.
-    function footerGeometry(g, hasRealFooter) {
-        const pt = n => Math.round(n * 96 / 72);
-        if (!cfg.webId || !cfg.qrCode || g.H <= g.W || hasRealFooter || cfg.showFooter === false) {
-            // Zengin alt bilgi ve standart PDF yerleşimi.
-            return { bottom: pt(753.2), page: pt(753.2), line: pt(807), qr: pt(774),
-                size: 66.72, right: 12, left: 87.84, width: 636.48 };
-        }
-        // Dikey A4'te doğrulama şeridi. Sayfa numarasından önce bir satır boşluk bırak.
-        const line = g.H - pt(14);
-        const size = pt(30);
-        const font = Number(cfg.pageNumberFontSize) || 11;
-        const offset = Number(cfg.footerOffsetPt) || 60;
-        return {
-            page: g.H - pt(offset + font), bottom: g.H - pt(offset + 2 * font),
-            line, qr: line - size + 2, size, right: pt(21), left: pt(54), width: g.W - pt(117)
-        };
+    // Doğrulama şeridi ve karekod kâğıdın alt kenarından sabit uzaklıktadır (motorda dikey ve yatayda ölçüldü).
+    function footerGeometry(g) {
+        const pt = n => n * 96 / 72;
+        return { line: g.H - pt(15), qr: g.H - pt(53), size: pt(51), right: pt(9.3) };
     }
 
-    function measureHeaderAndFooter(g, hasRich) {
-        let headerReservePx = 0;
-        let footerReservePx = 0;
-        if (!ed) return { headerReservePx, footerReservePx };
-
-        const probeHost = document.createElement('div');
-        probeHost.setAttribute('contenteditable', 'false');
-        probeHost.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none;width:' + g.W + 'px;';
-        ed.appendChild(probeHost);
-
-        try {
-            // 1) Üst bilgi yüksekliği (sayfa >= startPage için üst kenar boşluğu yetersizse çakışmayı önler)
-            if (cfg.header && (cfg.header.left || cfg.header.right)) {
-                const h = document.createElement('div');
-                h.className = 'pb-header';
-                const hTopPt = cfg.headerOffsetPt > 0 ? cfg.headerOffsetPt : 15;
-                const hTopPx = Math.round(hTopPt * 96 / 72) + 2;
-                h.style.cssText = `position:relative;left:0;right:auto;width:${Math.max(40, g.W - g.Ml - g.Mr)}px;`;
-                const leftEl = document.createElement('div');
-                leftEl.className = 'pb-header-left';
-                leftEl.textContent = cfg.header.left || '';
-                const rightEl = document.createElement('div');
-                rightEl.className = 'pb-header-right';
-                rightEl.textContent = cfg.header.right || '';
-                const hStyle = cfg.header.style;
-                if (hStyle) {
-                    h.style.setProperty('font-size', Number(hStyle.size).toFixed(2) + 'pt', 'important');
-                    h.style.setProperty('font-weight', hStyle.bold ? '700' : '400', 'important');
-                    leftEl.style.setProperty('font-weight', hStyle.bold ? '700' : '400', 'important');
-                }
-                h.appendChild(leftEl);
-                h.appendChild(rightEl);
-                probeHost.appendChild(h);
-                const hH = h.offsetHeight || 16;
-                headerReservePx = hTopPx + hH + 8;
-                probeHost.innerHTML = '';
-            }
-
-            // 2) Alt bilgi yüksekliği (zengin çok satırlı footer + webID + QR + sayfa numarası)
-            let bottomFromEdge = 0;
-            const footOffPt = cfg.footerOffsetPt > 0 ? cfg.footerOffsetPt : 20;
-            const baseAnchorFromBottom = cfg.webId
-                ? (g.H - (g.footer.line - 4))
-                : Math.round(footOffPt * 96 / 72);
-
-            if (cfg.showFooter !== false && cfg.webId) {
-                bottomFromEdge = Math.max(bottomFromEdge, g.H - g.footer.line + 18);
-                if (cfg.qrCode) {
-                    bottomFromEdge = Math.max(bottomFromEdge, g.H - g.footer.qr + 6);
-                }
-            }
-
-            if (hasRich) {
-                const fDiv = document.createElement('div');
-                fDiv.className = 'pb-footer pb-footer-text pb-footer-rich';
-                fDiv.style.cssText = `position:relative;left:0;right:auto;width:${Math.max(40, g.W - g.Ml - g.Mr)}px;`;
-                if (window.UkiCore && UkiCore.paragraphToDom) {
-                    cfg.footerParas.forEach((p, idx) => {
-                        const pEl = UkiCore.paragraphToDom(p, idx, {});
-                        pEl.style.padding = '0';
-                        const runs = p.runs || [];
-                        const minSz = runs.reduce((m, r) => (r.size && r.size < m ? r.size : m), 12);
-                        if (minSz < 12) pEl.style.fontSize = +Number(minSz).toFixed(2) + 'pt';
-                        const rawLine = runs.map(r => r.text || '').join('').replace(/[\r\n]+/g, '');
-                        if (/^_{10,}$/.test(rawLine.trim())) pEl.classList.add('pb-footer-rule');
-                        fDiv.appendChild(pEl);
-                    });
-                }
-                probeHost.appendChild(fDiv);
-                const fH = fDiv.offsetHeight || 0;
-                bottomFromEdge = Math.max(bottomFromEdge, baseAnchorFromBottom + fH + 6);
-                if (cfg.showPageNumber !== false) {
-                    bottomFromEdge = Math.max(bottomFromEdge, g.H - g.footer.bottom, baseAnchorFromBottom + fH + 22);
-                }
-                probeHost.innerHTML = '';
-            } else if (cfg.showPageNumber !== false && cfg.reserve) {
-                bottomFromEdge = Math.max(bottomFromEdge, g.H - g.footer.bottom);
-            }
-            footerReservePx = bottomFromEdge;
-        } finally {
-            probeHost.remove();
-        }
-        return { headerReservePx, footerReservePx };
+    // Dosyadaki üst/alt bilgi paragraflarını gövdeyle aynı kurallarla çizer.
+    function bilgiDom(paras, sinif) {
+        const div = document.createElement('div');
+        div.className = sinif;
+        (paras || []).forEach((p, idx) => {
+            const pEl = UkiCore.paragraphToDom(p, idx, {});
+            pEl.style.padding = '0';
+            const runs = p.runs || [];
+            const minSz = runs.reduce((m, r) => (r.size && r.size < m ? r.size : m), 12);
+            if (minSz < 12) pEl.style.fontSize = +Number(minSz).toFixed(2) + 'pt';
+            if (/^_{10,}$/.test(runs.map(r => r.text || '').join('').trim())) pEl.classList.add('pb-footer-rule');
+            div.appendChild(pEl);
+        });
+        return div;
     }
+
+    // Kısa üst/alt bilgi satırında yüksekliği paragraf sonu işareti dahil en büyük parça belirler;
+    // sekmeli satırda küçük parçalar aradaki fark kadar aşağı iner (motorda ölçüldü).
+    function bilgiYerlestir(div, paras) {
+        UkiCore.layoutTabs(div);
+        UkiCore.layoutLines(div);
+        Array.from(div.children).forEach((p, i) => {
+            const runs = (paras[i] && paras[i].runs) || [];
+            const boy = runs.map(r => Number(r.size) || 12), buyuk = Math.max(...boy, 1);
+            const yazili = Math.max(...runs.filter(r => (r.text || '').trim()).map(r => Number(r.size) || 12), 0);
+            if (!yazili || buyuk <= yazili) return;
+            p.style.fontSize = buyuk + 'pt';
+            p.style.lineHeight = UkiCore.rowHeightPt('Times New Roman', buyuk, paras[i].lineSpacing) + 'pt';
+            if (runs.some(r => (r.text || '').includes('\t'))) { p.style.position = 'relative'; p.style.top = (buyuk - yazili) + 'pt'; }
+        });
+    }
+
+    function bilgiYuksekligi(paras, sinif, genislik) {
+        if (!window.UkiCore) return 14;
+        const div = bilgiDom(paras, sinif);
+        div.setAttribute('contenteditable', 'false');
+        div.style.cssText = `position:absolute;left:-99999px;top:0;visibility:hidden;width:${genislik}px;`;
+        ed.appendChild(div);
+        bilgiYerlestir(div, paras);
+        const pt = Math.round(div.getBoundingClientRect().height / scale() * 0.75);
+        div.remove();
+        return pt;
+    }
+
+    const ustBilgiVar = k => !!cfg.header && (k + 1) >= (cfg.startPage || 2) && (!cfg.headerStopPage || (k + 1) <= cfg.headerStopPage);
 
     function geom() {
         const cs = getComputedStyle(ed);
@@ -250,26 +199,44 @@
         ));
         const g = {
             W, H, GAP, S: H + GAP,
-            MtRaw: px(cs.paddingTop),
-            Mt: Math.max(px(cs.paddingTop), cfg.antetTop || 0),
-            MtHeader: Math.max(px(cs.paddingTop), cfg.antetTop || 0),
+            MtRaw: px(cs.paddingTop) + ed.clientTop,
+            Mt: Math.max(px(cs.paddingTop) + ed.clientTop, cfg.antetTop || 0),
             Mb: px(cs.paddingBottom),
-            MbEff: Math.max(px(cs.paddingBottom), cfg.antetBottom || 0),
             Ml: px(cs.paddingLeft), Mr: px(cs.paddingRight)
         };
-        g.footer = footerGeometry(g, hasRealFooter);
-        const hf = measureHeaderAndFooter(g, hasRealFooter);
-        g.MtHeader = Math.max(g.Mt, hf.headerReservePx || 0);
-        if (cfg.reserve || hasRealFooter) {
-            const fallbackFtrPx = (cfg.footerOffsetPt + (hasRealFooter ? 36 : 12)) * 96 / 72;
-            g.MbEff = Math.max(g.MbEff, hf.footerReservePx || 0, hasRealFooter ? 0 : fallbackFtrPx);
-        }
+        g.footer = footerGeometry(g);
+        // UYAP Doküman Editörü'nün sayfa kuralı (motorda ölçüldü): gövde, kenar boşluğu ile "pay + üst/alt bilgi yüksekliği"nden
+        // büyük olanın bittiği yerden başlar; sığan yükseklik tam puntoya aşağı yuvarlanır. Doğrulama şeridi yer kaplamaz.
+        const textW = Math.max(40, W - g.Ml - g.Mr);
+        // Telefon görünümü kenarları daraltır; o zaman kâğıt ölçüsü yerine ekrandaki kenarlar geçerlidir.
+        const ust = parseFloat(ed.dataset.ustPt), kagitta = Math.abs((Math.max(0, Math.floor(ust) - 1)) - px(cs.paddingTop) * 0.75) < 1;
+        g.HPt = !kagitta ? H * 0.75 : land ? 595.28 : 841.89;
+        g.ustPt = kagitta ? ust : px(cs.paddingTop) * 0.75 + 1;
+        g.altPt = kagitta ? parseFloat(ed.dataset.altPt) : px(cs.paddingBottom) * 0.75;
+        g.ustBilgiPt = !cfg.header ? 0 : cfg.header.paragraphs ? bilgiYuksekligi(cfg.header.paragraphs, 'pb-header-rich', textW)
+            : window.UkiCore ? UkiCore.rowHeightPt('Times New Roman', (cfg.header.style && Number(cfg.header.style.size)) || 12) : 14;
+        g.altBilgiPt = cfg.showFooter === false && cfg.showPageNumber === false ? 0
+            : hasRealFooter ? bilgiYuksekligi(cfg.footerParas, 'pb-footer-text pb-footer-rich', textW)
+            : (cfg.footerEl || cfg.showPageNumber) ? 14 : 0;
         lastGeom = g;
         return g;
     }
 
+    function pageTopPt(g, k) {
+        return ustBilgiVar(k) ? Math.max(g.ustPt, (cfg.headerOffsetPt || 15) + g.ustBilgiPt) : g.ustPt;
+    }
+
     function pageMtFor(g, k) {
-        return (cfg.header && (k + 1) >= (cfg.startPage || 2)) ? g.MtHeader : g.Mt;
+        const t = pageTopPt(g, k);
+        return t > g.ustPt ? Math.max(g.Mt, (Math.floor(t) - 1) * 96 / 72 + ed.clientTop) : g.Mt;
+    }
+
+    // Sayfadaki son satırın inebileceği y (editör içi px)
+    function pageLimit(g, k) {
+        const t = pageTopPt(g, k);
+        const alt = g.altBilgiPt ? Math.max(g.altPt, (cfg.footerOffsetPt || 60) + g.altBilgiPt) : g.altPt;
+        const son = (Math.floor(t) - 1 + Math.floor(g.HPt - t - alt)) * 96 / 72 + ed.clientTop;
+        return k * g.S + Math.min(son, g.H - (cfg.antetBottom || 0));
     }
 
     function isBlock(el) {
@@ -398,7 +365,11 @@
         const bottomOf = (i) => {
             for (let k = i; k < Math.min(flat.length, i + 8); k++) {
                 const r = charRect(flat[k][0], flat[k][1]);
-                if (r && r.height > 0) return { top: relTop(r.top), bottom: relTop(r.bottom), idx: k };
+                if (r && r.height > 0) {
+                    // Sınırı harfin değil satır kutusunun altı belirler.
+                    const pay = Math.max(0, (parseFloat(getComputedStyle(flat[k][0].parentElement).lineHeight) || 0) - r.height / scale()) / 2;
+                    return { top: relTop(r.top), bottom: relTop(r.bottom) + pay, idx: k };
+                }
             }
             return null;
         };
@@ -407,7 +378,7 @@
             const mid = (lo + hi) >> 1;
             const b = bottomOf(mid);
             if (!b) { hi = mid - 1; continue; }
-            if (b.bottom > limit + 0.5) { found = mid; hi = mid - 1; } else { lo = mid + 1; }
+            if (b.bottom > limit + SIGMA) { found = mid; hi = mid - 1; } else { lo = mid + 1; }
         }
         if (found <= 0) return found === 0 ? { idx: 0, flat } : null;
         // satırın ilk karakterine geri git
@@ -460,7 +431,7 @@
 
                 // Üst bilgi varsa veya 2+ sayfada üst kenar boşluğu yetersizse blok üst bilginin altında başlar!
                 if ((k >= 1 || pageMtFor(g, k) > g.MtRaw + 1) && topPage === k && top < pageContentTop - 1.5) {
-                    const needed = Math.max(1, Math.round(pageContentTop - top));
+                    const needed = Math.max(1, pageContentTop - top);
                     const spTop = makeSpacer('div');
                     spTop.style.height = needed + 'px';
                     block.parentNode.insertBefore(spTop, block);
@@ -471,9 +442,9 @@
                 const padB = block.tagName.toLowerCase() === 'table' ? 0 : (parseFloat(getComputedStyle(block).paddingBottom) || 0);
                 const bottom = relTop(r.bottom) - padB;
                 if (bottom - top < 1) break;
-                const limit = k * g.S + g.H - g.MbEff;
+                const limit = pageLimit(g, k);
                 const nextTop = (k + 1) * g.S + pageMtFor(g, k + 1);
-                if (bottom <= limit + 0.5) break;
+                if (bottom <= limit + SIGMA) break;
 
                 // İmza/yerleşim tablosundan hemen sonra gelen belge sonundaki tamamen boş paragraflar tek başına boş sayfa açmaz
                 const prevBlockTag = bIdx > 0 ? list[bIdx - 1].tagName.toLowerCase() : '';
@@ -494,7 +465,7 @@
                     const rows = Array.from(block.querySelectorAll('tr')).filter(tr => !tr.classList.contains('pb-spacer'));
                     let crossing = null;
                     for (const tr of rows) {
-                        if (relTop(tr.getBoundingClientRect().bottom) > limit + 0.5) { crossing = tr; break; }
+                        if (relTop(tr.getBoundingClientRect().bottom) > limit + SIGMA) { crossing = tr; break; }
                     }
                     if (!crossing) break;
                     const cTop = relTop(crossing.getBoundingClientRect().top);
@@ -522,7 +493,7 @@
                     const items = Array.from(block.children).filter(el => el.tagName && el.tagName.toLowerCase() === 'li');
                     let crossing = null;
                     for (const li of items) {
-                        if (relTop(li.getBoundingClientRect().bottom) > limit + 0.5) { crossing = li; break; }
+                        if (relTop(li.getBoundingClientRect().bottom) > limit + SIGMA) { crossing = li; break; }
                     }
                     if (!crossing) break;
                     const cTop = relTop(crossing.getBoundingClientRect().top);
@@ -861,7 +832,7 @@
                 bg.style.cssText = `position:absolute;top:${pageTop + bTop}px;left:${bLeft}px;width:${bw}px;height:${bh}px;object-fit:contain;opacity:0.22;pointer-events:none;z-index:-1;`;
                 layer.appendChild(bg);
             }
-            if (cfg.header && (k + 1) >= cfg.startPage && (!cfg.headerStopPage || (k + 1) <= cfg.headerStopPage)) {
+            if (ustBilgiVar(k)) {
                 const h = document.createElement('div');
                 h.className = 'pb-header';
                 h.title = 'Üst Yazı (Düzenlemek için çift tıklayın)';
@@ -870,7 +841,7 @@
                     startHeaderInlineEdit(h);
                 });
                 const hTopPt = cfg.headerOffsetPt > 0 ? cfg.headerOffsetPt : 15;
-                const hTopPx = pageTop + Math.round(hTopPt * 96 / 72) + 2; // masaüstü PDF: üst bilgi tabanı 1.5pt aşağıda
+                const hTopPx = (pageTop + (Math.floor(hTopPt) - 1) * 96 / 72 + ed.clientTop).toFixed(2);
                 h.style.cssText = `top:${hTopPx}px;left:${g.Ml}px;right:${g.Mr}px;`;
 
                 const leftEl = document.createElement('div');
@@ -916,6 +887,13 @@
                 h.appendChild(leftEl);
                 h.appendChild(rightEl);
                 layer.appendChild(h);
+                if (cfg.header.paragraphs) {
+                    const rich = bilgiDom(cfg.header.paragraphs, 'pb-header-rich');
+                    h.classList.add('pb-header-dosya');
+                    h.style.setProperty('font-weight', '400', 'important');
+                    h.insertBefore(rich, leftEl);
+                    bilgiYerlestir(rich, cfg.header.paragraphs);
+                }
             }
             // Sayfa numarası
             // Tek sayfalık belgelerde özel önek veya açık kullanıcı ayarı yoksa "1/1" çizilmez (UYAP Editör paritesi).
@@ -992,14 +970,16 @@
                 });
 
                 const align = cfg.pageNumberAlign || 'right';
-                let alignCss = `right:${(g.Mr - 2.67).toFixed(2)}px; text-align: right;`; // masaüstü PDF: numara 2pt daha sağda
+                let alignCss = `right:${(g.Mr + 2.67).toFixed(2)}px; text-align: right;`; // numara metin sınırının 2pt içinde biter
                 if (align === 'center') {
-                    alignCss = `left:0; right:0; text-align: center; margin: 0 auto; width: 100%;`;
+                    alignCss = `left:${g.Ml}px; right:${g.Mr}px; text-align: center;`;
                 } else if (align === 'left') {
                     alignCss = `left:${g.Ml}px; text-align: left;`;
                 }
-                const numTopPx = pageTop + g.footer.page;
-                num.style.cssText = `top:${numTopPx}px; ${alignCss}`;
+                // Numaranın taban çizgisi alt bilgi payının 4,4 punto üstündedir; yazı boyuna bağlı değildir (ölçüldü).
+                const numPt = cfg.pageNumberFontSize > 0 ? cfg.pageNumberFontSize : 11;
+                const numTopPx = pageTop + g.H - ((cfg.footerOffsetPt || 60) + 4.4 + 0.922 * numPt) * 96 / 72;
+                num.style.cssText = `top:${numTopPx.toFixed(1)}px; ${alignCss} line-height:1.15;`;
                 if (cfg.pageNumberFontBold) num.style.fontWeight = '700';
                 if (cfg.pageNumberFontItalic) num.style.fontStyle = 'italic';
                 if (cfg.pageNumberFontUnderline) num.style.textDecoration = 'underline';
@@ -1010,7 +990,6 @@
             }
 
             // Özel Belge Alt Yazısı (Alt yazı) — paragrafları, renk, boyut, hizalama, görseller ve sekmeleriyle birebir çiz
-            let richFooterTopPx = null;
             const footerAllow = (!cfg.footerStartPage || (k + 1) >= cfg.footerStartPage) && (!cfg.footerStopPage || (k + 1) <= cfg.footerStopPage);
             if (cfg.showFooter !== false && footerAllow && cfg.footerParas && cfg.footerParas.length > 0) {
                 const fHasContent = cfg.footerParas.some(p => (p.runs || []).some(r =>
@@ -1024,43 +1003,11 @@
                         ev.stopPropagation();
                         startFooterTextInlineEdit(fDiv);
                     });
-                    const baseH = g.H > 0 ? g.H : 1123;
-                    const footOffPt = cfg.footerOffsetPt > 0 ? cfg.footerOffsetPt : 20;
-                    const bottomAnchorPx = cfg.webId
-                        ? (pageTop + g.footer.line - 4)
-                        : (pageTop + baseH - Math.round(footOffPt * 96 / 72));
-                    fDiv.style.cssText = `top:${bottomAnchorPx}px;left:${g.Ml}px;right:${g.Mr}px;`;
-                    if (window.UkiCore && UkiCore.paragraphToDom) {
-                        cfg.footerParas.forEach((p, idx) => {
-                            const pEl = UkiCore.paragraphToDom(p, idx, {});
-                            pEl.style.padding = '0';
-                            const runs = p.runs || [];
-                            const minSz = runs.reduce((m, r) => (r.size && r.size < m ? r.size : m), 12);
-                            if (minSz < 12) pEl.style.fontSize = +Number(minSz).toFixed(2) + 'pt';
-                            const rawLine = runs.map(r => r.text || '').join('').replace(/[\r\n]+/g, '');
-                            if (/^_{10,}$/.test(rawLine.trim())) {
-                                pEl.classList.add('pb-footer-rule');
-                            }
-                            fDiv.appendChild(pEl);
-                        });
-                    } else {
-                        fDiv.className = 'pb-footer pb-footer-text';
-                        fDiv.textContent = cfg.footerParas.map(p => (p.runs || []).map(r => r.text || '').join('')).join(' ').replace(/[\r\n]+/g, ' ').trim();
-                    }
+                    const altTop = pageTop + (Math.floor(g.HPt - (cfg.footerOffsetPt || 60) - g.altBilgiPt) - 1) * 96 / 72 + ed.clientTop;
+                    fDiv.style.cssText = `top:${altTop.toFixed(2)}px;left:${g.Ml}px;right:${g.Mr}px;`;
+                    fDiv.append(...bilgiDom(cfg.footerParas, '').childNodes);
                     layer.appendChild(fDiv);
-                    if (window.UkiCore && UkiCore.layoutTabs) UkiCore.layoutTabs(fDiv);
-                    const fH = fDiv.offsetHeight || 0;
-                    richFooterTopPx = bottomAnchorPx - fH;
-                    fDiv.style.top = richFooterTopPx + 'px';
-                    // Zengin alt bilgi çok satırlıysa sayfa numarasını üstüne taşı (çakışmayı önle!)
-                    const pnEl = layer.lastChild && layer.lastChild !== fDiv ? null : fDiv.previousElementSibling;
-                    if (pnEl && pnEl.classList && pnEl.classList.contains('pb-pagenum')) {
-                        const curTop = parseFloat(pnEl.style.top) || 0;
-                        const pnH = pnEl.offsetHeight || 16;
-                        if (curTop + pnH > richFooterTopPx - 2) {
-                            pnEl.style.top = (richFooterTopPx - pnH - 2) + 'px';
-                        }
-                    }
+                    bilgiYerlestir(fDiv, cfg.footerParas);
                 }
             }
 
@@ -1074,7 +1021,7 @@
                     if (window.openFooterSetupModal) window.openFooterSetupModal();
                 });
                 const lineTopPx = pageTop + g.footer.line;
-                line.style.cssText = `top:${lineTopPx}px;left:${g.footer.left}px;width:${g.footer.width}px;`;
+                line.style.cssText = `top:${lineTopPx}px;left:0;width:max-content;`;
                 if (cfg.qrCode) {
                     const qr = document.createElement('div');
                     qr.className = 'pb-qr pb-footer';
@@ -1096,6 +1043,7 @@
                 line.appendChild(code);
                 line.appendChild(document.createTextNode('  ile erişebilirsiniz.'));
                 layer.appendChild(line);
+                line.style.left = Math.max(0, (g.W - line.offsetWidth) / 2 + 1) + 'px';
             }
         }
     }
@@ -1271,8 +1219,15 @@
             cfg.showPageNumberExplicit = saved.showPageNumber === true || saved.showPageNumberOnFirstPage === true;
             cfg.pageNumberFormat = saved.pageNumberFormat || (fe && fe.hasPageNumber && !fe.pageNumberSep ? 'single' : 'slash');
             cfg.pageNumberSep = (fe && fe.pageNumberSep !== undefined) ? fe.pageNumberSep : '/';
-            cfg.pageNumberAlign = saved.pageNumberAlign || 'right';
-            cfg.showPageNumberOnFirstPage = saved.showPageNumberOnFirstPage !== false;
+            // UYAP'ın sayfa numarası kodu bit bayrağıdır (motorda ölçüldü): 16 sol, 32 orta, 64 sağ, 2048 toplamı da yaz, 4096 ilk sayfada gösterme.
+            const kod = parseInt(String((fe && fe.attrs && fe.attrs['pageNumber-spec']) || '').replace(/^BSP32_/, ''), 10);
+            cfg.pageNumberAlign = saved.pageNumberAlign || (!(kod > 0) || kod & 64 ? 'right' : kod & 32 ? 'center' : 'left');
+            if (kod > 0 && !saved.pageNumberFormat) {
+                cfg.pageNumberFormat = kod & 2048 ? 'slash' : 'single';
+                if (kod & 2048 && !cfg.pageNumberSep) cfg.pageNumberSep = ' ';
+            }
+            cfg.pageNumberEdited = false;
+            cfg.showPageNumberOnFirstPage = saved.showPageNumberOnFirstPage !== undefined ? saved.showPageNumberOnFirstPage !== false : !(kod & 4096);
         },
         getHeader() { return cfg.header ? { left: cfg.header.left, right: cfg.header.right, startPage: cfg.startPage, style: cfg.header.style || null } : null; },
         setHeader(hData) {
@@ -1325,6 +1280,7 @@
                 cfg.showPageNumber = false;
             } else {
                 cfg.showPageNumber = pData.showPageNumber !== undefined ? !!pData.showPageNumber : true;
+                cfg.pageNumberEdited = true;
                 if (pData.pageNumberFormat) cfg.pageNumberFormat = pData.pageNumberFormat;
                 if (pData.pageNumberAlign) cfg.pageNumberAlign = pData.pageNumberAlign;
                 if (pData.pageNumberForeStr !== undefined) cfg.pageNumberForeStr = pData.pageNumberForeStr;
