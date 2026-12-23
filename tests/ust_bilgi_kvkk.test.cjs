@@ -42,3 +42,26 @@ test('KVKK: ad iki üst bilgi paragrafına bölünmüşse ve alt bilgi ekranda d
   assert.equal(footerParas.map(p => p.runs.map(r => r.text).join('')).join('|'), 'Sayın A. Y.| dikkatine');
   assert.ok(!/YILMAZ/.test(JSON.stringify([docModel, footerParas])), JSON.stringify(docModel));
 });
+
+test('KVKK: açıklama metni ve yazan kişi karartılır, meta temizliğinde açıklama tümüyle kalkar', async () => {
+  const hazirla = () => {
+    const w = ortam(), ed = w.document.getElementById('editor');
+    const id = w.UkiCore.yorumEkle({ kullanici: 'Ayşe YILMAZ', zaman: 1700000000000, tur: '1', metin: 'Tanık Ayşe YILMAZ aransın, 10000000146' });
+    ed.innerHTML = '<p>Belge <span data-yorum="' + id + '">metni</span> burada.</p>';
+    return { w, ed };
+  };
+  const paket = async (w, ed) => JSZip.loadAsync(Buffer.from(await (await w.UkiCore.exportUdfBlob(ed, {}, null)).arrayBuffer()));
+  const degisim = [{ original: 'Ayşe YILMAZ', replacement: 'A. Y.' }, { original: '10000000146', replacement: '[TCKN]' }];
+  let { w, ed } = hazirla();
+  assert.match(await (await paket(w, ed)).file('comments.xml').async('string'), /usr="Ayşe YILMAZ" time="1700000000000" type="1" strtOffs="6" endOffs="11" indx="1"/);
+  assert.ok(w.UkiKvkk.scanDocument(ed, null, {}).some((b) => b.original === '10000000146'), 'açıklamadaki kimlik numarası taranır');
+  assert.ok(w.UkiKvkk.lastMetaFindings.some((m) => m.key === 'yorum'));
+  w.UkiKvkk.applyRedaction(ed, degisim, { stripMeta: false });
+  const y = await (await paket(w, ed)).file('comments.xml').async('string');
+  assert.ok(!/YILMAZ|10000000146/.test(y), y);
+  assert.match(y, /usr="A\. Y\."/);
+  ({ w, ed } = hazirla());
+  w.UkiKvkk.applyRedaction(ed, degisim, { stripMeta: true, onPurgeMeta() {} });
+  assert.equal((await paket(w, ed)).file('comments.xml'), null);
+  assert.equal(ed.innerHTML, '<p>Belge metni burada.</p>');
+});

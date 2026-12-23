@@ -120,7 +120,7 @@
         [['Önceki', () => gez(-1)], ['Sonraki', () => gez(1)], ['Düzenle', () => duzenle(id)], ['Sil', () => sil(id)], ['Kapat', kapat]].forEach(([ad, is]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = ad; b.addEventListener('click', is); alt.append(b); });
         kart.append(ust, m, alt);
         document.body.append(kart);
-        const r = l[0].getBoundingClientRect(), k = kart.getBoundingClientRect();
+        const r = (l.filter((x) => x.getBoundingClientRect().bottom < innerHeight).pop() || l[0]).getBoundingClientRect(), k = kart.getBoundingClientRect();
         kart.style.left = Math.max(8, Math.min(r.left, innerWidth - k.width - 8)) + 'px';
         kart.style.top = (r.bottom + k.height + 12 > innerHeight ? Math.max(8, r.top - k.height - 6) : r.bottom + 6) + 'px';
     }

@@ -56,7 +56,19 @@
         return text.match(/[\wçğıöşüÇĞİÖŞÜ]+|[^\w\sçğıöşüÇĞİÖŞÜ]+|\s+/g) || [];
     }
 
+    /** İki dizinin farkı: 0 aynı, -1 silinen, 1 eklenen. Ortak baş ve son ayrıldığı için uzun belgede de hızlıdır. */
+    function dizi(a, b) {
+        let bas = 0, son = 0;
+        const en = Math.min(a.length, b.length);
+        while (bas < en && a[bas] === b[bas]) bas++;
+        while (son < en - bas && a[a.length - 1 - son] === b[b.length - 1 - son]) son++;
+        const x = a.slice(bas, a.length - son), y = b.slice(bas, b.length - son);
+        const orta = x.length * y.length > 9e6 ? x.map(() => -1).concat(y.map(() => 1)) : computeDiff(x, y).map((d) => (d.type === 'equal' ? 0 : d.type === 'delete' ? -1 : 1));
+        return new Array(bas).fill(0).concat(orta, new Array(son).fill(0));
+    }
+
     const UkiDiff = {
+        dizi,
         /**
          * İki metni karşılaştırır ve diff nesneleri listesi döner
          */

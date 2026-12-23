@@ -1834,6 +1834,12 @@
         yorumlar.set(id, veri);
         return id;
     }
+    /** Kökte bağlı duran açıklamaların numaraları. */
+    function bagliYorumlar(kok) {
+        const s = new Set();
+        kok.querySelectorAll('[data-yorum]').forEach((e) => e.getAttribute('data-yorum').split(' ').forEach((i) => { if (yorumlar.has(i)) s.add(i); }));
+        return [...s];
+    }
     async function yorumOku(zip) {
         const oku = async (ad) => { const f = zip.file(ad); if (!f) return null; const d = new DOMParser().parseFromString(await f.async('string'), 'text/xml'); return d.querySelector('parsererror') ? null : d; };
         const sayi = (e, ad) => parseInt(e.getAttribute(ad), 10);
@@ -2794,6 +2800,7 @@
         sayfaKesmesi,
         yorumlar,
         yorumEkle,
+        bagliYorumlar,
         formatBulletGlyph,
         formatNumberMarker,
         extractHeaderInfo,

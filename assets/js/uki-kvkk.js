@@ -480,6 +480,27 @@
         return null;
     }
 
+    const belgeYorumlari = (kok) => { const C = window.UkiCore; return C && C.bagliYorumlar ? C.bagliYorumlar(kok).map((i) => C.yorumlar.get(i)) : []; };
+    /** Meta veri temizliğinde açıklamaları kaldırır; aksi hâlde metnini ve yazan kişinin adını da karartır. */
+    function yorumlariKarart(kok, liste, kaldir) {
+        const C = window.UkiCore;
+        if (!C || !C.bagliYorumlar) return 0;
+        let adet = 0;
+        C.bagliYorumlar(kok).forEach((id) => {
+            if (kaldir) { C.yorumlar.delete(id); adet++; return; }
+            const y = C.yorumlar.get(id);
+            ['metin', 'kullanici'].forEach((alan) => liste.forEach((it) => {
+                const yeni = it.replacement;
+                if (!it.original || yeni === undefined || yeni === null || it.original === yeni) return;
+                const p = document.createElement('p');
+                p.textContent = y[alan] || '';
+                adet += replaceTextInElement(p, it.original, yeni, true, Boolean(it.requireUpperStart)) || 0;
+                y[alan] = p.textContent;
+            }));
+        });
+        if (kaldir) kok.querySelectorAll('[data-yorum]').forEach((e) => { if (e.attributes.length === 1) e.replaceWith(...e.childNodes); else e.removeAttribute('data-yorum'); });
+        return adet;
+    }
     function replaceTextInElement(element, orig, rep, includeChrome = true, requireUpperStart = false) {
         if (!element || !orig || rep === undefined || rep === null || orig === rep) return 0;
         let replaceCount = 0;
@@ -607,7 +628,9 @@
                     masks[k] = k === 'social_handle' ? '@...' : '...';
                 });
             }
-            const text = getEditorText(editorEl, true);
+            // Açıklamalar da UDF paketine yazıldığından belge metniyle birlikte taranır
+            const aciklamalar = belgeYorumlari(editorEl);
+            const text = [getEditorText(editorEl, true)].concat(aciklamalar.map((y) => (y.kullanici ? y.kullanici + '\n' : '') + (y.metin || ''))).join('\n');
             const textCache = { low: trLower(text), fold: foldTurkish(text) };
             const findings = [];
             const seen = new Set();
@@ -1121,6 +1144,7 @@
                 addFinding('verify_qr', 'UYAP Doğrulama Bağlantısı / Kodu', m[0].trim(), masks.verify_qr);
             }
             const metaFindings = [];
+            if (aciklamalar.length) metaFindings.push({ key: 'yorum', label: `Açıklamalar (${aciklamalar.length} adet, yazan kişi ve saatle)`, value: 'Kaldırılacak' });
             const docModel = opts.docModel || (window.__ukiGetCurrentDocModel ? window.__ukiGetCurrentDocModel() : null);
             if (docModel) {
                 if (docModel.webId) {
@@ -1265,6 +1289,8 @@
 
             // 3. QR / barkod / filigran / headerElement / footerElement / imza / meta veri temizliği
             const stripMeta = opts.stripMeta !== false;
+            totalReplaced += yorumlariKarart(editorEl, sorted, stripMeta);
+            if (window.UkiDegisiklik && window.UkiDegisiklik.acikMi()) window.UkiDegisiklik.izle(); // eski metin panelden geri dönemesin
             totalReplaced += UkiKvkk.redactHeaderFooter(opts.docModel || (window.__ukiGetCurrentDocModel ? window.__ukiGetCurrentDocModel() : null), sorted, stripMeta);
             if (stripMeta) {
                 editorEl.querySelectorAll('.udf-barcode, .pb-qr').forEach(el => {
