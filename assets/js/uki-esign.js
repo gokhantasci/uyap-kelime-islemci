@@ -275,7 +275,7 @@
         dlg.style.width = '95%';
 
         var head = el('div', 'ax-modal-header');
-        var hTitle = el('h3', null, 'İmzalama Merkezi (E-İmza • Mobil • Toplu)');
+        var hTitle = el('h3', null, 'E-imza ile imzala');
         hTitle.style.fontSize = '15px';
         head.appendChild(hTitle);
         var x = el('button', 'tool-btn-secondary', '✕');
