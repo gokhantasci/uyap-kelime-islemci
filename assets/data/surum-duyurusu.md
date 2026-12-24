@@ -9,6 +9,7 @@ DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağ
 1. **Şablon bağlantıları** — Başkasından gelen şablon bağlantısı açılırken içindeki zararlı kod ayıklanır; metin ve biçim korunur.
 2. **KVKK** — Kâğıdın arka plan resmi (antet) taramada gösterilir ve temizlikte kaldırılır.
 3. **Yeni belge ve şablon** — Önceki belgenin anteti, arka plan resmi ve imza bilgisi yenisine geçmez.
+4. **Koyu görünüm siyah** — Mavi tonlar kalktı; pencereler, bildirimler ve klasik UYAP görünümü de ana sitedeki siyah zemini kullanır.
 
 ## ÖNCEKİ SÜRÜM (v2.9.3)
 1. **Koyu görünüm** — Pencereler, menüler ve üzerine gelinen düğmeler, klasik UYAP görünümünde de okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.

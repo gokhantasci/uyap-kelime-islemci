@@ -169,6 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function applyTheme(theme) {
         document.documentElement.setAttribute('data-theme', theme);
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#000000' : '#1e40af');
         localStorage.setItem('uki-theme', theme);
         if (theme === 'dark') {
             if (themeIconSun) themeIconSun.style.display = 'none';
@@ -2153,6 +2154,7 @@ DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağ
 1. **Şablon bağlantıları** — Başkasından gelen şablon bağlantısı açılırken içindeki zararlı kod ayıklanır; metin ve biçim korunur.
 2. **KVKK** — Kâğıdın arka plan resmi (antet) taramada gösterilir ve temizlikte kaldırılır.
 3. **Yeni belge ve şablon** — Önceki belgenin anteti, arka plan resmi ve imza bilgisi yenisine geçmez.
+4. **Koyu görünüm siyah** — Mavi tonlar kalktı; pencereler, bildirimler ve klasik UYAP görünümü de ana sitedeki siyah zemini kullanır.
 
 ## ÖNCEKİ SÜRÜM (v2.9.3)
 1. **Koyu görünüm** — Pencereler, menüler ve üzerine gelinen düğmeler, klasik UYAP görünümünde de okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.
@@ -3152,17 +3154,17 @@ Sakarya Yazı İşleri Müdürü – 139329
 
         const emblemSvg = `
             <svg width="${isLivePreview ? '28' : '40'}" height="${isLivePreview ? '28' : '40'}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="24" cy="24" r="22" fill="#eff6ff" stroke="#1e40af" stroke-width="2"/>
-                <line x1="24" y1="8" x2="24" y2="40" stroke="#1e40af" stroke-width="2.5" stroke-linecap="round"/>
-                <path d="M14 40H34" stroke="#1e40af" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="24" cy="24" r="22" fill="#fff5f6" stroke="#8e1b30" stroke-width="2"/>
+                <line x1="24" y1="8" x2="24" y2="40" stroke="#8e1b30" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M14 40H34" stroke="#8e1b30" stroke-width="2.5" stroke-linecap="round"/>
                 <circle cx="24" cy="8" r="3" fill="#d97706"/>
                 <line x1="8" y1="15" x2="40" y2="15" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"/>
-                <line x1="12" y1="15" x2="8" y2="27" stroke="#1e40af" stroke-width="1.2"/>
-                <line x1="12" y1="15" x2="16" y2="27" stroke="#1e40af" stroke-width="1.2"/>
-                <path d="M6 27C6 30 18 30 18 27H6Z" fill="#1e40af" opacity="0.9"/>
-                <line x1="36" y1="15" x2="32" y2="27" stroke="#1e40af" stroke-width="1.2"/>
-                <line x1="36" y1="15" x2="40" y2="27" stroke="#1e40af" stroke-width="1.2"/>
-                <path d="M30 27C30 30 42 30 42 27H30Z" fill="#1e40af" opacity="0.9"/>
+                <line x1="12" y1="15" x2="8" y2="27" stroke="#8e1b30" stroke-width="1.2"/>
+                <line x1="12" y1="15" x2="16" y2="27" stroke="#8e1b30" stroke-width="1.2"/>
+                <path d="M6 27C6 30 18 30 18 27H6Z" fill="#8e1b30" opacity="0.9"/>
+                <line x1="36" y1="15" x2="32" y2="27" stroke="#8e1b30" stroke-width="1.2"/>
+                <line x1="36" y1="15" x2="40" y2="27" stroke="#8e1b30" stroke-width="1.2"/>
+                <path d="M30 27C30 30 42 30 42 27H30Z" fill="#8e1b30" opacity="0.9"/>
                 <polygon points="24,20 25.5,23.5 29,24 26.5,26.5 27,30 24,28 21,30 21.5,26.5 19,24 22.5,23.5" fill="#d97706"/>
             </svg>
         `;
@@ -3175,26 +3177,26 @@ Sakarya Yazı İşleri Müdürü – 139329
                         <div style="display: flex; align-items: center; gap: ${isLivePreview ? '8px' : '12px'};">
                             <div style="flex-shrink: 0;">${emblemSvg}</div>
                             <div>
-                                <div style="font-size: ${isLivePreview ? '13px' : '18pt'}; font-weight: 900; color: #1e3a8a; font-family: 'Times New Roman', Georgia, serif; letter-spacing: 1.5px; line-height: 1.1;">${escapeHtml(domain)}</div>
+                                <div style="font-size: ${isLivePreview ? '13px' : '18pt'}; font-weight: 900; color: #8e1b30; font-family: 'Times New Roman', Georgia, serif; letter-spacing: 1.5px; line-height: 1.1;">${escapeHtml(domain)}</div>
                             </div>
                         </div>
                         <div style="text-align: right; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: ${isLivePreview ? '7.5px' : '9.5pt'};">
-                            <div style="font-weight: 700; color: #0284c7; letter-spacing: 0.3px;">${escapeHtml(webUrl)}</div>
+                            <div style="font-weight: 700; color: #8e1b30; letter-spacing: 0.3px;">${escapeHtml(webUrl)}</div>
                         </div>
                     </div>
                     <!-- Çift Renk Prestij Şerit -->
-                    <div style="margin-top: ${isLivePreview ? '4px' : '7pt'}; border-bottom: 2.5px solid #1e40af; height: 2px;"></div>
+                    <div style="margin-top: ${isLivePreview ? '4px' : '7pt'}; border-bottom: 2.5px solid #8e1b30; height: 2px;"></div>
                     <div style="margin-top: 1.5px; border-bottom: 1px solid #d97706; height: 1px; display: flex; justify-content: center; align-items: center;">
                         <span style="background: #ffffff; padding: 0 8px; font-size: ${isLivePreview ? '6px' : '8pt'}; color: #d97706; transform: translateY(-50%); font-weight: bold;">⚖️ 657.COM.TR</span>
                     </div>
                 </div>
 
                 <!-- Alt Bilgi (Footer): Sadece Portal Adresleri -->
-                <div style="border-top: 1.5px solid #1e40af; padding-top: ${isLivePreview ? '4px' : '6pt'}; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: ${isLivePreview ? '7px' : '8.5pt'}; color: #334155; line-height: 1.45; text-align: center;">
+                <div style="border-top: 1.5px solid #8e1b30; padding-top: ${isLivePreview ? '4px' : '6pt'}; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: ${isLivePreview ? '7px' : '8.5pt'}; color: #334155; line-height: 1.45; text-align: center;">
                     <div style="display: flex; justify-content: center; align-items: center; gap: 16px;">
-                        <span><b>🌐 Portal:</b> <a href="${portalUrl}" style="color: #1e40af; text-decoration: none;" target="_blank">${portalUrl}</a></span>
+                        <span><b>🌐 Portal:</b> <a href="${portalUrl}" style="color: #8e1b30; text-decoration: none;" target="_blank">${portalUrl}</a></span>
                         <span>•</span>
-                        <span><b>UYAP Web:</b> <a href="${webUrl}" style="color: #0284c7; text-decoration: none;" target="_blank">${webUrl}</a></span>
+                        <span><b>UYAP Web:</b> <a href="${webUrl}" style="color: #8e1b30; text-decoration: none;" target="_blank">${webUrl}</a></span>
                     </div>
                 </div>
             </div>
@@ -3214,7 +3216,7 @@ Sakarya Yazı İşleri Müdürü – 139329
 
         let logoColor = '#b45309';
         if (theme === 'modern_navy') logoColor = '#1e3a8a';
-        else if (theme === 'portal_657') logoColor = '#1e40af';
+        else if (theme === 'portal_657') logoColor = '#8e1b30';
         else if (theme === 'minimal_crimson') logoColor = '#881337';
         else if (theme === 'executive_emerald') logoColor = '#047857';
         else if (theme === 'monochrome_bold') logoColor = '#09090b';

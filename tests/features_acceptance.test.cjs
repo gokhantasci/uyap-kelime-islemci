@@ -151,6 +151,21 @@ test('Şablon Motoru: Değişkenleri tespit eder ve doldurma linki üretir', () 
     assert.equal(filled, '<p>T.C. ANKARA 1. ASLİYE CEZA HAKİMLİĞİNE, Davacı: MEHMET DEMİR.</p>');
 });
 
+test('Şablon Motoru: dışarıdan gelen şablon biçim dışında bir şey taşıyamaz', () => {
+    const dom = initDom();
+    eval(fs.readFileSync(path.resolve(__dirname, '../assets/js/uki-templates.js'), 'utf8'));
+    const T = dom.window.UkiTemplates;
+    // Yer tutucu yalnız metinde doldurulur; değer HTML veya yeni yer tutucu olamaz
+    assert.deepEqual(T.extractVariables('<p title="{{GIZLI}}">{{AD}} [[Dosya No]] {{<img src=x>}}</p>'), ['AD', 'Dosya No']);
+    assert.equal(T.fillTemplate('<p title="{{AD}}">{{AD}} {{B}}</p>', { AD: '<img src=x onerror=alert(1)> {{B}} $&', B: 'x"y' }), '<p title="{{AD}}">&lt;img src=x onerror=alert(1)&gt; {{B}} $&amp; x"y</p>');
+    // Stil izin listesi
+    const st = h => { const d = dom.window.document.createElement('div'); d.innerHTML = T.temizHtml(h); return d.firstChild; };
+    const s = st('<p style="position:fixed;inset:0;z-index:9;text-align:center;font-family:\'Times New Roman\', serif;color:rgb(1, 2, 3);background:url(//x);width:calc(100% + 1px);font-size:12pt" class="modal udf-img-sol" data-tabset="10:left:none" data-action="sil" data-tag="&quot;><b>" id="editor">a</p>');
+    assert.equal(s.getAttribute('style'), "text-align: center; font-family: 'Times New Roman', serif; color: rgb(1, 2, 3); font-size: 12pt");
+    assert.equal(s.getAttribute('class'), 'udf-img-sol');
+    assert.deepEqual(Array.from(s.attributes, a => a.name).sort(), ['class', 'data-tabset', 'style']);
+});
+
 test('Yazma Hızı (WPM): Türkçe DKB ve Olimpiyat vuruş hesabı doğru çalışır', () => {
     const dom = initDom();
     const typingCode = fs.readFileSync(path.resolve(__dirname, '../assets/js/uki-typing.js'), 'utf8');

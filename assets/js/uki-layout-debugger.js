@@ -6,6 +6,7 @@
 
 (function (window) {
     'use strict';
+    const kacis = m => String(m).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
     const PX_TO_PT = 72 / 96;
     const PT_TO_MM = 25.4 / 72;
@@ -57,7 +58,7 @@
             tooltipEl.className = 'uki-layout-debugger-tooltip';
             tooltipEl.style.cssText = `
                 position: fixed;
-                background: rgba(15, 23, 42, 0.95);
+                background: rgba(0, 0, 0, 0.95);
                 color: #f8fafc;
                 padding: 8px 12px;
                 border-radius: 6px;
@@ -123,7 +124,7 @@
             if (!activeHighlight) {
                 activeHighlight = document.createElement('div');
                 activeHighlight.className = 'uki-debug-highlight';
-                activeHighlight.style.cssText = 'position:fixed;pointer-events:none;z-index:99997;border:2px dashed #2563eb;background:rgba(37, 99, 235, 0.08);';
+                activeHighlight.style.cssText = 'position:fixed;pointer-events:none;z-index:99997;border:2px dashed #b32a44;background:rgba(179, 42, 68, 0.08);';
                 document.body.appendChild(activeHighlight);
             }
             activeHighlight.style.top = r.top + 'px';
@@ -137,15 +138,15 @@
             const textPreview = (el.textContent || '').trim().replace(/\s+/g, ' ').substring(0, 50);
 
             tooltipEl.innerHTML = `
-                <div style="font-weight:700;color:#60a5fa;margin-bottom:4px;border-bottom:1px solid #334155;padding-bottom:3px;">
-                    &lt;${tag}&gt; ${el.id ? '#' + el.id : ''} ${el.className ? '.' + el.className.split(' ')[0] : ''}
+                <div style="font-weight:700;color:#ff99aa;margin-bottom:4px;border-bottom:1px solid #353535;padding-bottom:3px;">
+                    &lt;${tag}&gt; ${el.id ? '#' + kacis(el.id) : ''} ${el.classList[0] ? '.' + kacis(el.classList[0]) : ''}
                 </div>
                 <div><b>X:</b> ${xPt.toFixed(1)} pt (${xMm.toFixed(1)} mm)</div>
                 <div><b>Y:</b> ${yPt.toFixed(1)} pt (${yMm.toFixed(1)} mm)</div>
                 <div><b>G:</b> ${wPt.toFixed(1)} pt (${wMm.toFixed(1)} mm) | <b>Y:</b> ${hPt.toFixed(1)} pt</div>
-                <div><b>Yazı:</b> ${cs.fontFamily.split(',')[0]} ${cs.fontSize} / LH ${cs.lineHeight}</div>
-                <div><b>Hizalama:</b> ${align} | <b>Sekme (TabSet):</b> ${tabSet}</div>
-                <div style="color:#94a3b8;margin-top:4px;font-style:italic;">"${textPreview || '(boş)'}"</div>
+                <div><b>Yazı:</b> ${kacis(cs.fontFamily.split(',')[0])} ${cs.fontSize} / LH ${cs.lineHeight}</div>
+                <div><b>Hizalama:</b> ${kacis(align)} | <b>Sekme (TabSet):</b> ${kacis(tabSet)}</div>
+                <div style="color:#94a3b8;margin-top:4px;font-style:italic;">"${kacis(textPreview || '(boş)')}"</div>
             `;
             tooltipEl.style.display = 'block';
 
@@ -167,9 +168,9 @@
                     left: 0;
                     right: 0;
                     height: 280px;
-                    background: #0f172a;
+                    background: #141414;
                     color: #f8fafc;
-                    border-top: 2px solid #2563eb;
+                    border-top: 2px solid #b32a44;
                     z-index: 99990;
                     box-shadow: 0 -10px 25px rgba(0,0,0,0.5);
                     display: flex;
@@ -179,21 +180,21 @@
                 `;
 
                 drawerEl.innerHTML = `
-                    <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 14px;background:#1e293b;border-bottom:1px solid #334155;">
-                        <div style="font-weight:700;color:#38bdf8;display:flex;align-items:center;gap:8px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 14px;background:#2b2b2b;border-bottom:1px solid #353535;">
+                        <div style="font-weight:700;color:#ff99aa;display:flex;align-items:center;gap:8px;">
                             <span>📐 UDF Layout Debugger (Mizanpaj ve Geometri Denetçisi)</span>
-                            <span id="uki-debug-count" style="font-size:10px;background:#334155;padding:1px 6px;border-radius:10px;color:#cbd5e1;">0 öğe</span>
+                            <span id="uki-debug-count" style="font-size:10px;background:#353535;padding:1px 6px;border-radius:10px;color:#cbd5e1;">0 öğe</span>
                         </div>
                         <div style="display:flex;align-items:center;gap:8px;">
-                            <button id="btn-uki-debug-refresh" style="background:#2563eb;color:#fff;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">Yenile</button>
-                            <button id="btn-uki-debug-export" style="background:#334155;color:#fff;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">JSON Kopyala</button>
+                            <button id="btn-uki-debug-refresh" style="background:#b32a44;color:#fff;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">Yenile</button>
+                            <button id="btn-uki-debug-export" style="background:#353535;color:#fff;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">JSON Kopyala</button>
                             <button id="btn-uki-debug-close" style="background:transparent;color:#94a3b8;border:none;font-size:16px;cursor:pointer;">✕</button>
                         </div>
                     </div>
                     <div id="uki-debug-table-container" style="flex:1;overflow:auto;padding:4px;">
                         <table style="width:100%;border-collapse:collapse;text-align:left;font-size:11px;">
                             <thead>
-                                <tr style="background:#1e293b;color:#94a3b8;position:sticky;top:0;">
+                                <tr style="background:#2b2b2b;color:#94a3b8;position:sticky;top:0;">
                                     <th style="padding:4px 8px;">#</th>
                                     <th style="padding:4px 8px;">Etiket</th>
                                     <th style="padding:4px 8px;">X (pt / mm)</th>
@@ -261,8 +262,8 @@
 
             items.forEach((item) => {
                 const tr = document.createElement('tr');
-                tr.style.cssText = 'border-bottom:1px solid #1e293b;cursor:pointer;';
-                tr.onmouseenter = () => { tr.style.background = '#1e293b'; };
+                tr.style.cssText = 'border-bottom:1px solid #2b2b2b;cursor:pointer;';
+                tr.onmouseenter = () => { tr.style.background = '#2b2b2b'; };
                 tr.onmouseleave = () => { tr.style.background = 'transparent'; };
                 tr.onclick = () => {
                     item.element.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -272,13 +273,13 @@
 
                 tr.innerHTML = `
                     <td style="padding:3px 8px;color:#94a3b8;">${item.idx}</td>
-                    <td style="padding:3px 8px;font-weight:700;color:#38bdf8;">${item.tag}</td>
+                    <td style="padding:3px 8px;font-weight:700;color:#ff99aa;">${item.tag}</td>
                     <td style="padding:3px 8px;">${item.xPt} pt <span style="color:#94a3b8;">(${item.xMm}mm)</span></td>
                     <td style="padding:3px 8px;">${item.yPt} pt <span style="color:#94a3b8;">(${item.yMm}mm)</span></td>
                     <td style="padding:3px 8px;">${item.wPt} pt</td>
                     <td style="padding:3px 8px;">${item.hPt} pt</td>
-                    <td style="padding:3px 8px;color:#a855f7;">${item.tabSet || '-'}</td>
-                    <td style="padding:3px 8px;color:#cbd5e1;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.text || '(boş)'}</td>
+                    <td style="padding:3px 8px;color:#a855f7;">${kacis(item.tabSet || '-')}</td>
+                    <td style="padding:3px 8px;color:#cbd5e1;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${kacis(item.text || '(boş)')}</td>
                 `;
                 tbody.appendChild(tr);
             });

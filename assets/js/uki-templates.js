@@ -24,17 +24,43 @@
     // Şablon içeriği dışarıdan (bağlantı, yapıştırma, eski kayıt) gelir: yalnız biçim taşıyan öğeler kalır, kod çalıştırabilecek hiçbir şey kalmaz.
     const ETIKET = new Set('P DIV SPAN BR HR B STRONG I EM U S STRIKE DEL INS SUB SUP FONT MARK SMALL BIG CENTER A IMG TABLE THEAD TBODY TFOOT TR TD TH CAPTION COLGROUP COL UL OL LI H1 H2 H3 H4 H5 H6 BLOCKQUOTE PRE CODE'.split(' '));
     const ICERIKLE_AT = new Set('SCRIPT STYLE IFRAME OBJECT EMBED TEMPLATE NOSCRIPT SVG MATH TEXTAREA SELECT TITLE HEAD XMP NOEMBED NOFRAMES AUDIO VIDEO LINK META BASE'.split(' '));
-    const OZELLIK = new Set('class style align valign width height colspan rowspan border cellpadding cellspacing bgcolor color face size type start value alt title dir lang contenteditable'.split(' '));
+    const OZELLIK = new Set('align valign width height colspan rowspan border cellpadding cellspacing bgcolor color face size type start value alt title dir lang contenteditable'.split(' '));
+    const VERI = new Set('yorum border border-width border-style border-spec border-line border-color li fli ri tabset col-spans row-spans col-count table-name hanging tag spacebelow spaceabove size resolver page-break numbered bulleted listlevel listid linespacing is-list height field-type field-name underline simge-boy row-type repeatinglabel numbertype bullettype listcolor groupname fg bg barcode udf-light-bg udf-dot udf-dot-cleared udf-dark-text tab pb nested-table'.split(' ').map(a => 'data-' + a));
+    const BICIM = /^(?:(?:min-|max-)?(?:width|height)|text-(?:align|align-last|decoration(?:-line|-style|-color)?|indent|transform)|font(?:-(?:family|size|style|weight|variant))?|line-height|letter-spacing|vertical-align|white-space|(?:padding|margin)(?:-(?:top|right|bottom|left))?|background(?:-color)?|color|border(?:-(?:top|right|bottom|left))?(?:-(?:width|style|color))?|border-(?:collapse|spacing|radius)|table-layout|display|float|clear|word-break|overflow-wrap|word-wrap|box-sizing|object-fit|flex|list-style(?:-type|-position)?|tab-size|direction|(?:page-)?break-(?:before|after|inside))$/;
+    const AD = /^[\p{L}\p{N}_ .,/()'’:-]{1,80}$/u;
+
+    /** Yalnız biçim özellikleri; konumlandırma, adres ve renk dışındaki işlevler düşer. */
+    function temizStil(stil) {
+        return stil.split(';').map(b => {
+            const i = b.indexOf(':'), ad = b.slice(0, i).trim().toLowerCase(), deger = b.slice(i + 1).trim();
+            const islevsiz = deger.replace(/\brgba?\([\d\s.,%/]*\)/gi, '');
+            return i > 0 && BICIM.test(ad) && /^[\p{L}\p{N}\s#%.,'"+\-!]+$/u.test(islevsiz || 'x') && deger ? ad + ': ' + deger : '';
+        }).filter(Boolean).join('; ');
+    }
+
+    /** Metin düğümlerini gezer; yer tutucular etiket ve özelliklerde aranmaz. */
+    function metinler(kok) {
+        const g = kok.ownerDocument.createTreeWalker(kok, 4), liste = [];
+        while (g.nextNode()) liste.push(g.currentNode);
+        return liste;
+    }
+    const cozumle = html => new window.DOMParser().parseFromString(String(html == null ? '' : html), 'text/html');
+
     function temizHtml(html) {
-        const belge = new window.DOMParser().parseFromString(String(html == null ? '' : html), 'text/html');
+        const belge = cozumle(html);
         Array.from(belge.body.querySelectorAll('*')).forEach(el => {
             const ad = el.tagName.toUpperCase();
             if (ICERIKLE_AT.has(ad)) { el.remove(); return; }
             if (!ETIKET.has(ad)) { el.replaceWith(...Array.from(el.childNodes)); return; }
             Array.from(el.attributes).forEach(a => {
                 const k = a.name.toLowerCase(), v = a.value;
-                const kalir = (OZELLIK.has(k) && !(k === 'style' && /url\s*\(|expression|@import|\\/i.test(v)))
-                    || /^data-[a-z0-9-]+$/.test(k)
+                if (k === 'style' || k === 'class') {
+                    const y = k === 'style' ? temizStil(v) : v.split(/\s+/).filter(c => /^udf-[a-z0-9-]+$/i.test(c)).join(' ');
+                    if (y) el.setAttribute(k, y); else el.removeAttribute(k);
+                    return;
+                }
+                const kalir = OZELLIK.has(k)
+                    || (VERI.has(k) && v.length <= 2000 && !/[<>"'`&\\]/.test(v))
                     || (k === 'href' && ad === 'A' && /^(https?:|mailto:|tel:|#)/i.test(v.trim()))
                     || (k === 'src' && ad === 'IMG' && /^data:image\/(png|jpe?g|gif|webp|bmp);base64,[a-z0-9+/=\s]+$/i.test(v.trim()));
                 if (!kalir) el.removeAttribute(a.name);
@@ -50,12 +76,11 @@
     function dogrula(t) {
         if (!t || typeof t !== 'object' || typeof t.content !== 'string' || !t.content) return null;
         const title = (typeof t.title === 'string' && t.title.trim().slice(0, 200)) || 'Şablon';
-        const adlar = Array.isArray(t.variables) ? t.variables.filter(v => typeof v === 'string' && /^[\p{L}\p{N}_ .,/()'’:-]{1,80}$/u.test(v)) : [];
+        const adlar = Array.isArray(t.variables) ? t.variables.filter(v => typeof v === 'string' && AD.test(v)) : [];
         const created = Number.isFinite(t.created) ? t.created : Date.now();
         return { title, variables: Array.from(new Set(adlar)), content: temizHtml(t.content), created };
     }
 
-    const kacis = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
     const UkiTemplates = {
         temizHtml,
@@ -67,13 +92,12 @@
         extractVariables(contentHtml) {
             const regex = /\{\{([^}]+)\}\}|\[\[([^\]]+)\]\]|\[([A-ZÇĞİÖŞÜ0-9_]{3,30})\]/g;
             const vars = new Set();
-            let m;
-            while ((m = regex.exec(contentHtml)) !== null) {
-                const name = (m[1] || m[2] || m[3]).trim();
-                if (name && !/^(URL|IMG|REF|DOC|DIV|SPAN|FONT|STYLE|P)$/i.test(name)) {
-                    vars.add(name);
+            metinler(cozumle(contentHtml).body).forEach(d => {
+                for (const m of d.data.matchAll(regex)) {
+                    const name = (m[1] || m[2] || m[3]).trim();
+                    if (AD.test(name) && !/^(URL|IMG|REF|DOC|DIV|SPAN|FONT|STYLE|P)$/i.test(name)) vars.add(name);
                 }
-            }
+            });
             return Array.from(vars);
         },
 
@@ -136,16 +160,16 @@
          * Şablon değişkenlerini girilen değerlerle doldurur
          */
         fillTemplate(contentHtml, valuesMap) {
-            let res = contentHtml;
-            for (let [key, val] of Object.entries(valuesMap)) {
-                const cleanVal = kacis(String(val !== undefined ? val : '').trim()).replace(/\$/g, '$$$$');
-                key = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                const re1 = new RegExp('\\{\\{' + key + '\\}\\}', 'g');
-                const re2 = new RegExp('\\[\\[' + key + '\\]\\]', 'g');
-                const re3 = new RegExp('\\[\\b' + key + '\\b\\]', 'g');
-                res = res.replace(re1, cleanVal).replace(re2, cleanVal).replace(re3, cleanVal);
-            }
-            return res;
+            const govde = cozumle(contentHtml).body;
+            const degerler = new Map(Object.entries(valuesMap).map(([k, v]) => [k.trim(), String(v == null ? '' : v).trim()]));
+            // Tek geçiş: bir alana yazılan değer başka bir yer tutucuya dönüşemez
+            metinler(govde).forEach(d => {
+                d.data = d.data.replace(/\{\{([^}]+)\}\}|\[\[([^\]]+)\]\]|\[([^[\]]{1,80})\]/g, (hepsi, a, b, c) => {
+                    const ad = (a || b || c).trim();
+                    return degerler.has(ad) ? degerler.get(ad) : hepsi;
+                });
+            });
+            return temizHtml(govde.innerHTML);
         },
 
         /**
