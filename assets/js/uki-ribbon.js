@@ -59,7 +59,7 @@
             ['Renkler', { k: ['m:Yazı rengi…|Yazı rengi', 'm:Sayfa rengi (kâğıt)…|Sayfa rengi', 'm:Tuval rengi (masaüstü)…|Tuval rengi', 'm:Tasarımı ve renkleri sıfırla|Renkleri sıfırla'] }]
         ]],
         ['Araçlar', [
-            ['Araçlar', { b: ['m:Kullanım istatistikleri|Kelime bilgisi', 'm:Harf denetimi (Tümünü denetle)…|Yazım denetimi', 'id:ude-btn-sign|E-imza ile imzala', 'f:Mobil imza ile imzala|Mobil imza ile imzala', 'm:Elektronik imzaları incele|İmzalar', 'f:Toplu imzala (çoklu .udf)|Toplu imzala', 'm:Kısayol tuşları|Klavye kısayolları'] }],
+            ['Araçlar', { b: ['m:Kullanım istatistikleri|Kelime bilgisi', 'm:Harf denetimi (Tümünü denetle)…|Yazım denetimi', 'id:ude-btn-sign|E-imza ile imzala', 'm:Elektronik imzaları incele|İmzalar', 'f:Toplu imzala (çoklu .udf)|Toplu imzala', 'm:Kısayol tuşları|Klavye kısayolları'] }],
             ['Sözlük ve ses', { b: ['m:Hukuk sözlüğü'], k: ['m:Sözlük ipuçları (üzerine gelince)|Sözlük ipuçları', 'id:btn-language-tools|Dil ve ses'] }],
             ['Makro', { k: [{ ad: 'Makro kaydını başlat', simge: S.kayit, is: () => window.UkiMakro.basla(), check: () => window.UkiMakro.kayitta() }, { ad: 'Makro kaydını durdur', simge: S.dur, is: () => window.UkiMakro.durdur() }, { makro: 1 }] }],
             ['Belge', { b: ['m:Belge tara (OCR)|Belge tara'], k: ['m:Markdown (.md) olarak indir|Markdown indir'] }]
@@ -150,7 +150,7 @@
         const m = menuBul(ref); if (!m) return null; kullanilan.add(m);
         return dugme({ ad: ad || ref, ipucu: ref.replace('…', '') + (m.kbd ? ' (' + m.kbd + ')' : ''), simge: MENU_SIMGE[ref] || m.icon, is: (e) => m.run(e), check: m.check }, tur);
     }
-    const DOSYA_SIMGE = { 'Mobil imza ile imzala': svg('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'), 'Toplu imzala (çoklu .udf)': svg('<path d="M8 3h9l3 3v11H8zM4 7v14h12M11 13l2 2 4-4"/>') };
+    const DOSYA_SIMGE = { 'Toplu imzala (çoklu .udf)': svg('<path d="M8 3h9l3 3v11H8zM4 7v14h12M11 13l2 2 4-4"/>') };
     const MENU_SIMGE = { 'Sembol ekle…': svg('<path d="M4 20h5v-3a7 7 0 1 1 6 0v3h5"/>'), 'Köprü ekle…': svg('<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17"/>'), 'Barkod ekle…': svg('<path d="M4 5v14M7 5v14M11 5v14M14 5v14M17 5v14M20 5v14"/>'), 'Tab (sekme boşluğu)': S.sekme, 'Sayfaya git…': svg('<path d="M6 3h8l4 4v14H6zM9 14h6M13 12l2 2-2 2"/>'), 'Görünmez karakterler': S.pilcrow, 'Geri al': S.geri, 'İleri al': S.ileri, 'Yapıştır': S.yapistir, 'Kes': S.kes, 'Kopyala': S.kopya };
     const IMZA = svg('<path d="M14 4H5v16h14v-7M9 16l1-3 8-8 2 2-8 8z"/>');
     const EK = {

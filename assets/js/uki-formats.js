@@ -277,7 +277,7 @@
                 if (gercek && !(gercek === 'html' && fname.endsWith('.xhtml'))) fname = 'belge.' + gercek;
             }
             if (/\.(usf|p7s|imz)$/.test(fname)) fname = 'belge.udf';
-            if (fname.endsWith('.doc')) throw new Error('Eski Word (.doc) biçimi tarayıcıda okunamıyor. Belgeyi Word’de .docx olarak kaydedin veya UDF Belge Stüdyosu ile açın.');
+            if (fname.endsWith('.doc')) throw new Error('Eski Word (.doc) biçimi tarayıcıda okunamıyor. Belgeyi Word’de .docx olarak kaydedin veya Udf Dönüştürücü ile açın.');
             if (fname.endsWith('.udf')) {
                 return handlers.loadUdfFile ? await handlers.loadUdfFile(file) : false;
             }

@@ -142,7 +142,8 @@ test('Item 31.2: E-İmza skips no-cors HEAD probe, reports actionable CORS/PNA m
   const tablist = dom1.window.document.querySelector('[role="tablist"]');
   assert.ok(tablist, 'E-İmza modal must have role="tablist"');
   const tabs = tablist.querySelectorAll('[role="tab"]');
-  assert.equal(tabs.length, 4);
+  assert.equal(tabs.length, 3);
+  assert.doesNotMatch(dom1.window.document.querySelector('.ax-modal-backdrop').textContent, /mobil/i);
   assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
   assert.equal(tabs[1].getAttribute('aria-selected'), 'false');
   assert.ok(tabs[0].getAttribute('aria-controls'));

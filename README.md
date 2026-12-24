@@ -227,7 +227,7 @@ python print_to_udf.py --daemon
 | **Print to UDF** | Sanal yazıcı çıktısında satır sonları artık paragraf olarak korunur (satırlar bitişik tek satıra dönüşmüyordu). |
 
 > [!NOTE]
-> **Bilinen sınırlar:** E-imza ile imzalama için bilgisayarda Adalet E-İmza uygulaması çalışıyor olmalıdır; imzalama istemcisi bu sürümde gerçek kartla test edilmemiştir. Mobil imza desteklenmez. Ema Lightning ses motoru için tarayıcıda çalışan bir sürüm henüz yoktur (yalnızca Piper tarayıcıda çalışır).
+> **Bilinen sınırlar:** E-imza ile imzalama için bilgisayarda Adalet E-İmza uygulaması çalışıyor olmalıdır; imzalama istemcisi bu sürümde gerçek kartla test edilmemiştir. Ema Lightning ses motoru için tarayıcıda çalışan bir sürüm henüz yoktur (yalnızca Piper tarayıcıda çalışır).
 
 ---
 

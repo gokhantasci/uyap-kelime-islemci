@@ -6,6 +6,8 @@
 (function (window, document) {
     'use strict';
 
+    // Operatör başvurusu tamamlanana kadar mobil imza hiçbir yerde gösterilmez; açmak için true yapılır.
+    var MOBIL_ACIK = false;
     var LS_KEY = 'uki_esign_settings_v1';
     var DEFAULT_SETTINGS = {
         bridgeUrl: 'http://localhost:5975/',
@@ -227,7 +229,7 @@
     function installGuide(body, onRetry) {
         var guide = el('div');
         guide.style.cssText = 'margin-top:12px;padding:10px 12px;background:var(--ax-surface-subtle);border:1px solid var(--ax-border-subtle);border-radius:8px;font-size:12px;line-height:1.55;color:var(--ax-color-neutral-700);text-align:left;';
-        var h = el('div', null, 'Web’den E-İmza / Mobil İmza Nasıl Çalışır?');
+        var h = el('div', null, 'E-imza nasıl çalışır?');
         h.style.cssText = 'font-weight:700;margin-bottom:4px;';
         guide.appendChild(h);
         var ol = el('ol');
@@ -262,7 +264,7 @@
 
     function open(initialTab) {
         close();
-        var activeTab = initialTab || 'card';
+        var activeTab = initialTab && (MOBIL_ACIK || initialTab !== 'mobile') ? initialTab : 'card';
 
         backdrop = el('div', 'ax-modal-backdrop');
         backdrop.style.display = 'flex';
@@ -301,7 +303,7 @@
             { id: 'mobile', label: '📱 Mobil İmza (F8)' },
             { id: 'batch', label: '📦 Toplu İmzala' },
             { id: 'settings', label: '⚙️ APDU / Kütüphane' }
-        ];
+        ].filter(function (t) { return MOBIL_ACIK || t.id !== 'mobile'; });
         var tabButtons = {};
 
         function switchTab(id, shouldFocus) {
@@ -394,7 +396,7 @@
         istemciBolumu(kutu, digerleri);
     }
 
-    // ---- UDF Belge Stüdyosu ile imzalama ----
+    // ---- Udf Dönüştürücü ile imzalama ----
     // PIN sayfaya hiç girilmez: belge, bu bilgisayardaki uygulamaya tek kullanımlık anahtarla verilir,
     // kullanıcı orada görüp imzalar, imzalı UDF aynı yoldan geri gelir.
     var STUDYO_KAPILAR = [56570, 56571, 56572, 56573];
@@ -441,7 +443,7 @@
         var b = el('div');
         var h = el('div', null, 'Kartınızla imzalayın');
         h.style.cssText = 'font-weight:700;font-size:15px;';
-        var p = el('p', null, 'Belge, bilgisayarınızdaki UDF Belge Stüdyosu’nda açılır. PIN’inizi bu sayfaya değil, o uygulamaya yazarsınız. İmzalı belge buraya geri gelir.');
+        var p = el('p', null, 'Belge, bilgisayarınızdaki Udf Dönüştürücü’de açılır. PIN’inizi bu sayfaya değil, o uygulamaya yazarsınız. İmzalı belge buraya geri gelir.');
         p.style.cssText = 'font-size:13px;line-height:1.5;margin:4px 0 12px;color:var(--ax-color-neutral-700);';
         var go = el('button', 'tool-btn-primary', 'Uygulamada aç ve imzala');
         go.type = 'button';
@@ -451,7 +453,7 @@
         var indir = el('p');
         indir.style.cssText = 'font-size:12.5px;margin:10px 0 0;color:var(--ax-color-neutral-600);';
         indir.appendChild(document.createTextNode('Uygulama yüklü değilse '));
-        var a = el('a', null, 'UDF Belge Stüdyosu’nu indirin');
+        var a = el('a', null, 'Udf Dönüştürücü’yü indirin');
         a.href = STUDYO_SAYFA; a.target = '_blank'; a.rel = 'noopener';
         indir.appendChild(a);
         indir.appendChild(document.createTextNode(' (2.5.0 veya üstü, Windows) ve bir kez açın.'));
@@ -474,7 +476,7 @@
                 var belge = await window.__ukiBuildUdfBlob();
                 var kapi = await studyoyuBul(anahtar, 60000, kapandi);
                 if (kapandi()) return;
-                if (!kapi) throw new Error('Uygulamaya ulaşılamadı. UDF Belge Stüdyosu’nun 2.5.0 veya üstü yüklü olduğunu, tarayıcının yerel ağ iznini engellemediğini kontrol edin.');
+                if (!kapi) throw new Error('Uygulamaya ulaşılamadı. Udf Dönüştürücü’nün 2.5.0 veya üstü yüklü olduğunu, tarayıcının yerel ağ iznini engellemediğini kontrol edin.');
                 durum.textContent = 'Belge uygulamada açıldı. Orada PIN’inizi yazıp imzalayın.';
                 var r = await fetch('http://127.0.0.1:' + kapi + '/imzala', {
                     method: 'POST',
@@ -864,7 +866,7 @@
         var st = el('div');
         st.style.cssText = 'font-size:12px;color:var(--ax-color-neutral-600);';
 
-        [lLib, selLib, apduRow, lBridge, inpBridge, lMob, inpMob, btnRow, st].forEach(function (n) { wrap.appendChild(n); });
+        [lLib, selLib, apduRow, lBridge, inpBridge].concat(MOBIL_ACIK ? [lMob, inpMob] : [], [btnRow, st]).forEach(function (n) { wrap.appendChild(n); });
         body.appendChild(wrap);
 
         btnSave.addEventListener('click', function () {
@@ -893,7 +895,7 @@
     // UYAP 5.0.02: F8 kısayolu ile Mobil İmza ekranını aç
     if (document && document.addEventListener) {
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'F8' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+            if (MOBIL_ACIK && e.key === 'F8' && !e.ctrlKey && !e.altKey && !e.metaKey) {
                 e.preventDefault();
                 open('mobile');
             }
@@ -907,6 +909,7 @@
         openSettings: function () { open('settings'); },
         isClientActive: clientActive,
         getSettings: loadSettings,
+        MOBIL_ACIK: MOBIL_ACIK,
         PKCS11_LIBS: PKCS11_LIBS
     };
 })(window, document);

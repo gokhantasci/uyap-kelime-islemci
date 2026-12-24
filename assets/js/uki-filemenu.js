@@ -195,9 +195,8 @@
             inp.click();
         }));
         menu.appendChild(divider());
-        menu.appendChild(group('İmzalama (UYAP 5.3 / 5.4)'));
+        menu.appendChild(group('İmzalama'));
         menu.appendChild(item(ICON.udf, 'E-İmza / Kart ile imzala', '', () => window.UkiEsign && window.UkiEsign.open()));
-        menu.appendChild(item(ICON.udf, 'Mobil imza ile imzala', 'F8', () => window.UkiEsign && window.UkiEsign.openMobile && window.UkiEsign.openMobile()));
         menu.appendChild(item(ICON.udf, 'Toplu imzala (çoklu .udf)', '', () => window.UkiEsign && window.UkiEsign.openBatch && window.UkiEsign.openBatch()));
         menu.appendChild(item(ICON.udf, 'APDU / PKCS#11 ayarları', '', () => window.UkiEsign && window.UkiEsign.openSettings && window.UkiEsign.openSettings()));
 

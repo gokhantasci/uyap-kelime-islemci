@@ -10,6 +10,7 @@ DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağ
 2. **KVKK** — Kâğıdın arka plan resmi (antet) taramada gösterilir ve temizlikte kaldırılır.
 3. **Yeni belge ve şablon** — Önceki belgenin anteti, arka plan resmi ve imza bilgisi yenisine geçmez.
 4. **Koyu görünüm siyah** — Mavi tonlar kalktı; pencereler, bildirimler ve klasik UYAP görünümü de ana sitedeki siyah zemini kullanır.
+5. **E-imza** — Kartla imzalama Udf Dönüştürücü üzerinden yürür; pencere sadeleşti, mobil imza seçeneği şimdilik kaldırıldı.
 
 ## ÖNCEKİ SÜRÜM (v2.9.3)
 1. **Koyu görünüm** — Pencereler, menüler ve üzerine gelinen düğmeler, klasik UYAP görünümünde de okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.
@@ -74,7 +75,7 @@ DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağ
 • uki-embed.js: web sitelerinde hafif UDF editörü ve görüntüleyicisi olarak tek satır script ile yerleştirme.
 
 ## BİLİNEN SINIRLAR
-• E-imza ile imzalama için bilgisayarda Adalet E-İmza uygulaması çalışıyor olmalıdır; imzalama istemcisi gerçek kartla bu sürümde test edilmedi. Mobil imza desteklenmez.
+• E-imza ile imzalama için bilgisayarda Adalet E-İmza uygulaması çalışıyor olmalıdır; imzalama istemcisi gerçek kartla bu sürümde test edilmedi.
 • Ema Lightning ses motoru için tarayıcıda çalışan bir sürüm henüz yayınlanmadı.
 • Belge içeriği değiştirildiğinde kriptografik e-imza bütünlüğü bozulacağı için imzalı belgeler önce salt okunur açılır.
 
