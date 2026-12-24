@@ -1,13 +1,13 @@
 // Koyu ve açık görünümde bütün pencere, menü ve sekmelerdeki yazıların karşıtlığını ölçer; ikinci turda :hover kuralları zorlanır.
-// Kullanım: node tests/koyu-denetim.mjs [adres] [dark|light] [ayrıntı]
+// Kullanım: node tests/koyu-denetim.mjs [adres] [dark|light] [ayrıntı] [serit|klasik|telefon]
 import { chromium } from 'playwright-core';
-const [adres = 'http://127.0.0.1:47990/', tema = 'dark', ayrinti] = process.argv.slice(2);
+const [adres = 'http://127.0.0.1:47990/', tema = 'dark', ayrinti, gorunum = 'serit'] = process.argv.slice(2);
 const b = await chromium.launch({ channel: 'chrome' });
 const parcalar = await Promise.all(['sekme', 'pencere', 'komut'].map(async bolum => {
-const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); p.on('dialog', d => d.dismiss()); p.on('pageerror', e => console.log('SAYFA HATASI', e.message));
+const p = await b.newPage({ viewport: gorunum === 'telefon' ? { width: 390, height: 844 } : { width: 1440, height: 900 } }); p.on('dialog', d => d.dismiss()); p.on('pageerror', e => console.log('SAYFA HATASI', e.message));
 await p.addInitScript(t => { for (const k of ['theme', 'uki_theme', 'ax_theme', 'uki-theme']) localStorage.setItem(k, t); }, tema);
 await p.goto(adres); await p.waitForFunction(() => window.UkiApp); await p.waitForTimeout(2500);
-await p.evaluate(t => { document.documentElement.setAttribute('data-theme', t); }, tema);
+await p.evaluate(([t, g]) => { document.documentElement.setAttribute('data-theme', t); if (g === 'klasik') document.documentElement.setAttribute('data-ui-theme', 'uyap-classic'); }, [tema, gorunum]);
 return p.evaluate(async bolum => {
   const st = document.createElement('style'); st.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.append(st);
   // :hover kurallarının .__h kopyası
@@ -51,6 +51,6 @@ return p.evaluate(async bolum => {
 const sonuc = { yerler: 0, komut: 0, c: [] }; for (const x of parcalar) { sonuc.yerler += x.yerler; sonuc.komut += x.komut; sonuc.c.push(...x.c); }
 const tekil = new Map(); for (const x of sonuc.c) { const k = x.ne + '|' + x.renk + '|' + x.hal; const v = tekil.get(k); if (!v) tekil.set(k, { ...x, say: 1 }); else { v.say++; v.k = Math.min(v.k, x.k); } }
 const l = [...tekil.values()].sort((a, b) => a.k - b.k);
-console.log(`${tema}: ${sonuc.yerler} yer, ${sonuc.komut} komut, ${l.length} ayrı okunmaz yazı (${sonuc.c.length} toplam)`);
+console.log(`${gorunum} ${tema}: ${sonuc.yerler} yer, ${sonuc.komut} komut, ${l.length} ayrı okunmaz yazı (${sonuc.c.length} toplam)`);
 const n = ayrinti === undefined ? 60 : +ayrinti; for (const x of l.slice(0, n)) console.log(`${x.k} ${x.hal[0]} ×${x.say} ${x.ne.slice(0, 74)} "${x.metin}" ${x.renk.replace(/\s/g, '')} @${x.yer.slice(0, 34)}`);
 await b.close(); process.exitCode = l.length ? 1 : 0;

@@ -924,7 +924,7 @@ test('Avukat Antet Temaları & 657.com.tr Kurumsal Antet Paritesi: 8 adet presti
     dom.window.close();
 });
 
-test('Mobil Uyumluluk & Duyarlı Arayüz (Mobile Suite): Akıcı okuma modu, A4 sığdırma, alt hızlı işlem çubuğu ve mobil çekmeceler', async () => {
+test('Mobil Uyumluluk & Duyarlı Arayüz (Mobile Suite): A4 sığdırma, alt hızlı işlem çubuğu ve mobil çekmeceler', async () => {
     const html = fs.readFileSync('index.html', 'utf8');
     const dom = new JSDOM(html, {
         url: 'http://localhost:8080',
@@ -995,14 +995,13 @@ test('Mobil Uyumluluk & Duyarlı Arayüz (Mobile Suite): Akıcı okuma modu, A4 
     w.UkiMobile.closeAllDrawers();
     assert.ok(!thumbnailsSidebar.classList.contains('open-mobile'), 'Sayfalar çekmecesi kapanmalı');
 
-    // 5. Görünüm Modu Değiştirme (Akıcı Metin <-> A4 Baskı Boyutu)
-    w.UkiMobile.updateViewMode(true);
-    assert.ok(w.document.body.classList.contains('mobile-a4-mode'), 'A4 modunda body.mobile-a4-mode eklenmeli');
-    assert.equal(w.document.getElementById('mq-view-mode-text').textContent, 'Akıcı', 'A4 modunda düğme Akıcı metnine dönmeli');
-
-    w.UkiMobile.updateViewMode(false);
-    assert.ok(!w.document.body.classList.contains('mobile-a4-mode'), 'Akıcı modda body.mobile-a4-mode kaldırılmalı');
-    assert.equal(w.document.getElementById('mq-view-mode-text').textContent, 'A4 Görünüm', 'Akıcı modda düğme A4 Görünüm olmalı');
+    // 5. Sayfa her ekranda aynı düzende kalır; düğme yalnız ölçeği değiştirir (düzenin aynı kaldığı duzenleme-browser.mjs içinde ölçülür)
+    const css = ['style.css', 'editor-refinements.css', 'ribbon.css'].map((f) => fs.readFileSync(path.resolve(__dirname, '../assets/css', f), 'utf8')).join('\n');
+    assert.ok(!css.includes('mobile-a4-mode'), 'dar ekranda metni yeniden akıtan kural kalmamalı');
+    const yazi = () => w.document.getElementById('mq-view-mode-text').textContent;
+    w.UkiMobile.updateViewMode(true); const birinci = yazi();
+    w.UkiMobile.updateViewMode(false); const ikinci = yazi();
+    assert.deepEqual([birinci, ikinci].sort(), ['Sığdır', 'Yakınlaş'], 'düğme iki ölçek arasında geçmeli');
 
     dom.window.close();
 });

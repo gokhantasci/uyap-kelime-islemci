@@ -859,9 +859,13 @@ body {
 
 .page-wrapper {
     position: relative;
-    transition: transform var(--ax-transition-base);
-    transform-origin: top center;
+    transform-origin: 0 0;
 }
+
+/* Ölçek: uki-olcek.js. Cetvel ölçeklenen kâğıdın dışında durur ki kaydırınca yerinde kalsın. */
+.page-sahne { flex: none; align-self: flex-start; }
+.cetvel-tutucu { position: sticky; top: -36px; z-index: 40; }
+.workspace-container .cetvel-tutucu .horizontal-ruler { position: relative; top: 0 !important; margin-inline: 0; transform-origin: 0 0; }
 
 .a4-page {
     position: relative;
@@ -1079,8 +1083,15 @@ body {
         display: none !important;
     }
 
-    .page-wrapper {
+    .page-wrapper,
+    .page-sahne {
         transform: none !important;
+        width: auto !important;
+        margin: 0 !important;
+    }
+
+    .cetvel-tutucu {
+        display: none !important;
     }
 
     .a4-page {
@@ -3530,35 +3541,36 @@ mark.find-hit.current {
 
 [data-ui-theme="uyap-classic"] .status-item {
     border-right: 1px solid #a8c2dc;
-    box-shadow: 1px 0 0 #ffffff;
     padding: 0 8px;
 }
 
 /* 7. Modallar ve Pencereler (Classic Windows / Java Swing Görünümü) */
 [data-ui-theme="uyap-classic"] .ax-modal-dialog {
-    background: #f0f2f5;
-    border: 2px solid #0055ea;
+    background: #fbfcfd;
+    border: 1px solid #6f94b8;
     border-radius: 4px;
     box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
     font-family: Tahoma, "Segoe UI", sans-serif;
 }
 
 [data-ui-theme="uyap-classic"] .ax-modal-header {
-    background: linear-gradient(to bottom, #0a246a 0%, #a6caf0 100%);
-    color: #ffffff;
+    background: #dfe8f1;
+    color: #1d2a36;
     padding: 5px 10px;
-    border-bottom: 1px solid #0a246a;
+    border-bottom: 1px solid #b9c7d6;
 }
 
 [data-ui-theme="uyap-classic"] .ax-modal-header h3 {
-    color: #ffffff;
+    color: #1d2a36;
     font-size: 12.5px;
     font-weight: bold;
-    text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.4);
 }
 
+/* Başlık şeridi koyuca olduğundan altındaki açıklama satırı da koyu yazılır. */
+html[data-ui-theme="uyap-classic"]:not([data-theme="dark"]) .ax-modal-header h3 ~ div { color: #3f4d5a !important; }
+
 [data-ui-theme="uyap-classic"] .ax-modal-close {
-    background: #c75050;
+    background: #b83b3b;
     color: #ffffff;
     border: 1px solid #ffffff;
     border-radius: 2px;
@@ -7056,37 +7068,6 @@ mark.find-hit.current {
         align-items: center !important;
     }
 
-    .page-wrapper {
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 auto !important;
-        flex-shrink: 0 !important;
-        transition: transform 0.2s ease !important;
-    }
-
-    /* Varsayılan Mobil Akıcı Görünüm: Metin ekrana tam oturur, yatay kaydırma gerekmez */
-    body:not(.mobile-a4-mode) #editor,
-    body:not(.mobile-a4-mode) .a4-page {
-        width: 100% !important;
-        max-width: 100% !important;
-        min-width: 0 !important;
-        min-height: calc(100vh - 170px) !important;
-        padding: 18px 12px !important;
-        margin: 0 auto !important;
-        box-sizing: border-box !important;
-        font-size: 14.5px !important;
-        line-height: 1.5 !important;
-        border-radius: 6px !important;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08) !important;
-        word-break: break-word !important;
-        overflow-wrap: break-word !important;
-    }
-
-    /* A4 Baskı Modunda: Gerçek sayfa boyutu ölçeklendirilir */
-    body.mobile-a4-mode .page-wrapper {
-        align-self: center !important;
-    }
-
     /* Antet katmanı mobilde ekrana uyum sağlar */
     .a4-antet-layer,
     .lawyer-antet-container {
@@ -7350,7 +7331,7 @@ mark.find-hit.current {
     }
 
     [data-theme="dark"] .mq-btn {
-        color: var(--ax-color-neutral-300) !important;
+        color: #cbd5e1 !important;
     }
 
     [data-theme="dark"] .mq-btn:active,

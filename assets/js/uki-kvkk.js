@@ -1090,6 +1090,17 @@
                 if (/^(?:19|20)\d{2}$/.test(sv) || /^\s*(?:sayılı|s\.k\.|kanun|tarih|yıl|tl|lira|\/)/i.test(after)) continue;
                 addFinding('sicil', 'Sicil Numarası', sv, masks.sicil);
             }
+            // Unvan ya da ad ile yan yana duran sicil: "Kurul Başkanı 123456 Ayşe YILMAZ", "Zabıt Kâtibi 123456", "Ayşe YILMAZ 123456", "123456 Ayşe YILMAZ"
+            const AD = "[A-ZÇĞİÖŞÜÂÎÛ][a-zçğıöşüâîû]{1,18}(?:[ \\u00a0]+[A-ZÇĞİÖŞÜÂÎÛ][a-zçğıöşüâîû]{1,18}){0,2}[ \\u00a0]+[A-ZÇĞİÖŞÜÂÎÛ]{2,22}(?:-[A-ZÇĞİÖŞÜÂÎÛ]{2,22})?(?![a-zçğıöşüâîûA-ZÇĞİÖŞÜÂÎÛ])";
+            const SAYI = "([1-9]\\d{4,6})(?!\\d|[.,/]\\d|\\s*(?:sayılı|TL|₺|lira|adet|gün|ay|yıl|esas|karar|numaralı|m²|km|kişi)(?![a-zçğıöşü]))";
+            const adEkle = (ad) => { const a = trimTrailingStopwords(ad || ''); if (a.split(/\s+/).length >= 2 && isPlausiblePersonName(a)) { addFinding('person', 'Personel / Şahıs Adı', a, personReplacement(a, 'Personel')); return true; } return false; };
+            const unvanSicilRx = new RegExp("(?<![a-zçğıöşüâîû])(?:başkan|üye|h[aâ]kim|savcı|k[aâ]ti[pb]|müdür|memur|mübaşir|bilirkişi|uzman|şef|teknisyen|tekniker|mühendis|müfettiş|muhakkik|psikolog|pedagog|sosyolog|çalışan|veznedar|avukat)[a-zçğıöşü]{0,5}[\\s:,(–-]{1,4}" + SAYI, 'g');
+            const kucukMetin = Array.from(text, (h) => { const k = trLower(h); return k.length === h.length ? k : h; }).join('');
+            while ((m = unvanSicilRx.exec(kucukMetin)) !== null) addFinding('sicil', 'Sicil Numarası', m[1], masks.sicil);
+            const adSicilRx = new RegExp('(' + AD + ")[\\s:,(–-]{1,4}" + SAYI, 'g');
+            while ((m = adSicilRx.exec(text)) !== null) if (adEkle(m[1])) addFinding('sicil', 'Sicil Numarası', m[2], masks.sicil);
+            const sicilAdRx = new RegExp("(?<![\\d/.,-])" + SAYI + "[\\s:,)–-]{1,4}(" + AD + ')', 'g');
+            while ((m = sicilAdRx.exec(text)) !== null) if (adEkle(m[2])) addFinding('sicil', 'Sicil Numarası', m[1], masks.sicil);
             const haberciRx = /\b(?:haberci\s*:\s*)?([a-z]{2}\d{6})\b/gi;
             while ((m = haberciRx.exec(text)) !== null) addFinding('sicil', 'UYAP Haberci Kodu', m[1], masks.sicil);
             const parenBareSicilRx = /\(\s*([1-9]\d{4,6})\s*\)/g;

@@ -6,14 +6,17 @@ SÜRÜM	: v2.9.3 – 24 Aralık 2026
 DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağlıdır.
 
 ## BU SÜRÜMDE YENİ OLANLAR (v2.9.3)
-1. **Koyu görünüm** — Pencereler, menüler ve üzerine gelinen düğmeler okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.
+1. **Koyu görünüm** — Pencereler, menüler ve üzerine gelinen düğmeler, klasik UYAP görünümünde de okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.
 2. **Belge tarama (OCR)** — Eğik, yan ya da ters duran sayfayı kendisi düzeltir; gölgeli telefon fotoğrafını okur. Tablo, imza sütunu, girinti ve kalın yazı korunur. Taranmış PDF'in bütün sayfaları okunur.
 3. **Dönüştür** — Farklı kaydetme seçenekleri bu adla üst çubukta.
-4. **Cetvel** — İlk satır ve asılı girinti üçgenleri sürüklenir.
+4. **Cetvel** — Yakınlaştırma ve kaydırmada sayfayla hizalı kalır. İlk satır ve asılı girinti üçgenleri sürüklenir.
 5. **E-posta** — İletiye belgenin bütün metni eklenir.
 6. **Otomatik metin** — Kendi penceresinde açılır; seçtiğiniz metni kısayolla kaydedersiniz.
 7. **“/” menüsü** — Seçilen komuttan sonra metinde “/” kalmaz.
 8. **Paylaşılan belge** — Kalan süre alt çubukta gösterilir.
+9. **Sayfa düzeni** — Pencere ne kadar daralırsa daralsın satırlar, sayfalar ve hizalar aynı kalır; telefonda sayfa ekrana sığacak kadar küçülür.
+10. **KVKK** — Üst çubuğa düğmesi eklendi. Unvan ile ad arasında ya da adın yanında yazan sicil numaraları da gizlenir.
+11. **Kurum anteti** — Kâğıdın arka plan resmi belge kaydedilince korunur.
 
 ## ÖNCEKİ SÜRÜM (v2.9.2)
 1. **Bozuk belgeler** — Kasıtlı olarak bozulmuş Word ve ODT dosyaları artık sekmeyi kilitlemez. Çok dipnotlu Word belgeleri daha hızlı açılır.

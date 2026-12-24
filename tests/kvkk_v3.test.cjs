@@ -131,3 +131,18 @@ test('KVKK v3.0: Plaka (bitişik/küçük/tek harf), tapu, şasi/motor/ruhsat/si
   assert.equal(docModel.isSigned, false);
   env.close();
 });
+
+test('KVKK: unvan ile ad arasında, adın önünde ve ardında duran sicil numarası gizlenir', () => {
+  const env = loadKvkk(`<div id="editor">
+      <p>Deneme Kurulu Başkanı 123456 Ayşe YILMAZ’ın huzurunda toplanıldı.</p>
+      <p>Zabıt Katibi 234567</p>
+      <p>Mehmet KAYA 345678</p>
+      <p>657 sayılı Kanun, 125000 TL, 30. madde, 01.02.2026 günü.</p>
+    </div>`);
+  const ed = env.w.document.getElementById('editor');
+  env.w.UkiKvkk.applyRedaction(ed, env.w.UkiKvkk.scanDocument(ed, {}, { profileId: 'adalet_mevzuat' }), { stripMeta: true });
+  const out = ed.textContent;
+  for (const x of ['123456', '234567', '345678', 'YILMAZ', 'KAYA']) assert.ok(!out.includes(x), `${x} kaldı: ${out}`);
+  for (const x of ['Deneme Kurulu Başkanı', '657 sayılı', '125000 TL', '30. madde', '01.02.2026']) assert.ok(out.includes(x), `${x} silindi: ${out}`);
+  env.close();
+});

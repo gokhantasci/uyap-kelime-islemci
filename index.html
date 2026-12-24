@@ -859,7 +859,8 @@
                 </div>
             </aside>
 
-            <div id="page-wrapper" class="page-wrapper">
+            <div id="page-sahne" class="page-sahne">
+                <div id="cetvel-tutucu" class="cetvel-tutucu">
                 <!-- UYAP YATAY CETVEL (HORIZONTAL RULER) -->
                 <div id="horizontal-ruler" class="horizontal-ruler" title="Yatay Cetvel (cm)">
                     <div class="ruler-scale" id="ruler-scale"></div>
@@ -872,7 +873,8 @@
                         <div class="ruler-right-base"></div>
                     </div>
                 </div>
-
+                </div>
+                <div id="page-wrapper" class="page-wrapper">
                 <div id="editor" class="a4-page" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true">
                     <!-- Çok Sayfalı Görsel Sayfa Ayraçları Katmanı -->
                     <div id="page-boundaries-layer" class="page-boundaries-layer" contenteditable="false"></div>
@@ -885,6 +887,7 @@
 
                     <p><br></p>
                 </div>
+            </div>
             </div>
         </main>
 
@@ -1009,7 +1012,7 @@
         </button>
         <button type="button" class="mq-btn" id="mq-btn-view-mode" title="Mobil Akıcı Görünüm / A4 Baskı Görünümü">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-            <span id="mq-view-mode-text">Görünüm</span>
+            <span id="mq-view-mode-text">Yakınlaş</span>
         </button>
         <button type="button" class="mq-btn mq-btn-primary" id="mq-btn-save" title="UDF Olarak İndir (Kaydet)">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
@@ -1985,11 +1988,14 @@
                             <li><b>Koyu görünüm</b>: Pencereler, menüler ve üzerine gelinen düğmeler okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.</li>
                             <li><b>Belge tarama (OCR)</b>: Eğik, yan ya da ters duran sayfayı kendisi düzeltir; gölgeli telefon fotoğrafını okur. Tablo, imza sütunu, girinti ve kalın yazı korunur. Taranmış PDF'in bütün sayfaları okunur.</li>
                             <li><b>Dönüştür</b>: Farklı kaydetme seçenekleri bu adla üst çubukta.</li>
-                            <li><b>Cetvel</b>: İlk satır ve asılı girinti üçgenleri sürüklenir.</li>
+                            <li><b>Cetvel</b>: Yakınlaştırma ve kaydırmada sayfayla hizalı kalır. İlk satır ve asılı girinti üçgenleri sürüklenir.</li>
                             <li><b>E-posta</b>: İletiye belgenin bütün metni eklenir.</li>
                             <li><b>Otomatik metin</b>: Kendi penceresinde açılır; seçtiğiniz metni kısayolla kaydedersiniz.</li>
                             <li><b>“/” menüsü</b>: Seçilen komuttan sonra metinde “/” kalmaz.</li>
                             <li><b>Paylaşılan belge</b>: Kalan süre alt çubukta gösterilir.</li>
+                            <li><b>Sayfa düzeni</b>: Pencere ne kadar daralırsa daralsın satırlar, sayfalar ve hizalar aynı kalır; telefonda sayfa ekrana sığacak kadar küçülür.</li>
+                            <li><b>KVKK</b>: Üst çubuğa düğmesi eklendi. Unvan ile ad arasında ya da adın yanında yazan sicil numaraları da gizlenir.</li>
+                            <li><b>Kurum anteti</b>: Kâğıdın arka plan resmi belge kaydedilince korunur.</li>
                         </ul>
                     </div>
                     <div class="timeline-item" style="margin-bottom: 16px;">
@@ -2134,7 +2140,7 @@
             <div class="ax-modal-header">
                 <div>
                     <h3 id="wizard-title" style="margin: 0;">Şablon Doldurma Sihirbazı</h3>
-                    <div style="font-size: 11px; color: var(--ax-color-neutral-500); margin-top: 2px;">Boşlukları doldurabilir veya doğrudan şablonu açmak için atlayabilirsiniz.</div>
+                    <div style="font-size: 11px; color: var(--ax-color-neutral-700); margin-top: 2px;">Boşlukları doldurabilir veya doğrudan şablonu açmak için atlayabilirsiniz.</div>
                 </div>
                 <button type="button" class="ax-modal-close" data-close-modal>&times;</button>
             </div>
@@ -2893,7 +2899,7 @@
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button type="button" id="btn-kvkk-export-audit" class="tool-btn-secondary" style="font-size: 11.5px;" title="Kişisel veri içermeyen KVKK işlem tutanağını JSON olarak indir">📄 Tutanak İndir</button>
                     <button type="button" class="tool-btn-secondary" onclick="document.getElementById('modal-kvkk-setup').style.display='none'">Kapat</button>
-                    <button type="button" id="btn-kvkk-apply" class="tool-btn-primary" style="background: #047857; border-color: #047857;">🛡️ Seçilenleri Maskele &amp; Temizle</button>
+                    <button type="button" id="btn-kvkk-apply" class="tool-btn-primary" style="background: #047857; border-color: #047857; color: #fff;">🛡️ Seçilenleri Maskele &amp; Temizle</button>
                 </div>
             </div>
         </div>
@@ -3318,6 +3324,7 @@
     <script src="assets/js/uki-editfix.js?v=20261224-2.9.3"></script>
     <script src="assets/js/uki-dictionary.js?v=20261224-2.9.3"></script>
     <script src="assets/js/uki-markdown.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-olcek.js?v=20261224-2.9.3"></script>
     <script src="assets/js/uki-ocr-motor.js?v=20261224-2.9.3"></script>
     <script src="assets/js/uki-ocr.js?v=20261224-2.9.3"></script>
     <script src="assets/js/uki-writing-rules.js?v=20261224-2.9.3"></script>

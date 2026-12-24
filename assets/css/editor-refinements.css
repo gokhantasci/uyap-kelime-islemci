@@ -1680,8 +1680,6 @@ body:not([data-ui-theme="uyap-classic"]) .toolbar .quick-styles-group { height: 
         overflow-x: auto !important;
         padding-inline: 6px !important;
     }
-    body:not(.mobile-a4-mode) :is(#editor, .a4-page) :is(p, li, td, th) { overflow-wrap: anywhere !important; }
-    body:not(.mobile-a4-mode) :is(#editor, .a4-page) :is(img, table) { max-inline-size: 100%; }
 }
 
 /* Cetvel: kaydırmada belge metninin üstünde asılı kalmasın; çalışma alanı kenarına yapışsın */
@@ -1803,4 +1801,6 @@ body.ude-signed-readonly #editor { cursor: default; }
         justify-content: center;
     }
     .header-bar #doc-title { padding-inline: 3px !important; }
+    .status-bar :is(#btn-stats-info, #stat-words, #stat-chars, #btn-privacy-info) { display: none !important; }
+    .status-bar .status-item { white-space: nowrap; }
 }

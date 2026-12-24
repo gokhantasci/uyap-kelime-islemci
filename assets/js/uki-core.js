@@ -847,6 +847,13 @@
         return null;
     }
 
+    /** Kâğıt arka plan resmi (kurum anteti) kaydedilirken de korunur; "Rigt" resmî editörün kendi yazımıdır. */
+    function arkaResimXml(r) {
+        if (!r || !r.data || !detectSafeRasterMime(r.data)) return '';
+        const n = (v) => (Number(v) || 0).toFixed(2);
+        return `<bgImage bgImageSource="${escAttr(r.source || '')}" bgImageData="${r.data}" bgImageBottomMargin="${n(r.bottomMargin)}" bgImageUpMargin="${n(r.upMargin)}" bgImageRigtMargin="${n(r.rightMargin)}" bgImageLeftMargin="${n(r.leftMargin)}" />`;
+    }
+
     function parseBgImageNode(node) {
         const rawData = (node.getAttribute('bgImageData') || '').replace(/\s+/g, '');
         const mime = detectSafeRasterMime(rawData);
@@ -2754,7 +2761,7 @@
         const xml = `<?xml version="1.0" encoding="UTF-8" ?>\n` +
             `<template format_id="${UDF_CONSTANTS.FORMAT_ID}">\n` +
             `<content>${icerikXml(fullText)}</content>\n` +
-            `<properties><pageFormat mediaSizeName="${media}" leftMargin="${leftM}" rightMargin="${rightM}" topMargin="${topM}" bottomMargin="${bottomM}" paperOrientation="${orient}" headerFOffset="${headOffset}" footerFOffset="${footOffset}" /></properties>\n` +
+            `<properties><pageFormat mediaSizeName="${media}" leftMargin="${leftM}" rightMargin="${rightM}" topMargin="${topM}" bottomMargin="${bottomM}" paperOrientation="${orient}" headerFOffset="${headOffset}" footerFOffset="${footOffset}" />${arkaResimXml(pageProps.bgImage || footerInfo.bgImage)}</properties>\n` +
             `<elements >\n` +
             xmlElements.join('\n') + '\n' +
             `</elements>\n` +

@@ -481,16 +481,6 @@ document.addEventListener('DOMContentLoaded', () => {
         colorPicker.addEventListener('input', () => editor.setTextColor(colorPicker.value));
     }
 
-    const zoomSelect = document.getElementById('zoom-select');
-    const pageWrapper = document.getElementById('page-wrapper');
-    if (zoomSelect && pageWrapper) {
-        zoomSelect.addEventListener('change', () => {
-            const scale = parseFloat(zoomSelect.value) / 100;
-            pageWrapper.style.transform = `scale(${scale})`;
-            pageWrapper.style.transformOrigin = 'top center';
-        });
-    }
-
     // ----------------------------------------------------
     // SAYFA DÜZENLEME (PAGE SETUP / MARGINS) MODALI
     // ----------------------------------------------------
@@ -2160,14 +2150,17 @@ SÜRÜM	: v2.9.3 – 24 Aralık 2026
 DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağlıdır.
 
 ## BU SÜRÜMDE YENİ OLANLAR (v2.9.3)
-1. **Koyu görünüm** — Pencereler, menüler ve üzerine gelinen düğmeler okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.
+1. **Koyu görünüm** — Pencereler, menüler ve üzerine gelinen düğmeler, klasik UYAP görünümünde de okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.
 2. **Belge tarama (OCR)** — Eğik, yan ya da ters duran sayfayı kendisi düzeltir; gölgeli telefon fotoğrafını okur. Tablo, imza sütunu, girinti ve kalın yazı korunur. Taranmış PDF'in bütün sayfaları okunur.
 3. **Dönüştür** — Farklı kaydetme seçenekleri bu adla üst çubukta.
-4. **Cetvel** — İlk satır ve asılı girinti üçgenleri sürüklenir.
+4. **Cetvel** — Yakınlaştırma ve kaydırmada sayfayla hizalı kalır. İlk satır ve asılı girinti üçgenleri sürüklenir.
 5. **E-posta** — İletiye belgenin bütün metni eklenir.
 6. **Otomatik metin** — Kendi penceresinde açılır; seçtiğiniz metni kısayolla kaydedersiniz.
 7. **“/” menüsü** — Seçilen komuttan sonra metinde “/” kalmaz.
 8. **Paylaşılan belge** — Kalan süre alt çubukta gösterilir.
+9. **Sayfa düzeni** — Pencere ne kadar daralırsa daralsın satırlar, sayfalar ve hizalar aynı kalır; telefonda sayfa ekrana sığacak kadar küçülür.
+10. **KVKK** — Üst çubuğa düğmesi eklendi. Unvan ile ad arasında ya da adın yanında yazan sicil numaraları da gizlenir.
+11. **Kurum anteti** — Kâğıdın arka plan resmi belge kaydedilince korunur.
 
 ## ÖNCEKİ SÜRÜM (v2.9.2)
 1. **Bozuk belgeler** — Kasıtlı olarak bozulmuş Word ve ODT dosyaları artık sekmeyi kilitlemez. Çok dipnotlu Word belgeleri daha hızlı açılır.
@@ -4574,15 +4567,7 @@ function openColorPicker(pickerId, ev) {
         localStorage.removeItem('uki-active-antet');
 
         // 5. Yakınlaştırma (Zoom) -> %100
-        const zoomSelect = document.getElementById('zoom-select');
-        const pageWrapper = document.getElementById('page-wrapper');
-        if (zoomSelect) {
-            zoomSelect.value = '100';
-        }
-        if (pageWrapper) {
-            pageWrapper.style.transform = 'scale(1)';
-            pageWrapper.style.transformOrigin = 'top center';
-        }
+        if (window.UkiOlcek) window.UkiOlcek.ayarla('oto');
 
         // 6. Standart UYAP Sayfa Düzeni ve Kenar Boşlukları (A4 Dikey, Sol: 2.0cm, Sağ/Üst/Alt: 2.5cm)
         const defaultPageProps = {
@@ -5092,12 +5077,12 @@ function openColorPicker(pickerId, ev) {
             const badgeColor = badgeColors[f.type] || '#64748b';
             const srcLabel = f.source === 'ai' ? '🤖 AI' : f.source === 'schema' ? '🗂 Şema' : f.source === 'meta' ? '🔐 Meta' : f.source === 'custom' ? '✍️ Manuel' : '⚡ Kural';
             tableHtml += `
-                <tr style="border-bottom:1px solid #f1f5f9;">
+                <tr style="border-bottom:1px solid var(--ax-border-subtle);">
                     <td style="padding:5px 6px; text-align:center;">
                         <input type="checkbox" class="kvkk-item-chk" data-idx="${idx}" checked>
                     </td>
                     <td style="padding:5px 6px;">
-                        <span style="display:inline-block; padding:2px 6px; border-radius:3px; background:${badgeColor}18; color:${badgeColor}; font-weight:600; font-size:10px;">${escapeKvkkText(f.label)}</span>
+                        <span style="display:inline-block; padding:2px 6px; border-radius:3px; background:color-mix(in srgb, ${badgeColor} 14%, transparent); color:color-mix(in srgb, ${badgeColor} 45%, var(--ax-color-neutral-900)); font-weight:600; font-size:10px;">${escapeKvkkText(f.label)}</span>
                     </td>
                     <td style="padding:5px 6px; font-size:10px; color:var(--ax-color-neutral-600); white-space:nowrap;">${srcLabel}</td>
                     <td style="padding:5px 6px; font-family:monospace; color:var(--ax-color-neutral-700); word-break:break-word;">
@@ -5840,36 +5825,12 @@ function openColorPicker(pickerId, ev) {
             });
         }
 
-        // 7. Mobil Görünüm Modu Değiştirici (Akıcı Metin <-> A4 Sayfa Sığdırma)
-        let isA4Mode = false;
-        function updateViewMode(a4) {
-            isA4Mode = a4;
-            const pageWrapper = document.getElementById('page-wrapper');
-            const wsContainer = document.getElementById('workspace-container');
-
-            if (isA4Mode) {
-                document.body.classList.add('mobile-a4-mode');
-                if (mqViewModeText) mqViewModeText.textContent = 'Akıcı';
-                if (pageWrapper && wsContainer) {
-                    const targetW = 794;
-                    const availW = Math.max(300, (wsContainer.clientWidth || window.innerWidth) - 16);
-                    const scale = Math.min(1, availW / targetW);
-                    pageWrapper.style.transform = `scale(${scale})`;
-                    pageWrapper.style.transformOrigin = 'top center';
-                }
-                showToast('A4 Sayfa Görünümü: Belge ekrana sığdırıldı.', 'info');
-            } else {
-                document.body.classList.remove('mobile-a4-mode');
-                if (mqViewModeText) mqViewModeText.textContent = 'A4 Görünüm';
-                if (pageWrapper) {
-                    pageWrapper.style.transform = 'none';
-                    pageWrapper.style.transformOrigin = 'top center';
-                }
-                showToast('Mobil Akıcı Görünüm: Kolay okuma ve yazım modu.', 'info');
-            }
-            if (typeof recalculatePagesAndThumbnails === 'function') {
-                recalculatePagesAndThumbnails();
-            }
+        // 7. Telefon: bütün sayfa ↔ metin genişliği (düzen değişmez, yalnız ölçek)
+        let isA4Mode = true;
+        function updateViewMode(sayfa) {
+            isA4Mode = sayfa;
+            window.UkiOlcek.ayarla(sayfa ? 'oto' : 'metin');
+            if (mqViewModeText) mqViewModeText.textContent = sayfa ? 'Yakınlaş' : 'Sığdır';
         }
 
         if (mqBtnViewMode) {
@@ -5910,13 +5871,6 @@ function openColorPicker(pickerId, ev) {
                 editor.setTextColor(mColorPicker.value);
             });
         }
-
-        // Ekran boyutu değiştiğinde ölçek güncelleme
-        window.addEventListener('resize', () => {
-            if (isMobile() && isA4Mode) {
-                updateViewMode(true);
-            }
-        });
 
         // Mobilde başlangıç optimizasyonu
         if (isMobile()) {
@@ -6350,46 +6304,6 @@ function openColorPicker(pickerId, ev) {
             });
         }
 
-        if (udeZoomSelect) {
-            const pageWrapper = document.getElementById('page-wrapper');
-            const mainZoomSelect = document.getElementById('zoom-select');
-
-            function applyZoom(val) {
-                if (!pageWrapper) return;
-                if (val === 'fit-width') {
-                    const ws = document.getElementById('workspace-container');
-                    if (ws && pageWrapper.offsetWidth > 0) {
-                        const ratio = Math.min(1.5, Math.max(0.4, (ws.clientWidth - 48) / pageWrapper.offsetWidth));
-                        pageWrapper.style.transform = `scale(${ratio})`;
-                        pageWrapper.style.transformOrigin = 'top center';
-                    }
-                } else if (val === 'fit-page') {
-                    const ws = document.getElementById('workspace-container');
-                    if (ws && pageWrapper.offsetHeight > 0) {
-                        const ratio = Math.min(1.2, Math.max(0.3, (ws.clientHeight - 60) / 1122));
-                        pageWrapper.style.transform = `scale(${ratio})`;
-                        pageWrapper.style.transformOrigin = 'top center';
-                    }
-                } else {
-                    const num = parseFloat(val) || 100;
-                    pageWrapper.style.transform = `scale(${num / 100})`;
-                    pageWrapper.style.transformOrigin = 'top center';
-                }
-            }
-
-            udeZoomSelect.addEventListener('change', () => {
-                applyZoom(udeZoomSelect.value);
-                if (mainZoomSelect && !isNaN(parseFloat(udeZoomSelect.value))) {
-                    mainZoomSelect.value = udeZoomSelect.value;
-                }
-            });
-
-            if (mainZoomSelect) {
-                mainZoomSelect.addEventListener('change', () => {
-                    udeZoomSelect.value = mainZoomSelect.value;
-                });
-            }
-        }
 
         if (udePillAi) {
             udePillAi.addEventListener('click', () => {

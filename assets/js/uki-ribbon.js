@@ -229,6 +229,7 @@
         ['btn-tb-undo', 'btn-tb-redo'].forEach((id) => { const d = $(id); if (d) { kullanilan.add(d); koru(d); hizli.append(d); } });
         ['ude-btn-save|Kaydet', 'btn-new|Yeni belge', 'ude-btn-open|Belge aç', 'ude-btn-print|Yazdır', 'ude-btn-sign|E-imza ile imzala'].forEach((x) => { const d = coz('id:' + x, 'mini'); if (d) hizli.append(d); });
         const cevir = cevirMenusu('kucuk'); if (cevir) { cevir.classList.add('rb-cevir'); hizli.append(cevir); }
+        const kvkk = coz('id:ude-pill-kvkk|KVKK', 'mini'); if (kvkk) { kvkk.classList.add('rb-kvkk'); kvkk.title = 'Kişisel verileri bul ve maskele'; kvkk.append(Object.assign(el('span', 'rb-ad'), { textContent: 'KVKK' })); hizli.append(kvkk); }
         ust.querySelector('.brand').after(hizli);
         const durum = el('div', 'rb-durum'), st = $('stat-status'), bul = $('ude-btn-search');
         if (st) durum.append(st.closest('.status-item'));
