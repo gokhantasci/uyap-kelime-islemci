@@ -371,15 +371,36 @@
             : d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + (bicim === 'saat' ? ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '');
         uygula('Tarih', () => { ed().focus(); return document.execCommand('insertText', false, s); });
     }
-    /** Tarayıcı dosyayı doğrudan paylaşabiliyorsa paylaşır; yoksa belgeyi indirip boş bir e-posta açar. */
+    /** Belgenin düz metni: her paragraf bir satır, tablo hücreleri sekmeyle ayrılır. */
+    function duzMetin() {
+        const k = ed().cloneNode(true), yaz = (n) => { n.querySelectorAll('br').forEach((b) => b.replaceWith('\n')); return n.textContent; };
+        k.querySelectorAll('[contenteditable="false"], .pb-spacer').forEach((n) => n.remove());
+        return Array.from(k.children).map((n) => (n.matches('table') ? Array.from(n.rows).map((r) => Array.from(r.cells).map((h) => Array.from(h.children, yaz).join(' ') || yaz(h)).join('\t')).join('\n') : n.matches('ul, ol') ? Array.from(n.children, yaz).join('\n') : yaz(n)))
+            .join('\n').replace(/\u200B/g, '').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    const MAILTO_SINIRI = 1900; // Windows daha uzun mailto adresini açmaz
+    /** Belgenin tamamını e-posta iletisine koyar; metin adrese sığmazsa panoya kopyalanır. İsteğe bağlı olarak UDF dosyası da indirilir. */
     async function eposta() {
-        const b = await window.__ukiBuildUdfBlob(), t = document.getElementById('doc-title');
-        const ad = ((t && t.value.trim()) || 'belge').replace(/\.udf$/i, ''), dosya = new File([b], ad + '.udf', { type: 'application/octet-stream' });
-        if (navigator.canShare && navigator.canShare({ files: [dosya] })) { try { await navigator.share({ files: [dosya], title: ad }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-        const a = document.createElement('a'), u = URL.createObjectURL(b);
-        a.href = u; a.download = ad + '.udf'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000);
-        uyar('Belge indirildi. Açılan e-postaya “' + ad + '.udf” dosyasını ekleyin.');
-        const m = document.createElement('a'); m.href = 'mailto:?subject=' + encodeURIComponent(ad); setTimeout(() => m.click(), 600);
+        const t = document.getElementById('doc-title'), ad = ((t && t.value.trim()) || 'belge').replace(/\.udf$/i, '');
+        const v = await window.UkiDialog.form({ title: 'E-posta ile gönder', okText: 'E-postayı aç', message: 'E-posta programınız bu bilgilerle açılır; göndermeden önce orada düzenleyebilirsiniz.', fields: [
+            { id: 'kime', label: 'Alıcı (isteğe bağlı)', type: 'email', placeholder: 'ornek@adres.com' },
+            { id: 'konu', label: 'Konu', value: ad },
+            { id: 'ileti', label: 'İleti', type: 'textarea', rows: 10, value: duzMetin() },
+            { id: 'ek', label: 'Belgeyi UDF olarak indir (e-postaya siz eklersiniz)', type: 'checkbox', value: false }
+        ] });
+        if (!v) return;
+        if (v.ek) {
+            const u = URL.createObjectURL(await window.__ukiBuildUdfBlob()), a = document.createElement('a');
+            a.href = u; a.download = ad + '.udf'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000);
+        }
+        const adres = (ileti) => 'mailto:' + encodeURIComponent(v.kime.trim()).replace(/%40/g, '@').replace(/%2C/gi, ',') + '?subject=' + encodeURIComponent(v.konu) + '&body=' + encodeURIComponent(ileti.replace(/\r?\n/g, '\r\n'));
+        let hedef = adres(v.ileti), uzun = hedef.length > MAILTO_SINIRI;
+        if (uzun) {
+            hedef = adres('');
+            try { await navigator.clipboard.writeText(v.ileti); } catch (e) { uyar('Metin panoya kopyalanamadı. Belgeyi UDF olarak indirip e-postaya ekleyin.'); return; }
+        }
+        uyar((uzun ? 'Metin uzun olduğu için panoya kopyalandı; açılan e-postada Ctrl+V ile yapıştırın.' : 'E-posta programınız açılıyor.') + (v.ek ? ' İndirilen “' + ad + '.udf” dosyasını ekleyin.' : ''));
+        const m = document.createElement('a'); m.href = hedef; setTimeout(() => m.click(), v.ek ? 600 : 0);
     }
 
     window.UkiDuzen = { tarih, eposta, liste, listeDuzeyi, imleriYenile, MADDE, NUMARA, satirAraligi, duzYapistir, puntoAdim, simge, temizle, harf, vurgu: (renk) => stil('Vurgu', { backgroundColor: renk }), Tablo, izgara };

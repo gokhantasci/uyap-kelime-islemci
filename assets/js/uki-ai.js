@@ -1029,15 +1029,15 @@ TEMEL YARGISAL KURALLAR:
 
         if (statChrome) {
             statChrome.textContent = aiStatus.hasChromeAi ? `Aktif (${aiStatus.chromeAiState})` : 'Kullanılamıyor';
-            statChrome.style.color = aiStatus.hasChromeAi ? '#16a34a' : '#94a3b8';
+            statChrome.style.color = aiStatus.hasChromeAi ? 'var(--ax-color-success-text)' : 'var(--ax-color-neutral-500)';
         }
         if (statGpu) {
             statGpu.textContent = aiStatus.hasWebGpu ? (aiStatus.gpuInfo || 'Aktif') : 'Desteklenmiyor';
-            statGpu.style.color = aiStatus.hasWebGpu ? '#16a34a' : '#94a3b8';
+            statGpu.style.color = aiStatus.hasWebGpu ? 'var(--ax-color-success-text)' : 'var(--ax-color-neutral-500)';
         }
         if (statOllama) {
             statOllama.textContent = aiStatus.hasOllama ? `Bağlı (${aiStatus.ollamaModel})` : 'Bağlı Değil';
-            statOllama.style.color = aiStatus.hasOllama ? '#16a34a' : '#94a3b8';
+            statOllama.style.color = aiStatus.hasOllama ? 'var(--ax-color-success-text)' : 'var(--ax-color-neutral-500)';
         }
         if (statActive) {
             if (aiStatus.hasChromeAi && aiStatus.chromeAiState === 'readily') {

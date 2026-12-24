@@ -271,10 +271,10 @@
                 };
 
                 tr.innerHTML = `
-                    <td style="padding:3px 8px;color:#64748b;">${item.idx}</td>
+                    <td style="padding:3px 8px;color:#94a3b8;">${item.idx}</td>
                     <td style="padding:3px 8px;font-weight:700;color:#38bdf8;">${item.tag}</td>
-                    <td style="padding:3px 8px;">${item.xPt} pt <span style="color:#64748b;">(${item.xMm}mm)</span></td>
-                    <td style="padding:3px 8px;">${item.yPt} pt <span style="color:#64748b;">(${item.yMm}mm)</span></td>
+                    <td style="padding:3px 8px;">${item.xPt} pt <span style="color:#94a3b8;">(${item.xMm}mm)</span></td>
+                    <td style="padding:3px 8px;">${item.yPt} pt <span style="color:#94a3b8;">(${item.yMm}mm)</span></td>
                     <td style="padding:3px 8px;">${item.wPt} pt</td>
                     <td style="padding:3px 8px;">${item.hPt} pt</td>
                     <td style="padding:3px 8px;color:#a855f7;">${item.tabSet || '-'}</td>

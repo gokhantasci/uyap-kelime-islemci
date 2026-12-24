@@ -16,7 +16,7 @@
     let isOpen = false;
     let selectedIndex = 0;
     let filterQuery = '';
-    let slashRange = null;
+    let slashYeri = null; // { dugum, yer }: '/' işaretinin metindeki yeri
 
     const COMMANDS = [
         {
@@ -26,6 +26,20 @@
             icon: '📌',
             keywords: ['başlık', 'h1', 'ana', 'bölüm'],
             action: () => document.execCommand('formatBlock', false, '<h1>')
+        },
+        {
+            id: 'buyuk',
+            title: 'Satırı büyük harfe çevir',
+            desc: 'Bulunduğunuz paragrafın tamamı büyük harf olur',
+            icon: '🔠',
+            keywords: ['büyük', 'harf', 'büyüt'],
+            action: () => {
+                const sel = window.getSelection(), n = sel.anchorNode, p = n && (n.nodeType === 3 ? n.parentElement : n).closest('#editor p, #editor li, #editor h1, #editor h2');
+                if (!p || !p.textContent.trim()) return;
+                const r = document.createRange(); r.selectNodeContents(p);
+                sel.removeAllRanges(); sel.addRange(r);
+                window.UkiDuzen.harf('buyuk'); window.getSelection().collapseToEnd();
+            }
         },
         {
             id: 'h2',
@@ -58,7 +72,7 @@
                     <div class="udf-signature-block" style="margin-top: 24px; text-align: right; font-family: 'Times New Roman', serif;">
                         <p style="margin: 0; font-weight: bold;">(e-imzalıdır)</p>
                         <p style="margin: 2px 0; font-weight: bold;">Gökhan TAŞÇI</p>
-                        <p style="margin: 0; font-size: 0.9em; color: #475569;">Yazı İşleri Müdürü 139329</p>
+                        <p style="margin: 0; font-size: 0.9em; color: var(--ax-color-neutral-600);">Yazı İşleri Müdürü 139329</p>
                     </div>
                     <p><br></p>
                 `;
@@ -112,9 +126,9 @@
                     table.style.margin = '12px 0';
                     table.innerHTML = `
                         <tbody>
-                            <tr><th style="padding:6px;border:1px solid #94a3b8;background:#f8fafc;">S.No</th><th style="padding:6px;border:1px solid #94a3b8;background:#f8fafc;">Açıklama</th><th style="padding:6px;border:1px solid #94a3b8;background:#f8fafc;">Miktar / Tutar</th></tr>
-                            <tr><td style="padding:6px;border:1px solid #94a3b8;">1</td><td style="padding:6px;border:1px solid #94a3b8;">Kalem Harcı</td><td style="padding:6px;border:1px solid #94a3b8;">₺0,00</td></tr>
-                            <tr><td style="padding:6px;border:1px solid #94a3b8;">2</td><td style="padding:6px;border:1px solid #94a3b8;">Tebligat Masrafı</td><td style="padding:6px;border:1px solid #94a3b8;">₺0,00</td></tr>
+                            <tr><th style="padding:6px;border:1px solid var(--ax-border-strong);background:var(--ax-surface-subtle);">S.No</th><th style="padding:6px;border:1px solid var(--ax-border-strong);background:var(--ax-surface-subtle);">Açıklama</th><th style="padding:6px;border:1px solid var(--ax-border-strong);background:var(--ax-surface-subtle);">Miktar / Tutar</th></tr>
+                            <tr><td style="padding:6px;border:1px solid var(--ax-border-strong);">1</td><td style="padding:6px;border:1px solid var(--ax-border-strong);">Kalem Harcı</td><td style="padding:6px;border:1px solid var(--ax-border-strong);">₺0,00</td></tr>
+                            <tr><td style="padding:6px;border:1px solid var(--ax-border-strong);">2</td><td style="padding:6px;border:1px solid var(--ax-border-strong);">Tebligat Masrafı</td><td style="padding:6px;border:1px solid var(--ax-border-strong);">₺0,00</td></tr>
                         </tbody>
                     `;
                     const editor = document.getElementById('editor');
@@ -206,15 +220,16 @@
         return null;
     }
 
+    /** Adı ya da anahtarı yazılanla başlayan komutlar. Açıklamada aranmaz: "ve /veya" yazan komut çağırmıyor. */
+    function suz() {
+        const kucuk = (s) => s.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i'), q = kucuk(filterQuery).trim();
+        if (!q) return COMMANDS;
+        return COMMANDS.filter(c => kucuk(c.title).startsWith(q) || kucuk(c.title).split(/[^a-z0-9]+/).concat(c.keywords.map(kucuk)).some(k => k.startsWith(q)));
+    }
+
     function renderItems() {
         if (!menuEl) return;
-        const q = filterQuery.toLowerCase().trim();
-        const filtered = COMMANDS.filter(cmd => {
-            if (!q) return true;
-            if (cmd.title.toLowerCase().includes(q)) return true;
-            if (cmd.desc.toLowerCase().includes(q)) return true;
-            return cmd.keywords.some(k => k.includes(q));
-        });
+        const filtered = suz();
 
         if (!filtered.length) {
             menuEl.innerHTML = `
@@ -259,16 +274,16 @@
         const cmd = COMMANDS.find(c => c.id === cmdId);
         if (!cmd) return;
 
+        const y = slashYeri;
         closeMenu();
 
         // Yazılan '/' ve arama metnini sil
         const sel = window.getSelection();
-        if (sel.rangeCount && slashRange) {
-            try {
-                sel.removeAllRanges();
-                sel.addRange(slashRange);
-                document.execCommand('delete', false, null);
-            } catch (e) {}
+        if (y && y.dugum.isConnected && y.dugum.data[y.yer] === '/') {
+            const r = document.createRange();
+            r.setStart(y.dugum, y.yer); r.setEnd(y.dugum, sel.anchorNode === y.dugum ? Math.max(y.yer + 1, sel.anchorOffset) : y.yer + 1);
+            sel.removeAllRanges(); sel.addRange(r);
+            document.execCommand('delete', false, null);
         }
 
         setTimeout(() => {
@@ -277,14 +292,16 @@
     }
 
     function openMenu() {
+        const sel = window.getSelection();
+        // "5/2", "kabul/ret" gibi yazılarda menü açılmaz; yalnız satır başında ya da boşluktan sonra
+        const n = sel.anchorNode, o = sel.anchorOffset;
+        if (n && n.nodeType === 3 && n.data[o - 1] === '/' && o > 1 && !/\s/.test(n.data[o - 2])) return;
+
         createMenuElement();
         const coords = getCaretCoordinates();
         if (!coords) return;
 
-        const sel = window.getSelection();
-        if (sel.rangeCount) {
-            slashRange = sel.getRangeAt(0).cloneRange();
-        }
+        slashYeri = n && n.nodeType === 3 && n.data[o - 1] === '/' ? { dugum: n, yer: o - 1 } : null;
 
         filterQuery = '';
         selectedIndex = 0;
@@ -302,17 +319,11 @@
         isOpen = false;
         filterQuery = '';
         selectedIndex = 0;
-        slashRange = null;
+        slashYeri = null;
     }
 
     function handleKeyDown(e) {
-        if (!isOpen) {
-            // Boş satırda veya kelime başında '/' tuşuna basıldığında
-            if (e.key === '/') {
-                setTimeout(openMenu, 20);
-            }
-            return;
-        }
+        if (!isOpen) return;
 
         if (e.key === 'Escape') {
             e.preventDefault();
@@ -320,13 +331,7 @@
             return;
         }
 
-        const q = filterQuery.toLowerCase().trim();
-        const filtered = COMMANDS.filter(cmd => {
-            if (!q) return true;
-            if (cmd.title.toLowerCase().includes(q)) return true;
-            if (cmd.desc.toLowerCase().includes(q)) return true;
-            return cmd.keywords.some(k => k.includes(q));
-        });
+        const filtered = suz();
 
         if (e.key === 'ArrowDown') {
             e.preventDefault();
@@ -347,31 +352,30 @@
         }
 
         if (e.key === 'Enter') {
-            e.preventDefault();
             if (filtered.length && filtered[selectedIndex]) {
+                e.preventDefault();
                 executeCommandById(filtered[selectedIndex].id);
             } else {
-                closeMenu();
+                closeMenu(); // komut değilmiş: Enter normal satır başı yapar
             }
             return;
         }
 
-        if (e.key === 'Backspace') {
-            if (filterQuery.length > 0) {
-                filterQuery = filterQuery.slice(0, -1);
-                selectedIndex = 0;
-                renderItems();
-            } else {
-                closeMenu();
-            }
+    }
+
+    /** Arama metni tuşlardan değil, belgede '/' ile imleç arasında yazandan okunur (hızlı yazma, telefon klavyesi). */
+    function handleInput(e) {
+        const sel = window.getSelection(), n = sel.anchorNode;
+        if (!isOpen) {
+            if (e.inputType === 'insertText' && e.data === '/') openMenu();
             return;
         }
-
-        if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            filterQuery += e.key;
-            selectedIndex = 0;
-            renderItems();
-        }
+        if (!slashYeri) return closeMenu();
+        const { dugum, yer } = slashYeri;
+        if (n !== dugum || dugum.data[yer] !== '/' || sel.anchorOffset <= yer || sel.anchorOffset - yer > 40 || /\s/.test(dugum.data[yer + 1] || '')) return closeMenu(); // "1 / 2" komut değildir
+        filterQuery = dugum.data.slice(yer + 1, sel.anchorOffset).replace(/\u200b/g, '');
+        selectedIndex = 0;
+        renderItems();
     }
 
     const UkiSlashMenu = {
@@ -379,6 +383,7 @@
             const editor = document.getElementById('editor');
             if (editor) {
                 editor.addEventListener('keydown', handleKeyDown);
+                editor.addEventListener('input', handleInput);
             }
             document.addEventListener('click', (e) => {
                 if (isOpen && menuEl && !menuEl.contains(e.target)) {

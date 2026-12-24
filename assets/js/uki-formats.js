@@ -147,68 +147,34 @@
         return out.join('\n');
     }
 
-    async function ocrCanvasBlob(canvas) {
-        if (!window.Tesseract) {
-            await new Promise((res, rej) => {
-                const s = document.createElement('script');
-                s.src = 'assets/vendor/tesseract.min.js';
-                s.onload = res;
-                s.onerror = () => rej(new Error('Yerel OCR motoru yüklenemedi.'));
-                document.head.appendChild(s);
-            });
-        }
-        const worker = await window.Tesseract.createWorker('tur+eng', 1, {
-            workerPath: 'assets/vendor/ocr/worker.min.js',
-            langPath: 'assets/vendor/ocr',
-            corePath: 'assets/vendor/ocr',
-            gzip: false
-        });
-        try {
-            const ret = await worker.recognize(canvas);
-            return (ret && ret.data && ret.data.text) || '';
-        } finally {
-            await worker.terminate();
-        }
-    }
-
     async function parsePdfToHtml(buffer, onProgress) {
         const pdfjs = await ensurePdfJs();
         const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
-        const pageHtmls = [];
-        let totalTextLen = 0;
-
+        const pageHtmls = [], taranmis = [];
         for (let p = 1; p <= doc.numPages; p++) {
             if (onProgress) onProgress(`PDF okunuyor (${p}/${doc.numPages})...`);
             const page = await doc.getPage(p);
             const tc = await page.getTextContent();
             const textLen = (tc.items || []).reduce((acc, it) => acc + String(it.str || '').trim().length, 0);
-            totalTextLen += textLen;
-            if (textLen > 0) {
-                pageHtmls.push(itemsToParagraphsHtml(tc.items));
+            if (textLen >= 25) pageHtmls[p - 1] = itemsToParagraphsHtml(tc.items);
+            else {
+                const ops = await page.getOperatorList(), R = pdfjs.OPS || {};
+                if (ops.fnArray.some((f) => f === R.paintImageXObject || f === R.paintInlineImageXObject || f === R.paintImageMaskXObject || f === R.paintJpegXObject)) taranmis.push(p);
+                else pageHtmls[p - 1] = textLen ? itemsToParagraphsHtml(tc.items) : '';
             }
         }
-
-        // Taranmış (metin katmanı olmayan) PDF ise yerel Tesseract OCR ile oku
-        if (totalTextLen < 25) {
-            const maxOcrPages = Math.min(doc.numPages, 10);
-            const ocrHtmls = [];
-            for (let p = 1; p <= maxOcrPages; p++) {
-                if (onProgress) onProgress(`Taranmış PDF OCR ile okunuyor (${p}/${maxOcrPages})...`);
-                const page = await doc.getPage(p);
-                const vp = page.getViewport({ scale: 1.8 });
-                const canvas = document.createElement('canvas');
-                canvas.width = Math.round(vp.width);
-                canvas.height = Math.round(vp.height);
-                await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-                const txt = await ocrCanvasBlob(canvas);
-                const paras = txt.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
-                    .map(line => `<p style="font-family:'Times New Roman',serif;font-size:12pt;margin:0;padding:1pt 0;">${esc(line)}</p>`);
-                if (paras.length) ocrHtmls.push(paras.join('\n'));
-            }
-            return { html: ocrHtmls.join('\n<p><br></p>\n') || '<p><br></p>', pageCount: doc.numPages, usedOcr: true };
+        // Yazısı seçilemeyen (taranmış) sayfalar tek tek görüntüden okunur; yazılı sayfalara dokunulmaz
+        if (taranmis.length) {
+            const okunan = await window.UkiOcrMotor.sayfalariOku(taranmis.length, async (i) => {
+                const page = await doc.getPage(taranmis[i]), t = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(6, 3300 / Math.max(t.width, t.height)) });
+                const canvas = document.createElement('canvas'); canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+                const x = canvas.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, canvas.width, canvas.height);
+                await page.render({ canvasContext: x, viewport: vp }).promise;
+                return canvas;
+            }, { ilerleme: (y, m) => onProgress && onProgress('Taranmış PDF okunuyor: ' + m) });
+            okunan.forEach((s, i) => { pageHtmls[taranmis[i] - 1] = s.html; });
         }
-
-        return { html: pageHtmls.join('\n<p><br></p>\n') || '<p><br></p>', pageCount: doc.numPages, usedOcr: false };
+        return { html: pageHtmls.filter(Boolean).join('\n<p><br></p>\n') || '<p><br></p>', pageCount: doc.numPages, usedOcr: taranmis.length > 0 };
     }
 
     // ---------- 2. ODT Okuyucu ----------

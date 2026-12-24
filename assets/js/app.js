@@ -985,7 +985,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const signs = activeDoc.signatures || [];
 
             if (signs.length === 0) {
-                signListEl.innerHTML = '<p style="color: #64748b; font-size: 13px; text-align: center; padding: 24px;">İmza dosyası (.sgn) mevcut ancak ayrıştırılabilir sertifika bulunamadı.</p>';
+                signListEl.innerHTML = '<p style="color: var(--ax-color-neutral-500); font-size: 13px; text-align: center; padding: 24px;">İmza dosyası (.sgn) mevcut ancak ayrıştırılabilir sertifika bulunamadı.</p>';
             } else {
                 signs.forEach((s, idx) => {
                     const card = document.createElement('div');
@@ -1026,9 +1026,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     const guven = bolum('İMZA DENETİMİ', []);
                     const kutu = ek(guven, 'div', 'ude-sign-security-box');
                     const sonuc = ek(kutu, 'span', '', s.aciklama || 'İmza denetlenemedi.');
-                    sonuc.style.color = { uyusuyor: '#1e40af', degismis: '#b91c1c', gecersiz: '#b91c1c' }[s.durum] || '#92400e';
+                    sonuc.style.color = { uyusuyor: 'var(--ax-color-info-text)', degismis: 'var(--ax-color-danger-text)', gecersiz: 'var(--ax-color-danger-text)' }[s.durum] || 'var(--ax-color-warning-text)';
                     sonuc.style.fontWeight = '600';
-                    ek(guven, 'p', '', 'Sertifikanın iptal edilip edilmediği ve kök sertifika zinciri burada denetlenmez; bunun için belgeyi UYAP’ta veya e-Devlet’te sorgulayın.').style.cssText = 'font-size:12px;color:#64748b;margin:8px 0 0;';
+                    ek(guven, 'p', '', 'Sertifikanın iptal edilip edilmediği ve kök sertifika zinciri burada denetlenmez; bunun için belgeyi UYAP’ta veya e-Devlet’te sorgulayın.').style.cssText = 'font-size:12px;color:var(--ax-color-neutral-500);margin:8px 0 0;';
 
                     signListEl.appendChild(card);
                 });
@@ -1333,16 +1333,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 p.style.margin = `0 ${riPt}pt 0 ${liPt}pt`;
                 p.style.padding = `${saPt}pt 0 ${sbPt}pt 0`;
 
-                if (hangPt > 0) {
-                    p.style.paddingLeft = hangPt + 'pt';
-                    p.style.textIndent = (-hangPt + fliPt) + 'pt';
-                } else if (fliPt > 0) {
-                    p.style.textIndent = fliPt + 'pt';
-                    p.style.paddingLeft = '0';
-                } else {
-                    p.style.textIndent = '0';
-                    p.style.paddingLeft = '0';
-                }
+                girintiYaz(p, fliPt, hangPt);
             });
 
             if (typeof UkiCore !== 'undefined' && UkiCore.layoutTabs) {
@@ -1642,7 +1633,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             findCountBadge.textContent = `${count} eşleşme`;
             findCountBadge.style.display = 'inline-block';
-            findCountBadge.style.color = count > 0 ? 'var(--ax-color-primary)' : '#dc2626';
+            findCountBadge.style.color = count > 0 ? 'var(--ax-color-primary)' : 'var(--ax-color-danger-text)';
         } catch (err) {
             findCountBadge.style.display = 'none';
         }
@@ -2165,10 +2156,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
 GELİŞTİRİCİ	: Gökhan TAŞÇI
 GÖREVİ	: Sakarya Yazı İşleri Müdürü (Sicil No: 139329)
-SÜRÜM	: v2.9.2 – 24 Aralık 2026
+SÜRÜM	: v2.9.3 – 24 Aralık 2026
 DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağlıdır.
 
-## BU SÜRÜMDE YENİ OLANLAR (v2.9.2)
+## BU SÜRÜMDE YENİ OLANLAR (v2.9.3)
+1. **Koyu görünüm** — Pencereler, menüler ve üzerine gelinen düğmeler okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.
+2. **Belge tarama (OCR)** — Eğik, yan ya da ters duran sayfayı kendisi düzeltir; gölgeli telefon fotoğrafını okur. Tablo, imza sütunu, girinti ve kalın yazı korunur. Taranmış PDF'in bütün sayfaları okunur.
+3. **Dönüştür** — Farklı kaydetme seçenekleri bu adla üst çubukta.
+4. **Cetvel** — İlk satır ve asılı girinti üçgenleri sürüklenir.
+5. **E-posta** — İletiye belgenin bütün metni eklenir.
+6. **Otomatik metin** — Kendi penceresinde açılır; seçtiğiniz metni kısayolla kaydedersiniz.
+7. **“/” menüsü** — Seçilen komuttan sonra metinde “/” kalmaz.
+8. **Paylaşılan belge** — Kalan süre alt çubukta gösterilir.
+
+## ÖNCEKİ SÜRÜM (v2.9.2)
 1. **Bozuk belgeler** — Kasıtlı olarak bozulmuş Word ve ODT dosyaları artık sekmeyi kilitlemez. Çok dipnotlu Word belgeleri daha hızlı açılır.
 
 ## ÖNCEKİ SÜRÜM (v2.9.0)
@@ -2230,7 +2231,7 @@ Sakarya Yazı İşleri Müdürü – 139329
         try {
             let text = '';
             try {
-                const response = await fetch('assets/data/surum-duyurusu.md?v=2.9.2');
+                const response = await fetch('assets/data/surum-duyurusu.md?v=2.9.3');
                 if (response.ok) text = await response.text();
             } catch (_) {}
             if (!text || !text.trim()) text = EMBEDDED_SURUM_DUYURUSU_MD;
@@ -2337,7 +2338,7 @@ Sakarya Yazı İşleri Müdürü – 139329
         const vars = tpl.variables && tpl.variables.length ? tpl.variables : (window.UkiTemplates ? window.UkiTemplates.extractVariables(tpl.content) : []);
 
         if (!vars || !vars.length) {
-            wizardFormContainer.innerHTML = '<p style="color:#64748b; font-size:12px; margin:12px 0; text-align:center;">Bu şablonda otomatik değişken alanı bulunamadı. Doğrudan şablonu açabilirsiniz.</p>';
+            wizardFormContainer.innerHTML = '<p style="color:var(--ax-color-neutral-500); font-size:12px; margin:12px 0; text-align:center;">Bu şablonda otomatik değişken alanı bulunamadı. Doğrudan şablonu açabilirsiniz.</p>';
         } else {
             let gridHtml = '<div class="wizard-form-grid">';
             vars.forEach(v => {
@@ -2728,6 +2729,7 @@ Sakarya Yazı İşleri Müdürü – 139329
     }
 
     function showToast(message, type = 'info') {
+        document.querySelectorAll('.uki-toast').forEach(t => t.remove()); // yenisi eskisinin üstüne binmesin
         const toast = document.createElement('div');
         toast.className = `uki-toast uki-toast-${type}`;
 
@@ -3713,6 +3715,48 @@ Sakarya Yazı İşleri Müdürü – 139329
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderRuler);
 
     // Kenar boşluğu tutamaklarını sürükleyerek ayarla
+    /** Paragrafın ilk satır ve asılı girintisi (punto): hem veri hem görünüm. */
+    function girintiYaz(p, ilk, asili) {
+        p.setAttribute('data-fli', String(ilk));
+        p.setAttribute('data-hanging', String(asili));
+        p.style.paddingLeft = asili > 0 ? asili + 'pt' : '0';
+        p.style.textIndent = asili > 0 || ilk > 0 ? (ilk - asili) + 'pt' : '0';
+    }
+    // Üstteki üçgen ilk satırı, alttaki üçgen öbür satırları içeri alır (1 mm adım, Alt ile serbest).
+    function bindGirinti(uc, tur) {
+        if (!uc) return;
+        let is = null;
+        uc.addEventListener('pointerdown', (e) => {
+            e.preventDefault(); e.stopPropagation();
+            const l = selectedParagraphs();
+            if (!l.length) { showToast('Girinti için önce imleci bir paragrafa getirin.', 'info'); return; }
+            if (window.UkiHistory && window.UkiHistory.record) window.UkiHistory.record('Cetvel girintisi öncesi');
+            uc.setPointerCapture(e.pointerId); uc.classList.add('dragging');
+            is = l.map((p) => ({ p, li: parseFloat(p.getAttribute('data-li')) || 0, ilk: parseFloat(p.getAttribute('data-fli')) || 0, asili: parseFloat(p.getAttribute('data-hanging')) || 0 }));
+        });
+        uc.addEventListener('pointermove', (e) => {
+            if (!is) return;
+            const r = horizontalRulerEl.getBoundingClientRect(), cs = getComputedStyle(editorEl), ic = parseFloat(cs.paddingLeft) || 0;
+            const en = (editorEl.offsetWidth - ic - (parseFloat(cs.paddingRight) || 0)) * 0.75;
+            let x = ((e.clientX - r.left) / (r.width / horizontalRulerEl.offsetWidth || 1) - ic) * 0.75;
+            if (!e.altKey) x = Math.round(x / 2.83465) * 2.83465;
+            is.forEach(({ p, li, ilk, asili }) => {
+                const v = Math.round(Math.max(0, Math.min(en - li - 56, x - li)) * 100) / 100;
+                if (tur === 'ilk') girintiYaz(p, v, asili); else girintiYaz(p, ilk, v);
+            });
+            renderRulerStops();
+        });
+        const bitir = () => {
+            if (!is) return;
+            is = null; uc.classList.remove('dragging');
+            editorEl.dispatchEvent(new Event('input', { bubbles: true }));
+            afterTabChange();
+        };
+        uc.addEventListener('pointerup', bitir);
+        uc.addEventListener('pointercancel', bitir);
+    }
+    bindGirinti(document.querySelector('.ruler-first-indent'), 'ilk');
+    bindGirinti(document.querySelector('.ruler-hanging-indent'), 'asili');
     function bindRulerDrag(marker, side) {
         if (!marker) return;
         marker.addEventListener('pointerdown', (e) => {
@@ -4409,7 +4453,7 @@ function openColorPicker(pickerId, ev) {
         const resetAllBtn = document.createElement('button');
         resetAllBtn.type = 'button';
         resetAllBtn.className = 'uki-palette-btn';
-        resetAllBtn.style.color = '#ef4444';
+        resetAllBtn.style.color = 'var(--ax-color-danger-text)';
         resetAllBtn.textContent = '⚙️ Tümünü Sıfırla';
         resetAllBtn.title = 'Tüm tasarım ayarlarını (kâğıt, tuval, yazı, marjin) UYAP varsayılanına döndürür';
         resetAllBtn.onclick = (e) => {
@@ -5021,7 +5065,7 @@ function openColorPicker(pickerId, ev) {
     function renderKvkkFindingsTable(findings) {
         if (!kvkkFindingsList) return;
         if (!findings.length) {
-            kvkkFindingsList.innerHTML = '<p style="color:#059669; margin:16px 0; text-align:center; font-weight:500;">✅ Belgede seçili profile göre maskelenecek kişisel veri bulunmadı.</p>';
+            kvkkFindingsList.innerHTML = '<p style="color:var(--ax-color-success-text); margin:16px 0; text-align:center; font-weight:500;">✅ Belgede seçili profile göre maskelenecek kişisel veri bulunmadı.</p>';
             return;
         }
         const badgeColors = {
@@ -5034,7 +5078,7 @@ function openColorPicker(pickerId, ev) {
         let tableHtml = `
             <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
                 <thead>
-                    <tr style="background:#f1f5f9; text-align:left; border-bottom:1px solid #cbd5e1;">
+                    <tr style="background:var(--ax-surface-hover); text-align:left; border-bottom:1px solid var(--ax-border-default);">
                         <th style="padding:5px 6px; width:28px;"></th>
                         <th style="padding:5px 6px; width:135px;">Veri Türü</th>
                         <th style="padding:5px 6px; width:64px;">Kaynak</th>
@@ -5055,9 +5099,9 @@ function openColorPicker(pickerId, ev) {
                     <td style="padding:5px 6px;">
                         <span style="display:inline-block; padding:2px 6px; border-radius:3px; background:${badgeColor}18; color:${badgeColor}; font-weight:600; font-size:10px;">${escapeKvkkText(f.label)}</span>
                     </td>
-                    <td style="padding:5px 6px; font-size:10px; color:#475569; white-space:nowrap;">${srcLabel}</td>
-                    <td style="padding:5px 6px; font-family:monospace; color:#334155; word-break:break-word;">
-                        <b>${escapeKvkkText(f.original)}</b> <span style="font-size:10px; color:#94a3b8;">(${f.count}×)</span>
+                    <td style="padding:5px 6px; font-size:10px; color:var(--ax-color-neutral-600); white-space:nowrap;">${srcLabel}</td>
+                    <td style="padding:5px 6px; font-family:monospace; color:var(--ax-color-neutral-700); word-break:break-word;">
+                        <b>${escapeKvkkText(f.original)}</b> <span style="font-size:10px; color:var(--ax-color-neutral-500);">(${f.count}×)</span>
                     </td>
                     <td style="padding:5px 6px;">
                         <input type="text" class="ax-input kvkk-row-rep" data-idx="${idx}" value="${escapeKvkkText(f.replacement)}" style="width:100%; box-sizing:border-box; font-size:11px; padding:3px 6px;">
@@ -5109,7 +5153,7 @@ function openColorPicker(pickerId, ev) {
             if (btnKvkkAiScan) btnKvkkAiScan.disabled = true;
             if (kvkkScanStatus) {
                 kvkkScanStatus.textContent = '🤖 Yapay Zeka ile derin taranıyor...';
-                kvkkScanStatus.style.color = '#7c3aed';
+                kvkkScanStatus.style.color = 'var(--ax-color-info-text)';
             }
             kvkkFindingsList.innerHTML = '<div style="text-align:center; padding:20px; color:#6366f1;"><div style="font-weight:500;">Yapay Zeka ve Anlamsal Hukuk Motoru belgeyi inceliyor...</div></div>';
         }
@@ -5156,7 +5200,7 @@ function openColorPicker(pickerId, ev) {
             kvkkScanStatus.textContent = findings.length
                 ? `${aiPrefix}${findings.length} bulgu` + (meta.length ? ` + ${meta.length} meta iz` : '')
                 : (meta.length ? `Metinde bulgu yok; ${meta.length} meta iz temizlenecek.` : 'Kişisel veri tespit edilmedi.');
-            kvkkScanStatus.style.color = (findings.length || meta.length) ? (useAI ? '#7c3aed' : '#b45309') : '#059669';
+            kvkkScanStatus.style.color = (findings.length || meta.length) ? (useAI ? 'var(--ax-color-info-text)' : 'var(--ax-color-warning-text)') : 'var(--ax-color-success-text)';
         }
 
         renderKvkkFindingsTable(findings);
@@ -5359,7 +5403,7 @@ function openColorPicker(pickerId, ev) {
             if (vars.length) {
                 tplDetectedVars.innerHTML = `<b>Tespit Edilen Değişkenler (${vars.length}):</b> ` + vars.map(v => `<code style="background:#e2e8f0; padding:1px 4px; border-radius:3px; margin:2px;">{{${v}}}</code>`).join(' ');
             } else {
-                tplDetectedVars.innerHTML = `<span style="color:#64748b;">Belgenizde otomatik değişken (örn: <code>{{DAVACI}}</code>, <code>{{TC_NO}}</code>, <code>{{MAHKEME}}</code>) bulunamadı. Şablon tam metin içeriğiyle paylaşılacaktır.</span>`;
+                tplDetectedVars.innerHTML = `<span style="color:var(--ax-color-neutral-500);">Belgenizde otomatik değişken (örn: <code>{{DAVACI}}</code>, <code>{{TC_NO}}</code>, <code>{{MAHKEME}}</code>) bulunamadı. Şablon tam metin içeriğiyle paylaşılacaktır.</span>`;
             }
         }
 
@@ -5419,7 +5463,7 @@ function openColorPicker(pickerId, ev) {
         const lib = window.UkiTemplates.getLibrary() || [];
 
         if (!lib.length) {
-            tplLibraryList.innerHTML = '<p style="color:#64748b; text-align:center; margin:16px 0;">Henüz kaydedilmiş veya içe aktarılmış bir şablon bulunmuyor.<br><span style="font-size:11px;">Yukarıdan bir bağlantı yapıştırabilir veya mevcut belgenizi şablon olarak paylaşabilirsiniz.</span></p>';
+            tplLibraryList.innerHTML = '<p style="color:var(--ax-color-neutral-500); text-align:center; margin:16px 0;">Henüz kaydedilmiş veya içe aktarılmış bir şablon bulunmuyor.<br><span style="font-size:11px;">Yukarıdan bir bağlantı yapıştırabilir veya mevcut belgenizi şablon olarak paylaşabilirsiniz.</span></p>';
             return;
         }
 
@@ -5428,10 +5472,10 @@ function openColorPicker(pickerId, ev) {
             const dateStr = tpl.created ? new Date(tpl.created).toLocaleDateString('tr-TR') : 'Kayıtlı';
             const varCount = (tpl.variables || []).length;
             html += `
-                <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:6px; padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                <div style="background:var(--ax-surface-default); border:1px solid var(--ax-border-subtle); border-radius:6px; padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
                     <div>
-                        <div style="font-weight:600; font-size:12px; color:#1e293b;">⭐ ${tpl.title}</div>
-                        <div style="font-size:10.5px; color:#64748b; margin-top:2px;">
+                        <div style="font-weight:600; font-size:12px; color:var(--ax-color-neutral-800);">⭐ ${tpl.title}</div>
+                        <div style="font-size:10.5px; color:var(--ax-color-neutral-500); margin-top:2px;">
                             ${varCount} Değişken Alan · ${dateStr}
                         </div>
                     </div>
@@ -5439,7 +5483,7 @@ function openColorPicker(pickerId, ev) {
                         <button type="button" class="tool-btn-primary btn-tpl-fill" data-idx="${idx}" style="font-size:11px; padding:3px 8px;">Doldur ve Aç</button>
                         <button type="button" class="tool-btn-secondary btn-tpl-raw" data-idx="${idx}" style="font-size:11px; padding:3px 8px;">Ham Aç</button>
                         <button type="button" class="tool-btn-secondary btn-tpl-copy" data-idx="${idx}" style="font-size:11px; padding:3px 8px;" title="Paylaşım Linkini Kopyala">🔗 Link</button>
-                        <button type="button" class="tool-btn-secondary btn-tpl-del" data-idx="${idx}" style="font-size:11px; padding:3px 8px; color:#dc2626;" title="Kütüphaneden Sil">🗑️</button>
+                        <button type="button" class="tool-btn-secondary btn-tpl-del" data-idx="${idx}" style="font-size:11px; padding:3px 8px; color:var(--ax-color-danger-text);" title="Kütüphaneden Sil">🗑️</button>
                     </div>
                 </div>
             `;
@@ -5667,7 +5711,7 @@ function openColorPicker(pickerId, ev) {
                                 <div class="ai-summary-row" style="margin-bottom:4px;font-size:12px;"><b>Geliştirici:</b> Gökhan TAŞÇI (Sakarya Yazı İşleri Müdürü - Sicil: 139329)</div>
                                 <div class="ai-summary-row" style="margin-bottom:4px;font-size:12px;"><b>Sürüm:</b> v2.6.0 (UDF 1.8 Paritesi)</div>
                                 <div class="ai-summary-row" style="margin-bottom:4px;font-size:12px;"><b>Özet:</b> Yerel çalışan editör, Diff karşılaştırma, sürüm geçmişi zaman makinesi, slash komut menüsü ve KVKK anonimleştirme motoru içermektedir.</div>
-                                <div class="ai-summary-badge" style="background:#ecfdf5;color:#059669;padding:6px 10px;border-radius:4px;font-weight:600;margin-top:10px;font-size:11.5px;display:inline-block;">✅ Yerel düzenleme ve isteğe bağlı şifreli paylaşım</div>
+                                <div class="ai-summary-badge" style="background:var(--ax-color-success-bg);color:var(--ax-color-success-text);padding:6px 10px;border-radius:4px;font-weight:600;margin-top:10px;font-size:11.5px;display:inline-block;">✅ Yerel düzenleme ve isteğe bağlı şifreli paylaşım</div>
                             `;
                         }
                     }
@@ -6448,10 +6492,10 @@ function openColorPicker(pickerId, ev) {
             tabBtnOutline.setAttribute('aria-selected', isOutline ? 'true' : 'false');
             tabBtnPages.tabIndex = isOutline ? -1 : 0;
             tabBtnOutline.tabIndex = isOutline ? 0 : -1;
-            tabBtnPages.style.background = isOutline ? 'transparent' : '#ffffff';
-            tabBtnPages.style.borderColor = isOutline ? 'transparent' : '#cbd5e1';
-            tabBtnOutline.style.background = isOutline ? '#ffffff' : 'transparent';
-            tabBtnOutline.style.borderColor = isOutline ? '#cbd5e1' : 'transparent';
+            tabBtnPages.style.background = isOutline ? 'transparent' : 'var(--ax-surface-default)';
+            tabBtnPages.style.borderColor = isOutline ? 'transparent' : 'var(--ax-border-default)';
+            tabBtnOutline.style.background = isOutline ? 'var(--ax-surface-default)' : 'transparent';
+            tabBtnOutline.style.borderColor = isOutline ? 'var(--ax-border-default)' : 'transparent';
             if (thumbnailsList) thumbnailsList.style.display = isOutline ? 'none' : 'block';
             if (sidebarOutlineContent) {
                 sidebarOutlineContent.style.display = isOutline ? 'block' : 'none';
@@ -6479,30 +6523,44 @@ function openColorPicker(pickerId, ev) {
         tabBtnOutline.addEventListener('keydown', onSidebarTabKeydown);
     }
 
-    // Snippets Modal Yönetimi
-    window.openSnippetsModal = function () {
+    // Otomatik metinler: listele, belgeye ekle, seçimi kaydet
+    let snippetYeri = null;
+    window.openSnippetsModal = function (secimi) {
         const modal = document.getElementById('modal-snippets-settings');
         if (!modal) return;
+        const sel = window.getSelection(), icte = sel.rangeCount && editorEl.contains(sel.anchorNode);
+        snippetYeri = icte ? sel.getRangeAt(0).cloneRange() : lastEditorRange;
+        const metin = secimi === true && icte ? sel.toString().replace(/\n{2,}/g, '\n').trim() : '';
+        if (secimi === true && !metin) { showToast('Önce kaydedilecek metni seçin.', 'info'); return; }
         renderSnippetsTable();
         openModal(modal);
+        if (metin) { document.getElementById('snippet-new-val').value = metin; document.getElementById('snippet-new-key').focus(); }
     };
 
     function renderSnippetsTable() {
         const container = document.getElementById('snippets-table-container');
         if (!container || !window.UkiExpander) return;
-
-        const all = window.UkiExpander.getAllSnippets();
-        const rows = Object.entries(all).map(([key, val]) => `
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12px;">
-                <div style="flex: 1; min-width: 0;">
-                    <code style="background: #eff6ff; color: #1e40af; padding: 2px 6px; border-radius: 4px; font-weight: 600;">${key}</code>
-                    <span style="color: #475569; margin-left: 10px;">${String(val).substring(0, 70)}...</span>
-                </div>
-                <button type="button" class="tool-btn-secondary" style="font-size: 11px; padding: 2px 6px; color: #dc2626;" onclick="window.removeSnippetFromModal('${key}')">Sil</button>
-            </div>
-        `).join('');
-
-        container.innerHTML = rows || '<div style="color: #64748b; padding: 12px; text-align: center;">Kayıtlı kalıp yok.</div>';
+        const ek = (kap, etiket, sinif, metin) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin) e.textContent = metin; kap.appendChild(e); return e; };
+        container.replaceChildren();
+        Object.entries(window.UkiExpander.getAllSnippets()).forEach(([key, val]) => {
+            const satir = ek(container, 'div', 'otomatik-metin');
+            ek(satir, 'code', '', key);
+            ek(satir, 'span', '', String(val).replace(/\s+/g, ' ')).title = String(val);
+            const ekle = ek(satir, 'button', 'tool-btn-primary', 'Ekle');
+            ekle.type = 'button';
+            ekle.addEventListener('click', () => {
+                document.getElementById('modal-snippets-settings').style.display = 'none';
+                const sel = window.getSelection();
+                editorEl.focus();
+                if (snippetYeri && editorEl.contains(snippetYeri.startContainer)) { sel.removeAllRanges(); sel.addRange(snippetYeri); }
+                document.execCommand('insertText', false, window.UkiExpander.getText(key));
+            });
+            if (window.UkiExpander.isCustom(key)) {
+                const sil = ek(satir, 'button', 'tool-btn-secondary', 'Sil');
+                sil.type = 'button';
+                sil.addEventListener('click', () => window.removeSnippetFromModal(key));
+            }
+        });
     }
 
     window.addSnippetFromModal = function () {
@@ -6513,7 +6571,7 @@ function openColorPicker(pickerId, ev) {
         const key = keyInput.value.trim();
         const val = valInput.value.trim();
         if (!key || !val) {
-            showToast('Lütfen hem kısayolu hem de uzun kalıbı giriniz.', 'error');
+            showToast('Kısayolu ve metni yazın.', 'error');
             return;
         }
 
@@ -6521,14 +6579,14 @@ function openColorPicker(pickerId, ev) {
         keyInput.value = '';
         valInput.value = '';
         renderSnippetsTable();
-        showToast(`"${key}" kalıbı başarıyla eklendi!`, 'success');
+        showToast(`"${key}" kaydedildi.`, 'success');
     };
 
     window.removeSnippetFromModal = function (key) {
         if (!window.UkiExpander) return;
         window.UkiExpander.removeSnippet(key);
         renderSnippetsTable();
-        showToast(`"${key}" kalıbı silindi.`, 'info');
+        showToast(`"${key}" silindi.`, 'info');
     };
 
     initUdeTopToolbar();

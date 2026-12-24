@@ -2,10 +2,20 @@
 
 GELİŞTİRİCİ	: Gökhan TAŞÇI
 GÖREVİ	: Sakarya Yazı İşleri Müdürü (Sicil No: 139329)
-SÜRÜM	: v2.9.2 – 24 Aralık 2026
+SÜRÜM	: v2.9.3 – 24 Aralık 2026
 DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağlıdır.
 
-## BU SÜRÜMDE YENİ OLANLAR (v2.9.2)
+## BU SÜRÜMDE YENİ OLANLAR (v2.9.3)
+1. **Koyu görünüm** — Pencereler, menüler ve üzerine gelinen düğmeler okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.
+2. **Belge tarama (OCR)** — Eğik, yan ya da ters duran sayfayı kendisi düzeltir; gölgeli telefon fotoğrafını okur. Tablo, imza sütunu, girinti ve kalın yazı korunur. Taranmış PDF'in bütün sayfaları okunur.
+3. **Dönüştür** — Farklı kaydetme seçenekleri bu adla üst çubukta.
+4. **Cetvel** — İlk satır ve asılı girinti üçgenleri sürüklenir.
+5. **E-posta** — İletiye belgenin bütün metni eklenir.
+6. **Otomatik metin** — Kendi penceresinde açılır; seçtiğiniz metni kısayolla kaydedersiniz.
+7. **“/” menüsü** — Seçilen komuttan sonra metinde “/” kalmaz.
+8. **Paylaşılan belge** — Kalan süre alt çubukta gösterilir.
+
+## ÖNCEKİ SÜRÜM (v2.9.2)
 1. **Bozuk belgeler** — Kasıtlı olarak bozulmuş Word ve ODT dosyaları artık sekmeyi kilitlemez. Çok dipnotlu Word belgeleri daha hızlı açılır.
 
 ## ÖNCEKİ SÜRÜM (v2.9.0)

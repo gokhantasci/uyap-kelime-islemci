@@ -2,7 +2,18 @@
 (function (window, document) {
     'use strict';
     const OMIT = '#watermark-layer,.a4-watermark-layer,.udf-watermark,.watermark-text,[id*="watermark"],[class*="watermark"],.e-sign-seal-badge,.udf-seal-stamp,.floating-seal-widget,.pb-seal,.pb-gap';
+    /** Koyu görünüm yalnız ekran içindir: stiller, tema bir anlığına açığa alınarak okunur (araya boyama girmez). */
     function snapshot(source) {
+        const kok = document.documentElement, eski = ['data-theme', 'data-doc-theme'].map((ad) => [ad, kok.getAttribute(ad)]), dur = document.createElement('style');
+        dur.textContent = '*,*::before,*::after{transition:none!important}';
+        document.head.appendChild(dur);
+        eski.forEach(([ad]) => kok.setAttribute(ad, 'light'));
+        try { return dondur(source); } finally {
+            eski.forEach(([ad, deger]) => (deger === null ? kok.removeAttribute(ad) : kok.setAttribute(ad, deger)));
+            void source.offsetWidth; dur.remove();
+        }
+    }
+    function dondur(source) {
         const clone = source.cloneNode(true);
         const originals = [source, ...source.querySelectorAll('*')];
         const copies = [clone, ...clone.querySelectorAll('*')];
@@ -24,6 +35,7 @@
                     ancestor = ancestor.parentElement;
                 }
                 target.style.color = color || '#000000';
+                target.style.webkitTextFillColor = 'currentcolor';
             }
         });
         clone.querySelectorAll(OMIT).forEach(el => el.remove());

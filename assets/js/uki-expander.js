@@ -104,6 +104,13 @@
             }
         },
 
+        isCustom(shortcut) { return Object.prototype.hasOwnProperty.call(getCustomSnippets(), shortcut); },
+
+        getText(shortcut) {
+            const v = this.isCustom(shortcut) ? getCustomSnippets()[shortcut] : DEFAULT_SNIPPETS[shortcut];
+            return typeof v === 'function' ? v() : (v || '');
+        },
+
         getAllSnippets() {
             const custom = getCustomSnippets();
             const all = {};

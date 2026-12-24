@@ -167,7 +167,7 @@
                 const t = document.createElement('strong');
                 t.textContent = 'Bölüm bulunamadı';
                 const p = document.createElement('p');
-                p.style.cssText = 'font-size:0.8rem;color:#64748b;margin-top:4px;';
+                p.style.cssText = 'font-size:0.8rem;color:var(--ax-color-neutral-500);margin-top:4px;';
                 p.textContent = 'İddia, Savunma, Beyanlar, Deliller, Gerekçe, Hüküm, Mütalaa, dilekçe ve bilirkişi raporu gibi bölüm başlıkları (ya da H1–H3 başlıkları) burada otomatik listelenir.';
                 const ic = document.createElement('div');
                 ic.style.cssText = 'font-size:1.5rem;margin-bottom:6px;';

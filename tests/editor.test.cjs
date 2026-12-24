@@ -64,11 +64,39 @@ test('TDK kuralları Türkçe kelime sınırlarını korur; belirsiz ekleri otom
   assert.ok(!result.some(f=>f.text.includes('Evdeki')));
   e.close();
 });
-test('OCR paragraf geometrisini kullanır ve metni HTML olarak çalıştırmaz',()=>{
-  const e=environment();e.load('uki-ocr');
-  const html=e.w.UkiOCR.structureOcrLayout({blocks:[{paragraphs:[{bbox:{x0:10,x1:100},lines:[{bbox:{x0:10,x1:100,y0:0,y1:20},words:[{text:'<script>',is_bold:true,bbox:{y0:0,y1:20}}]}]}]}]});
-  assert.ok(html.includes('&lt;script&gt;'));assert.ok(html.includes('font-weight:bold'));
-  assert.ok(html.includes('font-size:12.0pt'));
+test('OCR yerleşimi: paragraf, imza sütunları, tablo ve HTML güvenliği',()=>{
+  const e=environment();e.load('uki-ocr-motor');
+  const M=e.w.UkiOcrMotor._,w=2000,h=2828,g=new Uint8ClampedArray(w*h).fill(255);
+  const satir=(y,...l)=>({words:l.map(([text,x0,x1])=>({text,confidence:95,bbox:{x0,x1,y0:y,y1:y+30}}))});
+  const veri=l=>({blocks:[{paragraphs:[{lines:l}]}]});
+  const y=M.yerlestir(veri([satir(100,['<script>',860,1140]),satir(200,['Birinci',300,900],['satır',920,1800]),satir(245,['devam',200,700],['bitti.',720,900]),satir(290,['1-',300,330],['Madde',345,600]),
+    satir(500,['Kâtip',300,420],['Hâkim',1500,1640]),satir(545,['imza',330,400],['imza',1540,1600])]),g,w,h,[]);
+  const d=e.w.document.createElement('div');d.innerHTML=y.html;
+  assert.equal(d.querySelector('script'),null);
+  const p=[...d.querySelectorAll('p')].filter(x=>!x.closest('table')&&x.textContent.trim());
+  assert.deepEqual(p.map(x=>x.textContent),['<script>','Birinci satır devam bitti.','1- Madde']);
+  assert.equal(p[0].style.textAlign,'center');assert.equal(p[1].style.textAlign,'justify');
+  const s=d.querySelector('table');assert.equal(s.rows[0].cells.length,2);assert.equal(s.rows[0].cells[1].querySelectorAll('p').length,2);
+  // Izgara: 2 satır × 2 sütun
+  const ciz=(x0,y0,x1,y1)=>{for(let a=y0;a<=y1;a++)for(let b=x0;b<=x1;b++)g[a*w+b]=0;};
+  [900,980,1060].forEach(v=>ciz(200,v,1800,v+3));[200,1000,1797].forEach(v=>ciz(v,900,v+3,1063));ciz(400,1400,403,1436);
+  const t=M.tablolariAyikla(g,w,h);assert.equal(t.length,1);assert.equal(t[0].hucre.length,2);assert.equal(t[0].hucre[0].length,2);
+  assert.equal(g[901*w+500],255,'tablo çizgisi silinir');assert.equal(g[1410*w+401],0,'harf gövdesi kalır');
+  const z=M.yerlestir(veri([satir(925,['Adet',220,300],['12',1020,1060]),satir(1005,['Tutar',220,320],['l',1020,1030])]),g,w,h,t);
+  assert.deepEqual(z.metin.split('\n').map(x=>x.split('\t')),[['Adet','12'],['Tutar','1']]);
+  e.close();
+});
+test('OCR eğik ve yan duran sayfanın yönünü bulur',()=>{
+  const e=environment();e.load('uki-ocr-motor');const w=1100,h=1500,yap=(f)=>{const g=new Uint8ClampedArray(w*h).fill(255);for(let y=100;y<1400;y++)for(let x=100;x<1000;x++)if(f(x,y))g[y*w+x]=0;return g;};
+  const yazi=(a,b)=>{const s=Math.floor(b/40);return ((b%40)+40)%40<14&&Math.abs(Math.sin(Math.floor((a+s*17)/9)*12.9898+s*78.233)*43758.5453)%1<0.6;}; // satır satır düzensiz harfler
+  const t=Math.tan(3*Math.PI/180),b=e.w.UkiOcrMotor._.yonBul(yap((x,y)=>yazi(x+y*t,y-x*t)),w,h),c=e.w.UkiOcrMotor._.yonBul(yap((x,y)=>yazi(y,x)),w,h);
+  assert.equal(b.yan,false);assert.ok(Math.abs(b.aci-3)<0.2,String(b.aci));assert.equal(c.yan,true);assert.ok(Math.abs(c.aci)<0.2);
+  e.close();
+});
+test('Baskı kopyası koyu görünümün rengini taşımaz',()=>{
+  const e=environment();e.load('uki-print-snapshot');const k=e.w.document.documentElement;k.setAttribute('data-theme','dark');
+  const s=e.w.document.createElement('div');s.innerHTML='<p>yazı</p>';e.w.document.body.append(s);let tema;const asil=e.w.getComputedStyle;e.w.getComputedStyle=(...a)=>{tema=k.getAttribute('data-theme');return asil.apply(e.w,a);};
+  const c=e.w.UkiPrintSnapshot.snapshot(s);assert.equal(tema,'light');assert.equal(k.getAttribute('data-theme'),'dark');assert.equal(k.getAttribute('data-doc-theme'),null);assert.equal(c.querySelector('p').style.color,'rgb(0, 0, 0)');
   e.close();
 });
 test('QR ve belge anahtarları bir belgeden diğerine sızmaz',()=>{

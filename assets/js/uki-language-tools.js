@@ -405,16 +405,16 @@
                 <div class="lang-dock-header">
                     <div style="display:flex; align-items:center; gap:8px;">
                         <span style="font-size:16px;">🎙️</span>
-                        <h4 style="margin:0; font-size:13px; font-weight:600; color:var(--ax-color-neutral-900, #0f172a);">Dil &amp; Ses Araçları (UKİ)</h4>
+                        <h4 style="margin:0; font-size:13px; font-weight:600; color:var(--ax-color-neutral-900, var(--ax-color-neutral-900));">Dil &amp; Ses Araçları (UKİ)</h4>
                     </div>
                     <div style="display:flex; gap:4px;">
-                        <button type="button" class="lang-dock-btn" id="lang-dock-minimize" title="Küçült" style="background:none;border:none;cursor:pointer;font-size:14px;color:#64748b;">−</button>
-                        <button type="button" class="lang-dock-btn" id="lang-dock-close" title="Kapat" style="background:none;border:none;cursor:pointer;font-size:16px;color:#64748b;">&times;</button>
+                        <button type="button" class="lang-dock-btn" id="lang-dock-minimize" title="Küçült" style="background:none;border:none;cursor:pointer;font-size:14px;color:var(--ax-color-neutral-500);">−</button>
+                        <button type="button" class="lang-dock-btn" id="lang-dock-close" title="Kapat" style="background:none;border:none;cursor:pointer;font-size:16px;color:var(--ax-color-neutral-500);">&times;</button>
                     </div>
                 </div>
 
                 <div class="lang-dock-body" id="lang-dock-content">
-                    <div style="font-size:11px; color:#64748b; margin-bottom:10px;">
+                    <div style="font-size:11px; color:var(--ax-color-neutral-500); margin-bottom:10px;">
                         Belgeyi dinlerken editörde dilediğiniz gibi yazabilir ve yazım hatalarını anında düzeltebilirsiniz.
                     </div>
 
@@ -445,20 +445,20 @@
                     <div style="display:flex; gap:6px; margin: 10px 0 6px 0;">
                         <button type="button" class="tool-btn-primary" id="speech-start" style="flex:1; padding:6px 10px; font-size:11.5px;">▶ Başlat</button>
                         <button type="button" class="tool-btn-secondary" id="speech-pause" style="padding:6px 10px; font-size:11.5px;">⏸ Duraklat</button>
-                        <button type="button" class="tool-btn-secondary" id="speech-stop" style="padding:6px 10px; font-size:11.5px; color:#ef4444;">⏹ Durdur</button>
+                        <button type="button" class="tool-btn-secondary" id="speech-stop" style="padding:6px 10px; font-size:11.5px; color:var(--ax-color-danger-text);">⏹ Durdur</button>
                     </div>
-                    <div id="speech-status" style="font-size:11px; color:#475569; min-height:16px; margin-bottom:12px;">Hazır</div>
+                    <div id="speech-status" style="font-size:11px; color:var(--ax-color-neutral-600); min-height:16px; margin-bottom:12px;">Hazır</div>
 
-                    <hr style="border:none; border-top:1px solid var(--ax-border-default, #e2e8f0); margin:8px 0;" />
+                    <hr style="border:none; border-top:1px solid var(--ax-border-default, var(--ax-border-subtle)); margin:8px 0;" />
 
-                    <div style="font-weight:600; font-size:12px; margin-bottom:6px; color:#0f172a; display:flex; justify-content:space-between; align-items:center;">
+                    <div style="font-weight:600; font-size:12px; margin-bottom:6px; color:var(--ax-color-neutral-900); display:flex; justify-content:space-between; align-items:center;">
                         <span>📖 TDK &amp; Hukuki Sözlük</span>
                     </div>
                     <form id="tdk-form" style="display:flex; gap:6px; margin-bottom:8px;">
                         <input class="ax-input" id="tdk-word" maxlength="64" placeholder="Kelime sorgula (örn: müşteki)" style="flex:1; font-size:11.5px; padding:4px 8px;">
                         <button type="submit" class="tool-btn-secondary" style="font-size:11px; padding:4px 8px;">Ara</button>
                     </form>
-                    <div id="tdk-result" style="font-size:11px; max-height:80px; overflow-y:auto; color:#334155; margin-bottom:8px;"></div>
+                    <div id="tdk-result" style="font-size:11px; max-height:80px; overflow-y:auto; color:var(--ax-color-neutral-700); margin-bottom:8px;"></div>
 
                     <div style="margin-top:6px;">
                         <button type="button" class="tool-btn-secondary" id="writing-inspect" style="width:100%; font-size:11.5px; padding:6px;">✍️ Yazım Hatalarını ve TDK Kurallarını Tara</button>
@@ -551,19 +551,19 @@
                 out.replaceChildren();
                 const text = window.UkiApp && window.UkiApp.text ? window.UkiApp.text() : '';
                 if (!text.trim()) {
-                    out.innerHTML = '<div style="color:#64748b; font-size:11px; padding:4px 0;">İncelenecek metin bulunamadı.</div>';
+                    out.innerHTML = '<div style="color:var(--ax-color-neutral-500); font-size:11px; padding:4px 0;">İncelenecek metin bulunamadı.</div>';
                     return;
                 }
                 if (window.UkiWritingRules && window.UkiWritingRules.inspect) {
                     const findings = window.UkiWritingRules.inspect(text);
                     if (!findings.length) {
-                        out.innerHTML = '<div style="color:#16a34a; font-weight:500; font-size:11px; padding:6px 0;">✅ Belgede yazım kuralı veya TDK hatası bulunamadı.</div>';
+                        out.innerHTML = '<div style="color:var(--ax-color-success-text); font-weight:500; font-size:11px; padding:6px 0;">✅ Belgede yazım kuralı veya TDK hatası bulunamadı.</div>';
                         return;
                     }
 
                     const countHeader = document.createElement('div');
-                    countHeader.style.cssText = 'font-size:11px; font-weight:600; color:#475569; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;';
-                    countHeader.innerHTML = `<span>🔍 Bulunan Uyarılar (${findings.length})</span><span style="font-size:10px; color:#2563eb;">📍 Belgede görmek için tıklayın</span>`;
+                    countHeader.style.cssText = 'font-size:11px; font-weight:600; color:var(--ax-color-neutral-600); margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;';
+                    countHeader.innerHTML = `<span>🔍 Bulunan Uyarılar (${findings.length})</span><span style="font-size:10px; color:var(--ax-color-info-text);">📍 Belgede görmek için tıklayın</span>`;
                     out.append(countHeader);
 
                     const list = document.createElement('div');
@@ -577,13 +577,13 @@
 
                         const card = document.createElement('div');
                         card.className = 'writing-finding-card';
-                        card.style.cssText = 'padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0; background:#ffffff; cursor:pointer; transition:all 0.15s ease; box-shadow:0 1px 2px rgba(0,0,0,0.03); user-select:none;';
+                        card.style.cssText = 'padding:6px 8px; border-radius:6px; border:1px solid var(--ax-border-subtle); background:var(--ax-surface-default); cursor:pointer; transition:all 0.15s ease; box-shadow:0 1px 2px rgba(0,0,0,0.03); user-select:none;';
 
                         card.onmouseenter = () => {
-                            if (!card.dataset.active) card.style.background = '#f8fafc';
+                            if (!card.dataset.active) card.style.background = 'var(--ax-surface-subtle)';
                         };
                         card.onmouseleave = () => {
-                            if (!card.dataset.active) card.style.background = '#ffffff';
+                            if (!card.dataset.active) card.style.background = 'var(--ax-surface-default)';
                         };
 
                         const headerRow = document.createElement('div');
@@ -592,17 +592,17 @@
                         const wordsCol = document.createElement('div');
                         wordsCol.style.cssText = 'display:flex; align-items:center; gap:4px; flex-wrap:wrap;';
                         wordsCol.innerHTML = `
-                            <span class="finding-orig" style="color:#b91c1c; font-weight:700; background:#fee2e2; padding:1px 5px; border-radius:4px; font-size:11px;">${f.text}</span>
-                            <span style="color:#16a34a; font-weight:600; font-size:11px;">→ ${f.replacement || 'kontrol edin'}</span>
+                            <span class="finding-orig" style="color:var(--ax-color-danger-text); font-weight:700; background:#fee2e2; padding:1px 5px; border-radius:4px; font-size:11px;">${f.text}</span>
+                            <span style="color:var(--ax-color-success-text); font-weight:600; font-size:11px;">→ ${f.replacement || 'kontrol edin'}</span>
                         `;
 
                         const jumpBadge = document.createElement('span');
-                        jumpBadge.style.cssText = 'font-size:10px; color:#2563eb; font-weight:500; display:flex; align-items:center; gap:2px;';
+                        jumpBadge.style.cssText = 'font-size:10px; color:var(--ax-color-info-text); font-weight:500; display:flex; align-items:center; gap:2px;';
                         jumpBadge.innerHTML = '📍 Göster';
                         headerRow.append(wordsCol, jumpBadge);
 
                         const msgRow = document.createElement('div');
-                        msgRow.style.cssText = 'font-size:10.5px; color:#64748b; margin-top:3px; line-height:1.3;';
+                        msgRow.style.cssText = 'font-size:10.5px; color:var(--ax-color-neutral-500); margin-top:3px; line-height:1.3;';
                         msgRow.textContent = f.message;
 
                         card.append(headerRow, msgRow);
@@ -640,11 +640,11 @@
                         card.onclick = () => {
                             list.querySelectorAll('.writing-finding-card').forEach(c => {
                                 delete c.dataset.active;
-                                c.style.background = '#ffffff';
-                                c.style.borderColor = '#e2e8f0';
+                                c.style.background = 'var(--ax-surface-default)';
+                                c.style.borderColor = 'var(--ax-border-subtle)';
                             });
                             card.dataset.active = 'true';
-                            card.style.background = '#eff6ff';
+                            card.style.background = 'var(--ax-color-info-bg)';
                             card.style.borderColor = '#3b82f6';
 
                             const found = highlightFindingInEditor(f.text, f.occurrenceIndex);

@@ -1,6 +1,6 @@
 /**
  * UkiOCR - Optik Karakter Tanıma ve Belge Tarayıcı Modülü
- * Taranmış adli evrakları, fotoğrafları, dilekçeleri ve ekran alıntılarını (PNG, JPG, TIFF, BMP, WebP)
+ * Taranmış adli evrakları, fotoğrafları, dilekçeleri ve ekran alıntılarını (PNG, JPG, BMP, WebP)
  * tarayıcıda %100 yerel olarak okur, hukuki mizanpaj kurallarıyla UDF belgesine dönüştürür ve editörde açar.
  */
 (function(window) {
@@ -9,43 +9,8 @@
     let isTesseractLoaded = false;
     let tesseractWorker = null;
     let activeImageFile = null;
-    let activeImageDataUrl = null;
+    let activeImages = [];
     let isProcessing = false;
-
-    /**
-     * Tesseract.js kütüphanesini dinamik ve güvenli yükler (Yerel vendor veya CDN)
-     */
-    async function ensureTesseract() {
-        if (window.Tesseract) {
-            isTesseractLoaded = true;
-            return true;
-        }
-
-        return new Promise((resolve) => {
-            // Önce yerel vendor dosyasını dene
-            const script = document.createElement('script');
-            script.src = 'assets/vendor/tesseract.min.js';
-            script.onload = () => {
-                isTesseractLoaded = true;
-                resolve(true);
-            };
-            script.onerror = () => {
-                // Yerel dosya başarısız olursa CDN yedeğini çağır
-                const cdnScript = document.createElement('script');
-                cdnScript.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-                cdnScript.onload = () => {
-                    isTesseractLoaded = true;
-                    resolve(true);
-                };
-                cdnScript.onerror = () => {
-                    console.error('Tesseract.js yüklenemedi.');
-                    resolve(false);
-                };
-                document.head.appendChild(cdnScript);
-            };
-            document.head.appendChild(script);
-        });
-    }
 
     /**
      * Taranmış belgenin kontrastını artırıp siyah-beyaz optimizasyonu yapar (Canvas)
@@ -62,63 +27,6 @@
     }
 
     // Bellek yetmediğinde yeniden denemek için görseli küçült
-    function downscaleToDataUrl(imageElement, maxSide) {
-        const w = imageElement.naturalWidth || imageElement.width;
-        const h = imageElement.naturalHeight || imageElement.height;
-        const scale = Math.min(1, maxSide / Math.max(w, h));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(w * scale));
-        canvas.height = Math.max(1, Math.round(h * scale));
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(imageElement, 0, 0, canvas.width, canvas.height);
-        return canvas.toDataURL('image/png');
-    }
-
-    function preprocessImage(imageElement, enhanceContrast = true) {
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        const w = imageElement.naturalWidth || imageElement.width;
-        const h = imageElement.naturalHeight || imageElement.height;
-        if (!w || !h) throw new Error('Görsel henüz çözümlenmedi.');
-        const scale = Math.min(2, 2600 / Math.max(w, h));
-        canvas.width = Math.round(w * scale);
-        canvas.height = Math.round(h * scale);
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(imageElement, 0, 0, canvas.width, canvas.height);
-        if (!enhanceContrast) return canvas.toDataURL('image/png');
-
-        try {
-            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const d = imgData.data;
-
-            // Gri tonlama ve kontrast gerdirme
-            for (let i = 0; i < d.length; i += 4) {
-                // Parlaklık hesabı
-                const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                // Yüksek kontrast: hafif gri zeminleri beyaz yap, koyu yazıları siyahlaştır
-                let adjusted = gray;
-                if (adjusted > 185) {
-                    adjusted = 255;
-                } else if (adjusted < 110) {
-                    adjusted = adjusted * 0.7;
-                } else {
-                    adjusted = ((adjusted - 110) / (185 - 110)) * 255;
-                }
-
-                d[i] = adjusted;
-                d[i + 1] = adjusted;
-                d[i + 2] = adjusted;
-            }
-            ctx.putImageData(imgData, 0, 0);
-            return canvas.toDataURL('image/png');
-        } catch (e) {
-            console.warn('Canvas görüntü işleme kısıtlandı, orijinal görsel kullanılıyor:', e);
-            return canvas.toDataURL('image/png');
-        }
-    }
-
     /**
      * Ham OCR metnini resmî UYAP belgesi yapısına dönüştürür
      */
@@ -209,84 +117,15 @@
             .replace(/'/g, '&#39;');
     }
 
-    /**
-     * Görüntü üzerinde OCR İşlemini Başlatır
-     */
-    async function runOcr(imageSource, options = {}, progressCallback = null) {
-        const loaded = await ensureTesseract();
-        if (!loaded || !window.Tesseract) {
-            throw new Error('Tesseract OCR kütüphanesi yüklenemedi. Lütfen internet bağlantınızı kontrol edin.');
-        }
-
-        const lang = options.lang || 'tur';
-        if (progressCallback) progressCallback(5, 'OCR motoru başlatılıyor...');
-
-        const worker = await window.Tesseract.createWorker(lang, 1, {
-            workerPath: new URL('assets/vendor/ocr/worker.min.js', document.baseURI).href,
-            corePath: new URL('assets/vendor/ocr/', document.baseURI).href,
-            langPath: new URL('assets/vendor/ocr/', document.baseURI).href,
-            gzip: false,
-            logger: (m) => {
-                if (progressCallback && m.status === 'recognizing text') {
-                    const pct = Math.round((m.progress || 0) * 85) + 10;
-                    progressCallback(pct, `Metin taranıyor: %${Math.round((m.progress || 0) * 100)}`);
-                }
-            }
-        });
-
-        if (progressCallback) progressCallback(15, 'Görüntü analiz ediliyor...');
-
-        // Tanıma
-        let result;
-        try {
-            await worker.setParameters({preserve_interword_spaces: '1', user_defined_dpi: '300'});
-            result = await worker.recognize(imageSource, {}, {blocks: true, text: true, hocr: true});
-            if (options.alternateSource && result.data.confidence < 90) {
-                if (progressCallback) progressCallback(90, 'Özgün görselle karşılaştırılıyor…');
-                const original = await worker.recognize(options.alternateSource, {}, {blocks:true,text:true,hocr:true});
-                if (original.data.confidence > result.data.confidence) result = original;
-            }
-        } finally { await worker.terminate(); }
-
-        if (progressCallback) progressCallback(98, 'Hukuki mizanpaj oluşturuluyor...');
-
-        const rawText = result.data.text || '';
-        const confidence = Math.round(result.data.confidence || 0);
-        const structuredHtml = structureOcrLayout(result.data) || structureOcrTextToUdfHtml(rawText);
-
-        if (progressCallback) progressCallback(100, 'Tamamlandı!');
-
+    /** Görselleri okur; birden çok görsel aynı belgenin sayfaları sayılır. */
+    async function runOcr(gorseller, options = {}, progressCallback = null) {
+        const l = [].concat(gorseller), s = await window.UkiOcrMotor.sayfalariOku(l.length, (i) => l[i], { dil: options.lang || 'tur', iyilestir: options.enhance !== false, ilerleme: progressCallback });
         return {
-            rawText: rawText,
-            structuredHtml: structuredHtml,
-            confidence: confidence,
-            wordsCount: result.data.words ? result.data.words.length : 0
+            rawText: s.map((x) => x.metin).join('\n\n'),
+            structuredHtml: s.map((x) => x.html).join('<p class="udf-p"><br></p>'),
+            confidence: Math.round(s.reduce((t, x) => t + x.guven, 0) / s.length),
+            uncertain: [...new Set(s.flatMap((x) => x.kuskulu))]
         };
-    }
-
-    function structureOcrLayout(data) {
-        const paragraphs = (data.blocks || []).flatMap(b => b.paragraphs || []);
-        const lines = paragraphs.flatMap(p => p.lines || []);
-        if (!lines.length) return '';
-        const heights = lines.map(l => l.bbox.y1-l.bbox.y0).filter(h => h > 0).sort((a,b) => a-b);
-        const median = heights[Math.floor(heights.length/2)] || 16;
-        const left = Math.min(...lines.map(l => l.bbox.x0));
-        const right = Math.max(...lines.map(l => l.bbox.x1));
-        const ratio = 12 / median;
-        return paragraphs.map(p => {
-            const words = (p.lines || []).flatMap(l => l.words || []);
-            const box = p.bbox || (p.lines[0] || {}).bbox;
-            if (!box || !words.length) return '';
-            const center = Math.abs((box.x0+box.x1)-(left+right)) < (right-left)*.08 && box.x1-box.x0 < (right-left)*.85;
-            const indent = Math.max(0, Math.min(100, (box.x0-left)*ratio));
-            const body = words.map(w => {
-                const size = Math.max(8, Math.min(24, (w.bbox.y1-w.bbox.y0)*ratio));
-                const weight = w.is_bold || /bold/i.test(w.font_name || '') ? 'bold' : 'normal';
-                const italic = w.is_italic || /italic/i.test(w.font_name || '') ? 'italic' : 'normal';
-                return '<span style="font-size:'+size.toFixed(1)+'pt;font-weight:'+weight+';font-style:'+italic+'">'+escapeHtml(w.text)+'</span>';
-            }).join(' ');
-            return '<p class="udf-p" style="font-family:Times New Roman;font-size:12pt;margin:0 0 6pt;line-height:1.17;text-align:'+(center?'center':'left')+';margin-left:'+indent.toFixed(1)+'pt">'+body+'</p>';
-        }).join('');
     }
 
     /**
@@ -315,11 +154,11 @@
                     <!-- Üst Bilgi Çubuğu -->
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
                         <div style="display: flex; gap: 8px; align-items: center;">
-                            <input type="file" id="ocr-file-input" accept="image/*" style="display: none;">
+                            <input type="file" id="ocr-file-input" accept="image/*" multiple style="display: none;">
                             <button type="button" class="tool-btn-primary" onclick="document.getElementById('ocr-file-input').click()">
                                 📂 Belge / Görsel Seç
                             </button>
-                            <span style="font-size: 11.5px; color: var(--ax-color-neutral-600);">PNG, JPG, TIFF, BMP, WebP veya Ekran Alıntısı (Ctrl+V)</span>
+                            <span style="font-size: 11.5px; color: var(--ax-color-neutral-600);">PNG, JPG, BMP, WebP veya ekran alıntısı (Ctrl+V)</span>
                         </div>
                         <div style="display: flex; gap: 8px; align-items: center;">
                             <label for="ocr-lang-select" style="font-size: 11.5px; font-weight: 600; color: var(--ax-color-neutral-700);">Tarama Dili:</label>
@@ -343,7 +182,7 @@
                             <div id="ocr-empty-hint" style="text-align: center; color: var(--ax-color-neutral-500); padding: 20px;">
                                 <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 8px; opacity: 0.7;" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                                 <p style="font-size: 12px; font-weight: 600; margin: 0 0 4px;">Görseli buraya sürükleyip bırakın ya da tıklayarak seçin</p>
-                                <span style="font-size: 10.5px; opacity: 0.85;">PNG, JPG, TIFF, BMP, WebP • Ekran görüntüsü için <strong>Ctrl+V</strong> • İşlem cihazınızda yapılır</span>
+                                <span style="font-size: 11px;">PNG, JPG, BMP, WebP • Ekran görüntüsü için <strong>Ctrl+V</strong> • İşlem cihazınızda yapılır</span>
                             </div>
                         </div>
 
@@ -351,7 +190,7 @@
                         <div style="display: flex; flex-direction: column;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                                 <span style="font-size: 11.5px; font-weight: 600; color: var(--ax-color-neutral-700);">Tanınan Metin (biçim tahminidir, kontrol edin):</span>
-                                <span id="ocr-confidence-badge" style="font-size: 10.5px; font-weight: 700; color: #166534; background: #dcfce7; padding: 1px 6px; border-radius: 10px; display: none;">%95 Güven</span>
+                                <span id="ocr-confidence-badge" style="font-size: 10.5px; font-weight: 700; color: var(--ax-color-success-text); background: var(--ax-color-success-bg); padding: 1px 6px; border-radius: 10px; display: none;">%95 Güven</span>
                             </div>
                             <textarea id="ocr-result-text" rows="11" class="ax-input" style="width: 100%; flex: 1; text-align: left; font-family: 'Times New Roman', serif; font-size: 12px; padding: 8px; box-sizing: border-box; resize: none;" placeholder="Tarama başlatıldığında ayıklanan hukuki metin burada görünecektir..."></textarea>
                         </div>
@@ -377,13 +216,13 @@
                         <button type="button" id="btn-ocr-start" class="tool-btn-primary" style="display: none;">
                             ⚡ Taramayı Başlat (OCR)
                         </button>
-                        <button type="button" id="btn-ocr-apply-editor" class="tool-btn-primary" style="display: none;">
+                        <button type="button" id="btn-ocr-apply-editor" class="tool-btn-primary" style="display: none; white-space: nowrap;">
                             Editörde UDF Olarak Aç
                         </button>
-                        <button type="button" id="btn-ocr-download-udf" class="tool-btn-secondary" style="display: none;">
+                        <button type="button" id="btn-ocr-download-udf" class="tool-btn-secondary" style="display: none; white-space: nowrap;">
                             Doğrudan .udf İndir
                         </button>
-                        <button type="button" id="btn-ocr-copy" class="tool-btn-secondary" style="display: none;">
+                        <button type="button" id="btn-ocr-copy" class="tool-btn-secondary" style="display: none; white-space: nowrap;">
                             Metni Kopyala
                         </button>
                         <button type="button" class="tool-btn-secondary" onclick="window.UkiOCR.closeModal()">Kapat</button>
@@ -396,8 +235,8 @@
         // Olay Dinleyicileri
         const fileInput = document.getElementById('ocr-file-input');
         fileInput.addEventListener('change', (e) => {
-            if (e.target.files && e.target.files[0]) {
-                handleSelectedImage(e.target.files[0]);
+            if (e.target.files && e.target.files.length) {
+                handleSelectedImage(e.target.files);
             }
         });
 
@@ -422,7 +261,7 @@
             dropZone.style.borderColor = 'var(--ax-border-default)';
             dropZone.style.background = 'var(--ax-surface-subtle)';
             if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                handleSelectedImage(e.dataTransfer.files[0]);
+                handleSelectedImage(e.dataTransfer.files);
             }
         });
 
@@ -501,34 +340,31 @@
         });
     }
 
-    function handleSelectedImage(file) {
-        if (!file || (!file.type.startsWith('image/') && !file.name.match(/\.(png|jpe?g|bmp|tiff?|webp)$/i))) {
-            if (window.showToast) window.showToast('Lütfen geçerli bir görsel dosyası seçin (PNG, JPG, TIFF, BMP).', 'warning');
+    async function handleSelectedImage(secilen) {
+        const l = Array.from(secilen instanceof File || secilen instanceof Blob ? [secilen] : secilen || []).filter((f) => f.type.startsWith('image/') || /\.(png|jpe?g|bmp|tiff?|webp)$/i.test(f.name || ''));
+        if (!l.length) {
+            if (window.showToast) window.showToast('Görsel dosyası seçin (PNG, JPG, WEBP, BMP).', 'warning');
             return;
         }
-
-        activeImageFile = file;
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-            activeImageDataUrl = e.target.result;
-            const previewImg = document.getElementById('ocr-preview-img');
-            const emptyHint = document.getElementById('ocr-empty-hint');
-            const btnStart = document.getElementById('btn-ocr-start');
-
-            previewImg.src = activeImageDataUrl;
-            previewImg.style.display = 'block';
-            emptyHint.style.display = 'none';
-            btnStart.style.display = 'inline-flex';
-
-            // Resim decode edilmeden naturalWidth sıfır olabilir.
-            try { await previewImg.decode(); await triggerOcrProcess(); }
-            catch (err) { if (window.showToast) window.showToast('Görsel okunamadı: ' + describeError(err), 'error'); }
-        };
-        reader.readAsDataURL(file);
+        if (isProcessing) return;
+        l.sort((x, y) => (x.name || '').localeCompare(y.name || '', 'tr', { numeric: true }));
+        try {
+            activeImages = await Promise.all(l.map((f) => createImageBitmap(f)));
+        } catch (err) {
+            if (window.showToast) window.showToast('Görsel okunamadı. TIFF ise PNG ya da JPG olarak kaydedip deneyin.', 'error');
+            return;
+        }
+        activeImageFile = l[0];
+        const previewImg = document.getElementById('ocr-preview-img'), eski = previewImg.src;
+        previewImg.src = URL.createObjectURL(l[0]);
+        if (eski.startsWith('blob:')) URL.revokeObjectURL(eski);
+        previewImg.style.display = 'block';
+        document.getElementById('ocr-empty-hint').style.display = 'none';
+        await triggerOcrProcess();
     }
 
     async function triggerOcrProcess() {
-        if (!activeImageDataUrl || isProcessing) return;
+        if (!activeImages.length || isProcessing) return;
         isProcessing = true;
 
         const progressContainer = document.getElementById('ocr-progress-container');
@@ -554,29 +390,20 @@
         const lang = langSelect ? langSelect.value : 'tur';
         const enhance = document.getElementById('ocr-enhance-contrast')?.checked ?? true;
 
-        const previewImg = document.getElementById('ocr-preview-img');
         try {
-            const processedImageSrc = preprocessImage(previewImg, enhance);
             const onProgress = (pct, label) => {
                 progressBar.style.width = `${pct}%`;
                 progressPct.textContent = `${pct}%`;
                 progressLabel.textContent = label;
             };
-            let res;
-            try {
-                res = await runOcr(processedImageSrc, { lang: lang, alternateSource: enhance ? activeImageDataUrl : null }, onProgress);
-            } catch (firstErr) {
-                console.warn('OCR ilk deneme başarısız (' + describeError(firstErr) + '); küçültülmüş görselle yeniden deneniyor.');
-                progressLabel.textContent = 'İlk deneme başarısız oldu, daha küçük görselle yeniden deneniyor…';
-                res = await runOcr(downscaleToDataUrl(previewImg, 1800), { lang: lang, alternateSource: null }, onProgress);
-            }
-
+            const res = await runOcr(activeImages, { lang: lang, enhance: enhance }, onProgress);
             lastOcrResult = res;
             if (window.UkiStats) window.UkiStats.recordFeature('ocr');
             isProcessing = false;
 
             resultTextarea.value = res.rawText;
-            confidenceBadge.textContent = `%${res.confidence} motor güveni`;
+            confidenceBadge.textContent = `%${res.confidence} okuma güveni` + (res.uncertain.length ? ` · ${res.uncertain.length} sözcüğü denetleyin` : '');
+            confidenceBadge.title = res.uncertain.length ? 'Emin olunamayanlar: ' + res.uncertain.slice(0, 40).join(', ') : '';
             confidenceBadge.style.display = 'inline-block';
 
             btnApply.style.display = 'inline-flex';
@@ -584,7 +411,7 @@
             btnCopy.style.display = 'inline-flex';
 
             if (window.showToast) {
-                window.showToast(`OCR tamamlandı (%${res.confidence} motor güveni). UDF olarak açabilir veya indirebilirsiniz.`, 'success');
+                window.showToast(`OCR tamamlandı (%${res.confidence} okuma güveni). UDF olarak açabilir veya indirebilirsiniz.`, 'success');
             }
         } catch (err) {
             isProcessing = false;
@@ -615,8 +442,6 @@
         openModal: openModal,
         closeModal: closeModal,
         runOcr: runOcr,
-        structureOcrLayout,
-        preprocessImage,
         structureOcrTextToUdfHtml: structureOcrTextToUdfHtml,
         handleSelectedImage: handleSelectedImage
     };

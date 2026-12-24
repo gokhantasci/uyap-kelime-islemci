@@ -174,9 +174,9 @@
     }
     </script>
 
-    <link rel="stylesheet" href="assets/css/style.css?v=20261224-2.9.2">
-    <link rel="stylesheet" href="assets/css/editor-refinements.css?v=20261224-2.9.2">
-    <link rel="stylesheet" href="assets/css/ribbon.css?v=20261224-2.9.2">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261224-2.9.3">
+    <link rel="stylesheet" href="assets/css/editor-refinements.css?v=20261224-2.9.3">
+    <link rel="stylesheet" href="assets/css/ribbon.css?v=20261224-2.9.3">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%231e40af%22/><text y=%2265%22 x=%2250%22 font-size=%2250%22 font-family=%22sans-serif%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22white%22>U</text></svg>">
 </head>
 <body>
@@ -187,8 +187,8 @@
             <div class="brand">
                 <div class="brand-icon">U</div>
                 <span>UYAP Web</span>
-                <span class="brand-badge" id="app-version-badge" title="UYAP Kelime İşlemci Sürümü">v2.9.2</span>
-                <span class="brand-badge" style="background:#e0e7ff;color:#3730a3;" title="UYAP Doküman Standardı UDF 1.8 Uyumluluğu">UDF 1.8</span>
+                <span class="brand-badge" id="app-version-badge" title="UYAP Kelime İşlemci Sürümü">v2.9.3</span>
+                <span class="brand-badge" style="background:var(--ax-color-info-bg);color:var(--ax-color-info-text);" title="UYAP Doküman Standardı UDF 1.8 Uyumluluğu">UDF 1.8</span>
                 <span class="developer-credit-badge" title="Geliştirici: Gökhan TAŞÇI - Sakarya Yazı İşleri Müdürü (Sicil: 139329)">Geliştirici: Gökhan TAŞÇI (139329)</span>
             </div>
 
@@ -215,7 +215,7 @@
                     <svg id="theme-icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
                     <span id="theme-mode-text">Koyu Tema</span>
                 </button>
-                <button id="btn-uyap-classic-toggle" class="tool-btn tool-btn-secondary" title="Masaüstü UYAP Doküman Editörü Tasarımına Geç / Modern Tasarıma Dön" style="font-weight: 600; color: #1e40af;">
+                <button id="btn-uyap-classic-toggle" class="tool-btn tool-btn-secondary" title="Masaüstü UYAP Doküman Editörü Tasarımına Geç / Modern Tasarıma Dön" style="font-weight: 600; color: var(--ax-color-info-text);">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
                         <line x1="8" y1="21" x2="16" y2="21"></line>
@@ -720,7 +720,7 @@
                             <span>Arka Plan Resmi Ekle</span>
                         </button>
                         <button type="button" id="btn-insert-symbol" class="tool-btn tool-btn-mini" title="Sembol ve Özel Karakter Ekle (§, ©, ®, matematiksel işaretler)">
-                            <span style="font-weight: 700; font-family: 'Times New Roman', serif; font-size: 12px; line-height: 1; color: #dc2626;">√x</span>
+                            <span style="font-weight: 700; font-family: 'Times New Roman', serif; font-size: 12px; line-height: 1; color: var(--ax-color-danger-text);">√x</span>
                             <span>Sembol Ekle</span>
                         </button>
                         <button type="button" id="btn-insert-barcode" class="tool-btn tool-btn-mini" title="Barkod Ekle (Code128 Doğrulama Barkodu)">
@@ -842,7 +842,7 @@
             <aside id="thumbnails-sidebar" class="thumbnails-sidebar" aria-label="Sayfa Önizlemeleri ve Belge Taslağı">
                 <div class="thumbnails-header">
                     <div class="sidebar-tab-buttons" role="tablist" aria-label="Gezinti bölmeleri" style="display: flex; gap: 4px;">
-                        <button type="button" id="tab-btn-pages" class="sidebar-tab-btn active" role="tab" aria-selected="true" aria-controls="thumbnails-list" tabindex="0" style="padding: 4px 8px; font-size: 11px; font-weight: 600; border-radius: 4px; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer;">
+                        <button type="button" id="tab-btn-pages" class="sidebar-tab-btn active" role="tab" aria-selected="true" aria-controls="thumbnails-list" tabindex="0" style="padding: 4px 8px; font-size: 11px; font-weight: 600; border-radius: 4px; border: 1px solid var(--ax-border-default); background: var(--ax-surface-default); cursor: pointer;">
                             📄 Sayfalar (<span id="thumb-count-badge">1</span>)
                         </button>
                         <button type="button" id="tab-btn-outline" class="sidebar-tab-btn" role="tab" aria-selected="false" aria-controls="sidebar-outline-content" tabindex="-1" style="padding: 4px 8px; font-size: 11px; font-weight: 600; border-radius: 4px; border: 1px solid transparent; background: transparent; cursor: pointer;">
@@ -859,28 +859,16 @@
                 </div>
             </aside>
 
-            <!-- AKTİF GEÇİCİ PAYLAŞILAN BELGE GERİ SAYIM ÇUBUĞU (30 DAKİKA) -->
-            <div id="ude-share-countdown-banner" class="ude-share-countdown-banner" style="display: none;" role="alert">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span>⏱️</span>
-                    <span><b>Paylaşılan UDF</b> · Bağlantının kalan süresi  <span id="ude-active-share-timer">29:59</span></span>
-                </div>
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <span style="font-size: 11px; opacity: 0.85;">Açık belgeniz silinmez.</span>
-                    <button type="button" id="ude-btn-close-shared-doc" class="tool-btn-secondary" style="font-size: 11px; padding: 2px 8px; height: 26px;">Gizle</button>
-                </div>
-            </div>
-
             <div id="page-wrapper" class="page-wrapper">
                 <!-- UYAP YATAY CETVEL (HORIZONTAL RULER) -->
                 <div id="horizontal-ruler" class="horizontal-ruler" title="Yatay Cetvel (cm)">
                     <div class="ruler-scale" id="ruler-scale"></div>
-                    <div class="ruler-marker ruler-marker-left" id="ruler-marker-left" title="Sol Kenar Boşluğu">
-                        <div class="ruler-first-indent" title="İlk Satır Girintisi"></div>
-                        <div class="ruler-hanging-indent" title="Asılı Girinti"></div>
+                    <div class="ruler-marker ruler-marker-left" id="ruler-marker-left" title="Sol kenar boşluğu — sürükleyin">
+                        <div class="ruler-first-indent" title="İlk satır girintisi — sürükleyin"></div>
+                        <div class="ruler-hanging-indent" title="Asılı girinti (öbür satırlar) — sürükleyin"></div>
                         <div class="ruler-left-base"></div>
                     </div>
-                    <div class="ruler-marker ruler-marker-right" id="ruler-marker-right" title="Sağ Kenar Boşluğu">
+                    <div class="ruler-marker ruler-marker-right" id="ruler-marker-right" title="Sağ kenar boşluğu — sürükleyin">
                         <div class="ruler-right-base"></div>
                     </div>
                 </div>
@@ -908,18 +896,22 @@
                     <span id="stat-status">Hazır</span>
                 </span>
                 <span class="status-item" id="stat-margins-info">Boşluklar: Sol 2 cm, Sağ 2.5 cm, Üst 2.5 cm, Alt 2.5 cm</span>
+                <span id="ude-share-countdown-banner" class="ude-share-countdown-banner" style="display: none;" role="status" title="Belge sizde açık; süre dolunca yalnız bağlantı kapanır, belgeniz silinmez.">
+                    <span>Paylaşılan belge · bağlantı <span id="ude-active-share-timer">29:59</span></span>
+                    <button type="button" id="ude-btn-close-shared-doc" aria-label="Paylaşım bilgisini gizle" title="Gizle">×</button>
+                </span>
                 <button type="button" id="btn-privacy-info" class="status-privacy-pill" title="Gizlilik &amp; Güvenlik Güvencesi: Yerel düzenleme ve isteğe bağlı şifreli paylaşım (Ayrıntılar için tıklayın)">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px; color: #10b981;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px; color: var(--ax-color-success-text);">
                         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                         <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                     </svg>
-                    <span style="color: #059669; font-weight: 600;">Yerel düzenleme</span> · Paylaşım ve gizlilik
+                    <span style="color: var(--ax-color-success-text); font-weight: 600;">Yerel düzenleme</span> · Paylaşım ve gizlilik
                 </button>
             </div>
             <div class="status-right">
                 <div id="status-wpm-widget" class="status-wpm-widget" style="margin-right: 8px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px;"></div>
                 <button type="button" id="btn-stats-info" class="status-stats-pill" title="Kullanım İstatistikleri ve 657astro Sayacı">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px; color: #2563eb;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px; color: var(--ax-color-info-text);">
                         <line x1="18" y1="20" x2="18" y2="10"></line>
                         <line x1="12" y1="20" x2="12" y2="4"></line>
                         <line x1="6" y1="20" x2="6" y2="14"></line>
@@ -1148,14 +1140,14 @@
 
                 <fieldset class="ax-fieldset">
                     <legend>Canlı Önizleme</legend>
-                    <div id="header-preview-box" class="header-footer-preview" style="color: #808080; border-bottom: none;">
-                        <span id="preview-header-left" style="font-weight: 700; color: #808080;">T.C. SAKARYA 11. ASLİYE CEZA MAHKEMESİ</span>
-                        <span id="preview-header-right" style="color: #808080;"><b style="font-weight: 700;">Dosya-Karar No:</b> 2025/416 Esas - 2025/885</span>
+                    <div id="header-preview-box" class="header-footer-preview" style="color: var(--ax-color-neutral-500); border-bottom: none;">
+                        <span id="preview-header-left" style="font-weight: 700; color: var(--ax-color-neutral-500);">T.C. SAKARYA 11. ASLİYE CEZA MAHKEMESİ</span>
+                        <span id="preview-header-right" style="color: var(--ax-color-neutral-500);"><b style="font-weight: 700;">Dosya-Karar No:</b> 2025/416 Esas - 2025/885</span>
                     </div>
                 </fieldset>
             </div>
             <div class="ax-modal-footer" style="display: flex; justify-content: space-between;">
-                <button type="button" id="btn-header-remove" class="tool-btn-secondary" style="color: #dc2626;" title="Belgeden üst yazıyı tamamen kaldır">Üst Yazıyı Kaldır</button>
+                <button type="button" id="btn-header-remove" class="tool-btn-secondary" style="color: var(--ax-color-danger-text);" title="Belgeden üst yazıyı tamamen kaldır">Üst Yazıyı Kaldır</button>
                 <div style="display: flex; gap: 8px;">
                     <button type="button" class="tool-btn-secondary" data-close-modal>Vazgeç</button>
                     <button type="button" id="btn-header-save" class="tool-btn-primary">Uygula ve Kaydet</button>
@@ -1200,7 +1192,7 @@
                 <fieldset class="ax-fieldset">
                     <legend>Canlı Önizleme</legend>
                     <div id="footer-preview-box" class="header-footer-preview has-notice-border" style="font-size: 10.5px; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center;">
-                        <span id="preview-footer-text" style="color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 420px;">
+                        <span id="preview-footer-text" style="color: var(--ax-color-neutral-800); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 420px;">
                             UYAP Bilişim Sistemindeki bu dokümana http://vatandas.uyap.gov.tr adresinden <b id="preview-footer-code" style="font-family: monospace;">3jVCBSh - E0K32wM</b> ile erişebilirsiniz.
                         </span>
                         <span id="preview-footer-qr" style="font-size: 18px; line-height: 1;" title="Karekod">📱</span>
@@ -1208,7 +1200,7 @@
                 </fieldset>
             </div>
             <div class="ax-modal-footer" style="display: flex; justify-content: space-between;">
-                <button type="button" id="btn-footer-remove" class="tool-btn-secondary" style="color: #dc2626;" title="Alt yazıyı ve karekodu kaldır">Alt Yazıyı Kaldır</button>
+                <button type="button" id="btn-footer-remove" class="tool-btn-secondary" style="color: var(--ax-color-danger-text);" title="Alt yazıyı ve karekodu kaldır">Alt Yazıyı Kaldır</button>
                 <div style="display: flex; gap: 8px;">
                     <button type="button" class="tool-btn-secondary" data-close-modal>Vazgeç</button>
                     <button type="button" id="btn-footer-save" class="tool-btn-primary">Uygula ve Kaydet</button>
@@ -1277,14 +1269,14 @@
 
                 <fieldset class="ax-fieldset">
                     <legend>Canlı Önizleme</legend>
-                    <div style="background: #ffffff; border: 1px solid var(--ax-border-default); border-radius: 6px; padding: 12px 16px; text-align: right; box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);">
-                        <span style="font-size: 10px; color: #94a3b8; margin-right: 8px;">Sayfa sağ alt konumu:</span>
-                        <b id="preview-pagenum-display" style="font-family: 'Times New Roman', serif; font-size: 13px; color: #111111;">1/3</b>
+                    <div style="background: var(--ax-surface-default); border: 1px solid var(--ax-border-default); border-radius: 6px; padding: 12px 16px; text-align: right; box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);">
+                        <span style="font-size: 10px; color: var(--ax-color-neutral-500); margin-right: 8px;">Sayfa sağ alt konumu:</span>
+                        <b id="preview-pagenum-display" style="font-family: 'Times New Roman', serif; font-size: 13px; color: var(--ax-color-neutral-900);">1/3</b>
                     </div>
                 </fieldset>
             </div>
             <div class="ax-modal-footer" style="display: flex; justify-content: space-between;">
-                <button type="button" id="btn-pagenum-remove" class="tool-btn-secondary" style="color: #dc2626;" title="Sayfa numaralarını tamamen gizle">Numaraları Kaldır</button>
+                <button type="button" id="btn-pagenum-remove" class="tool-btn-secondary" style="color: var(--ax-color-danger-text);" title="Sayfa numaralarını tamamen gizle">Numaraları Kaldır</button>
                 <div style="display: flex; gap: 8px;">
                     <button type="button" class="tool-btn-secondary" data-close-modal>Vazgeç</button>
                     <button type="button" id="btn-pagenum-save" class="tool-btn-primary">Uygula ve Kaydet</button>
@@ -1323,7 +1315,7 @@
             </div>
 
             <div class="ax-modal-body ude-sign-body">
-                <div id="sign-meta-bar" class="sign-meta-bar" style="margin-bottom: 12px; font-size: 11px; color: #64748b; display: flex; gap: 16px;">
+                <div id="sign-meta-bar" class="sign-meta-bar" style="margin-bottom: 12px; font-size: 11px; color: var(--ax-color-neutral-500); display: flex; gap: 16px;">
                     <div><b>Doğrulama Kodu:</b> <span id="sign-dogrulama-kodu">-</span></div>
                     <div><b>Sicil No:</b> <span id="sign-sicil-no">-</span></div>
                 </div>
@@ -1419,7 +1411,7 @@
                 <!-- Önizleme -->
                 <fieldset class="ax-fieldset" style="margin-bottom: 0;">
                     <legend>önizleme</legend>
-                    <div id="para-preview-box" class="para-preview-box" style="height: 64px; overflow: hidden; font-size: 8.5px; font-family: 'Times New Roman', serif; background: #fff; border: 1px solid #7f9db9; padding: 6px 8px; line-height: 1.2;">
+                    <div id="para-preview-box" class="para-preview-box" style="height: 64px; overflow: hidden; font-size: 8.5px; font-family: 'Times New Roman', serif; background: var(--ax-surface-default); border: 1px solid var(--ax-border-strong); padding: 6px 8px; line-height: 1.2;">
                         abcdefgh abcd abcde abcdefgh abcde abcd abcdef gh abcd abcde abcdefgh abcd abcde abcdefgh abcde abcd abcdefgh<br>
                         abcd abcdef gh abcde abcdefgh abcd abcde abcdefgh abcde abcd abcdef gh abcd abcde abcdefgh abcd abcde abcdefgh<br>
                         abcdefgh abcd abcde abcdefgh abcde abcd abcdef gh abcd abcde abcdefgh abcd abcde abcdefgh abcde abcd abcdefgh
@@ -1501,11 +1493,11 @@
             </div>
             <div class="ax-modal-body" style="padding: 14px 16px;">
                 <div style="margin-bottom: 12px;">
-                    <label style="font-size: 11px; font-weight: 600; color: #64748b; display: block; margin-bottom: 4px;">Sözlükte Bulunmayan / Şüpheli Kelime:</label>
-                    <div id="spell-suspect-word" style="font-size: 15px; font-weight: 700; color: #dc2626; padding: 6px 10px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 4px; font-family: 'Times New Roman', serif;">
+                    <label style="font-size: 11px; font-weight: 600; color: var(--ax-color-neutral-500); display: block; margin-bottom: 4px;">Sözlükte Bulunmayan / Şüpheli Kelime:</label>
+                    <div id="spell-suspect-word" style="font-size: 15px; font-weight: 700; color: var(--ax-color-danger-text); padding: 6px 10px; background: var(--ax-color-danger-bg); border: 1px solid var(--ax-color-danger-border); border-radius: 4px; font-family: 'Times New Roman', serif;">
                         -
                     </div>
-                    <div id="spell-context-preview" style="font-size: 11.5px; color: #475569; margin-top: 6px; font-style: italic; max-height: 48px; overflow: hidden; line-height: 1.4;">
+                    <div id="spell-context-preview" style="font-size: 11.5px; color: var(--ax-color-neutral-600); margin-top: 6px; font-style: italic; max-height: 48px; overflow: hidden; line-height: 1.4;">
                         ...
                     </div>
                 </div>
@@ -1527,7 +1519,7 @@
                 </div>
             </div>
             <div class="ax-modal-footer" style="justify-content: space-between;">
-                <span id="spell-progress-text" style="font-size: 11px; color: #64748b;">Denetim hazır</span>
+                <span id="spell-progress-text" style="font-size: 11px; color: var(--ax-color-neutral-500);">Denetim hazır</span>
                 <button type="button" class="tool-btn-secondary" data-close-modal>Kapat</button>
             </div>
         </div>
@@ -1543,7 +1535,7 @@
                 <button type="button" class="ax-modal-close" data-close-modal>&times;</button>
             </div>
             <div class="ax-modal-body" style="padding: 14px 16px;">
-                <p style="font-size: 11.5px; color: #475569; margin: 0 0 12px 0;">
+                <p style="font-size: 11.5px; color: var(--ax-color-neutral-600); margin: 0 0 12px 0;">
                     Seçili metninizin tüm biçimlendirmelerini (yazı tipi, punto, kalın, italik, renk, hizalama vb.) tek tıkla uygulanabilir bir stil olarak kaydedin.
                 </p>
                 <div class="ax-form-group" style="margin-bottom: 12px;">
@@ -1920,13 +1912,13 @@
                 <!-- Renk -->
                 <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
                     <label style="font-size: 11px; font-weight: 600; min-width: 45px;">Renk:</label>
-                    <input type="color" id="font-dialog-color" value="#000000" style="flex: 1; height: 26px; border: 1px solid #94a3b8; cursor: pointer; border-radius: 3px; padding: 1px 2px;">
+                    <input type="color" id="font-dialog-color" value="#000000" style="flex: 1; height: 26px; border: 1px solid var(--ax-border-strong); cursor: pointer; border-radius: 3px; padding: 1px 2px;">
                 </div>
 
                 <!-- Önizleme -->
                 <fieldset class="ax-fieldset" style="margin-bottom: 0;">
                     <legend>önizleme</legend>
-                    <div id="font-dialog-preview" style="height: 52px; border: 1px solid #7f9db9; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; font-family: 'Times New Roman'; font-size: 16px;">
+                    <div id="font-dialog-preview" style="height: 52px; border: 1px solid var(--ax-border-strong); background: var(--ax-surface-default); display: flex; align-items: center; justify-content: center; overflow: hidden; font-family: 'Times New Roman'; font-size: 16px;">
                         önizleme Metni
                     </div>
                 </fieldset>
@@ -1983,6 +1975,23 @@
 
                 <!-- Sürüm Zaman Çizelgesi -->
                 <div class="whats-new-timeline">
+                    <div class="timeline-item" style="margin-bottom: 16px;">
+                        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+                            <span class="brand-badge">v2.9.3</span>
+                            <strong>Koyu görünüm, belge tarama ve düzenleme iyileştirmeleri</strong>
+                            <time datetime="2026-12-24">24 Aralık 2026</time>
+                        </div>
+                        <ul>
+                            <li><b>Koyu görünüm</b>: Pencereler, menüler ve üzerine gelinen düğmeler okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.</li>
+                            <li><b>Belge tarama (OCR)</b>: Eğik, yan ya da ters duran sayfayı kendisi düzeltir; gölgeli telefon fotoğrafını okur. Tablo, imza sütunu, girinti ve kalın yazı korunur. Taranmış PDF'in bütün sayfaları okunur.</li>
+                            <li><b>Dönüştür</b>: Farklı kaydetme seçenekleri bu adla üst çubukta.</li>
+                            <li><b>Cetvel</b>: İlk satır ve asılı girinti üçgenleri sürüklenir.</li>
+                            <li><b>E-posta</b>: İletiye belgenin bütün metni eklenir.</li>
+                            <li><b>Otomatik metin</b>: Kendi penceresinde açılır; seçtiğiniz metni kısayolla kaydedersiniz.</li>
+                            <li><b>“/” menüsü</b>: Seçilen komuttan sonra metinde “/” kalmaz.</li>
+                            <li><b>Paylaşılan belge</b>: Kalan süre alt çubukta gösterilir.</li>
+                        </ul>
+                    </div>
                     <div class="timeline-item" style="margin-bottom: 16px;">
                         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
                             <span class="brand-badge">v2.9.2</span>
@@ -2170,7 +2179,7 @@
                             <button type="button" class="antet-module-btn" data-antet="adalet_solust">Adalet Bakanlığı Sol Üst</button>
                             <button type="button" class="antet-module-btn" data-antet="adlitip">Adli Tıp Kurumu</button>
                             <button type="button" class="antet-module-btn" data-antet="yuzuncuyil">100. Yıl Özel Anteti</button>
-                            <button type="button" class="antet-module-btn" data-antet="portal_657" style="font-weight: 700; color: #1e40af;">🌐 657.com.tr Yargı Portalı</button>
+                            <button type="button" class="antet-module-btn" data-antet="portal_657" style="font-weight: 700; color: var(--ax-color-info-text);">🌐 657.com.tr Yargı Portalı</button>
                             <button type="button" class="antet-module-btn antet-lawyer-btn" id="btn-open-lawyer-builder-from-antet">⚖️ Avukat Antet Hazırlayıcı</button>
                             <button type="button" class="antet-module-btn antet-browse-btn" id="btn-antet-browse">GÖZAT (Kendi Görselini Yükle)</button>
                             <input type="file" id="antet-custom-file" accept="image/*" style="display: none;">
@@ -2229,7 +2238,7 @@
                 </div>
             </div>
             <div class="ax-modal-footer" style="display: flex; justify-content: space-between;">
-                <button type="button" id="btn-antet-remove" class="tool-btn-secondary" style="color: #dc2626;">
+                <button type="button" id="btn-antet-remove" class="tool-btn-secondary" style="color: var(--ax-color-danger-text);">
                     Anteti Kaldır
                 </button>
                 <div style="display: flex; gap: 8px;">
@@ -2260,7 +2269,7 @@
                 <div style="display: flex; gap: 18px; flex-wrap: wrap;">
                     <!-- Sol: Önizleme & Hızlı Ölçekler -->
                     <div style="flex: 1; min-width: 220px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; background: var(--ax-surface-subtle); padding: 12px; border-radius: 6px; border: 1px solid var(--ax-border-subtle);">
-                        <div style="width: 100%; height: 160px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #ffffff; border-radius: 4px; border: 1px dashed var(--ax-border-default);">
+                        <div style="width: 100%; height: 160px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--ax-surface-default); border-radius: 4px; border: 1px dashed var(--ax-border-default);">
                             <img id="img-edit-preview" src="" alt="Önizleme" style="max-width: 100%; max-height: 100%; object-fit: contain;">
                         </div>
                         <div id="img-edit-info-dim" style="font-size: 11px; color: var(--ax-color-neutral-600); margin-top: 8px; font-weight: 500;">
@@ -2363,7 +2372,7 @@
                     <button type="button" id="btn-img-modal-replace" class="tool-btn-secondary" title="Başka bir resim dosyası seçin">
                         🔄 Resmi Değiştir...
                     </button>
-                    <button type="button" id="btn-img-modal-delete" class="tool-btn-secondary" style="color: #dc2626;" title="Resmi belgeden kaldır">
+                    <button type="button" id="btn-img-modal-delete" class="tool-btn-secondary" style="color: var(--ax-color-danger-text);" title="Resmi belgeden kaldır">
                         🗑️ Resmi Sil
                     </button>
                 </div>
@@ -2646,13 +2655,13 @@
                     </div>
                 </div>
 
-                <div style="font-size: 11px; color: var(--ax-color-neutral-600); background: #f8fafc; border: 1px solid var(--ax-border-subtle); border-radius: var(--ax-radius-sm); padding: 8px 12px; line-height: 1.4;">
+                <div style="font-size: 11px; color: var(--ax-color-neutral-600); background: var(--ax-surface-subtle); border: 1px solid var(--ax-border-subtle); border-radius: var(--ax-radius-sm); padding: 8px 12px; line-height: 1.4;">
                     <span>Ölçüm başlangıcı: <strong id="stat-first-used-date">-</strong> · </span>
                     <span>İstatistikler tarayıcınızda yerel saklanır ve <strong>657astro</strong> sayaç servisiyle entegredir. Hiçbir metin, dosya adı veya şahıs bilgisi sunucuya iletilmez.</span>
                 </div>
             </div>
             <div class="ax-modal-footer" style="display: flex; justify-content: space-between;">
-                <button type="button" id="btn-reset-stats" class="tool-btn-secondary" style="color: #ef4444;" title="Tüm yerel istatistikleri sıfırla">
+                <button type="button" id="btn-reset-stats" class="tool-btn-secondary" style="color: var(--ax-color-danger-text);" title="Tüm yerel istatistikleri sıfırla">
                     Sayaçları Sıfırla
                 </button>
                 <button type="button" class="tool-btn-primary" data-close-modal>Kapat</button>
@@ -2777,7 +2786,7 @@
             <div class="ax-modal-body" style="padding: 12px 16px; max-height: 76vh; overflow-y: auto;">
                 <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-bottom: 10px; align-items: end;">
                     <div>
-                        <label for="kvkk-profile-select" style="font-size: 11px; font-weight: 700; color: #334155; display: block; margin-bottom: 3px;">Anonimleştirme Profili:</label>
+                        <label for="kvkk-profile-select" style="font-size: 11px; font-weight: 700; color: var(--ax-color-neutral-700); display: block; margin-bottom: 3px;">Anonimleştirme Profili:</label>
                         <select id="kvkk-profile-select" class="ax-select" style="width: 100%; box-sizing: border-box; font-size: 11.5px;">
                             <option value="yargi" selected>Yargıtay / Emsal / AYM Karar Standardı</option>
                             <option value="adalet_mevzuat">Adalet Bakanlığı / Mevzuat İçtihat Standardı (...)</option>
@@ -2796,7 +2805,7 @@
                     </div>
                 </div>
 
-                <div style="display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px;">
+                <div style="display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--ax-color-neutral-700); background: var(--ax-surface-subtle); border: 1px solid var(--ax-border-subtle); border-radius: 6px; padding: 6px 10px; margin-bottom: 10px;">
                     <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="kvkk-opt-case-no" checked> Dosya / Esas / Karar No</label>
                     <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="kvkk-opt-court-city"> Mahkeme / İl / Cezaevi</label>
                     <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="kvkk-opt-tech-id" checked> Teknik ID (USER ID/IP/IMEI)</label>
@@ -2807,11 +2816,11 @@
                     <legend>Maskeleme Kalıpları</legend>
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
                         <div>
-                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">TC Kimlik Maskesi:</label>
+                            <label style="font-size: 10.5px; color: var(--ax-color-neutral-500); display: block; margin-bottom: 2px;">TC Kimlik Maskesi:</label>
                             <input type="text" id="kvkk-mask-tc" class="ax-input" value="[TC NO GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                         <div>
-                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">Kişi / Taraf / Heyet Maskesi:</label>
+                            <label style="font-size: 10.5px; color: var(--ax-color-neutral-500); display: block; margin-bottom: 2px;">Kişi / Taraf / Heyet Maskesi:</label>
                             <select id="kvkk-mask-person" class="ax-select" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                                 <option value="initials" selected>Baş Harfler (A*** K***)</option>
                                 <option value="...">Üç Nokta (... — Adalet Bakanlığı)</option>
@@ -2821,11 +2830,11 @@
                             </select>
                         </div>
                         <div>
-                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">Adres / Yerleşim Yeri:</label>
+                            <label style="font-size: 10.5px; color: var(--ax-color-neutral-500); display: block; margin-bottom: 2px;">Adres / Yerleşim Yeri:</label>
                             <input type="text" id="kvkk-mask-address" class="ax-input" value="[ADRES GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                         <div>
-                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">Anne / Baba Adı (Soybağı):</label>
+                            <label style="font-size: 10.5px; color: var(--ax-color-neutral-500); display: block; margin-bottom: 2px;">Anne / Baba Adı (Soybağı):</label>
                             <select id="kvkk-mask-parent" class="ax-select" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                                 <option value="initials" selected>Baş Harfler (A*** ve B*** kızı/oğlu)</option>
                                 <option value="[ANNE/BABA BİLGİSİ GİZLENDİ]">[ANNE/BABA BİLGİSİ GİZLENDİ]</option>
@@ -2833,33 +2842,33 @@
                             </select>
                         </div>
                         <div>
-                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">Doğum Tarihi / Yeri:</label>
+                            <label style="font-size: 10.5px; color: var(--ax-color-neutral-500); display: block; margin-bottom: 2px;">Doğum Tarihi / Yeri:</label>
                             <input type="text" id="kvkk-mask-birth" class="ax-input" value="[DOĞUM BİLGİSİ GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                         <div>
-                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">Telefon / Faks:</label>
+                            <label style="font-size: 10.5px; color: var(--ax-color-neutral-500); display: block; margin-bottom: 2px;">Telefon / Faks:</label>
                             <input type="text" id="kvkk-mask-phone" class="ax-input" value="[TELEFON GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                         <div>
-                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">IBAN / Hesap / Kart:</label>
+                            <label style="font-size: 10.5px; color: var(--ax-color-neutral-500); display: block; margin-bottom: 2px;">IBAN / Hesap / Kart:</label>
                             <input type="text" id="kvkk-mask-iban" class="ax-input" value="[IBAN/HESAP GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                         <div>
-                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">Plaka:</label>
+                            <label style="font-size: 10.5px; color: var(--ax-color-neutral-500); display: block; margin-bottom: 2px;">Plaka:</label>
                             <input type="text" id="kvkk-mask-plate" class="ax-input" value="[PLAKA GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                         <div>
-                            <label style="font-size: 10.5px; color: #64748b; display: block; margin-bottom: 2px;">E-Posta / KEP:</label>
+                            <label style="font-size: 10.5px; color: var(--ax-color-neutral-500); display: block; margin-bottom: 2px;">E-Posta / KEP:</label>
                             <input type="text" id="kvkk-mask-email" class="ax-input" value="[E-POSTA/KEP GİZLENDİ]" style="width: 100%; box-sizing: border-box; font-size: 11px;">
                         </div>
                     </div>
                 </fieldset>
 
-                <div id="kvkk-special-warnings" style="display: none; margin-bottom: 8px; padding: 8px 10px; border-radius: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 11px; line-height: 1.45;"></div>
-                <div id="kvkk-meta-summary" style="display: none; margin-bottom: 8px; padding: 7px 10px; border-radius: 6px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 11px; line-height: 1.45;"></div>
+                <div id="kvkk-special-warnings" style="display: none; margin-bottom: 8px; padding: 8px 10px; border-radius: 6px; background: var(--ax-color-danger-bg); border: 1px solid var(--ax-color-danger-border); color: var(--ax-color-danger-text); font-size: 11px; line-height: 1.45;"></div>
+                <div id="kvkk-meta-summary" style="display: none; margin-bottom: 8px; padding: 7px 10px; border-radius: 6px; background: var(--ax-color-warning-bg); border: 1px solid var(--ax-color-warning-border); color: var(--ax-color-warning-text); font-size: 11px; line-height: 1.45;"></div>
 
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; flex-wrap: wrap;">
-                    <span id="kvkk-scan-status" style="font-size: 11.5px; color: #64748b; font-weight: 600;">Henüz taranmadı</span>
+                    <span id="kvkk-scan-status" style="font-size: 11.5px; color: var(--ax-color-neutral-500); font-weight: 600;">Henüz taranmadı</span>
                     <div style="display: flex; gap: 4px; align-items: center;">
                         <input type="text" id="kvkk-custom-orig" class="ax-input" placeholder="Manuel eklenecek ifade…" style="width: 170px; font-size: 11px; padding: 3px 6px;">
                         <input type="text" id="kvkk-custom-rep" class="ax-input" placeholder="[GİZLENDİ]" style="width: 110px; font-size: 11px; padding: 3px 6px;">
@@ -2870,10 +2879,10 @@
                 <fieldset class="ax-fieldset">
                     <legend>Tespit Edilen Kişisel Veriler &amp; Meta Veriler</legend>
                     <div id="kvkk-findings-list" style="max-height: 240px; overflow-y: auto; font-size: 11.5px;">
-                        <p style="color: #94a3b8; margin: 8px 0; text-align: center;">Belgeyi taramak için "Tara" düğmesine tıklayın.</p>
+                        <p style="color: var(--ax-color-neutral-500); margin: 8px 0; text-align: center;">Belgeyi taramak için "Tara" düğmesine tıklayın.</p>
                     </div>
                 </fieldset>
-                <div style="font-size: 10.5px; color: #64748b; margin-top: 6px; line-height: 1.4;">
+                <div style="font-size: 10.5px; color: var(--ax-color-neutral-500); margin-top: 6px; line-height: 1.4;">
                     ℹ️ <b>KVKK m.3/1-ç Uyarısı:</b> Maskeleme tek başına tam anonimleştirme garantisi vermez; kalan dolaylı tanımlayıcıları (tarih/yer/olay kombinasyonu) mutlaka gözden geçirin. İmha/maskeleme işlem kayıtları Yönetmelik gereği <b>en az 3 yıl</b> saklanmalıdır.
                 </div>
             </div>
@@ -2884,7 +2893,7 @@
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button type="button" id="btn-kvkk-export-audit" class="tool-btn-secondary" style="font-size: 11.5px;" title="Kişisel veri içermeyen KVKK işlem tutanağını JSON olarak indir">📄 Tutanak İndir</button>
                     <button type="button" class="tool-btn-secondary" onclick="document.getElementById('modal-kvkk-setup').style.display='none'">Kapat</button>
-                    <button type="button" id="btn-kvkk-apply" class="tool-btn-primary" style="background: #10b981; border-color: #10b981;">🛡️ Seçilenleri Maskele &amp; Temizle</button>
+                    <button type="button" id="btn-kvkk-apply" class="tool-btn-primary" style="background: #047857; border-color: #047857;">🛡️ Seçilenleri Maskele &amp; Temizle</button>
                 </div>
             </div>
         </div>
@@ -2907,7 +2916,7 @@
                     <label for="input-tpl-title" style="width: 110px;">Şablon Başlığı:</label>
                     <input type="text" id="input-tpl-title" class="ax-input" value="Doldurulabilir Hukuk Şablonu" style="flex: 1; font-size: 11.5px;">
                 </div>
-                <div id="tpl-detected-vars" style="font-size: 11.5px; margin-bottom: 12px; background: #f8fafc; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0;"></div>
+                <div id="tpl-detected-vars" style="font-size: 11.5px; margin-bottom: 12px; background: var(--ax-surface-subtle); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--ax-border-subtle);"></div>
                 <div class="ax-form-row" style="margin-bottom: 10px;">
                     <label for="input-share-link" style="width: 110px;">Paylaşım Linki:</label>
                     <input type="text" id="input-share-link" class="ax-input" readonly style="flex: 1; font-family: monospace; font-size: 11px;">
@@ -2980,16 +2989,16 @@
             <div class="ax-modal-body" style="padding: 14px 18px; max-height: 70vh; overflow-y: auto;">
                 <fieldset class="ax-fieldset" style="margin-bottom: 14px;">
                     <legend>1. Tek Satır Komutla Web Sitenize Gömme (Embed SDK)</legend>
-                    <p style="font-size: 11.5px; color: #475569; margin: 2px 0 8px 0;">
+                    <p style="font-size: 11.5px; color: var(--ax-color-neutral-600); margin: 2px 0 8px 0;">
                         Sitenizin herhangi bir sayfasına tek bir <code>&lt;script&gt;</code> etiketi ekleyerek UYAP editörünü gömebilirsiniz. Ziyaretçileriniz hafif editör üzerinde metin düzenleyebilir, yazdırabilir ve doğrudan UDF olarak indirebilir.
                     </p>
                     <div style="position: relative;">
-                        <textarea id="embed-code-script" class="ax-input" readonly rows="2" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 11px; background: #f8fafc; padding: 8px; resize: none;">&lt;!-- UYAP Hafif Düzenleyici --&gt;
+                        <textarea id="embed-code-script" class="ax-input" readonly rows="2" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 11px; background: var(--ax-surface-subtle); padding: 8px; resize: none;">&lt;!-- UYAP Hafif Düzenleyici --&gt;
 &lt;script src="https://udf.657.com.tr/embed.js" data-mode="editor" data-theme="light"&gt;&lt;/script&gt;</textarea>
                         <button type="button" class="tool-btn-secondary" onclick="window.copyEmbedScript && window.copyEmbedScript()" style="position: absolute; right: 8px; top: 8px; font-size: 10.5px; padding: 3px 8px;">📋 Kopyala</button>
                     </div>
                     <div style="position: relative; margin-top: 8px;">
-                        <textarea id="embed-code-viewer" class="ax-input" readonly rows="2" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 11px; background: #f8fafc; padding: 8px; resize: none;">&lt;!-- UYAP Belge Görüntüleyici (Belirli Bir UDF Dosyasını Gösterme) --&gt;
+                        <textarea id="embed-code-viewer" class="ax-input" readonly rows="2" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 11px; background: var(--ax-surface-subtle); padding: 8px; resize: none;">&lt;!-- UYAP Belge Görüntüleyici (Belirli Bir UDF Dosyasını Gösterme) --&gt;
 &lt;script src="https://udf.657.com.tr/embed.js" data-mode="viewer" data-src="https://orneksite.com/karar.udf"&gt;&lt;/script&gt;</textarea>
                         <button type="button" class="tool-btn-secondary" onclick="window.copyEmbedViewerScript && window.copyEmbedViewerScript()" style="position: absolute; right: 8px; top: 8px; font-size: 10.5px; padding: 3px 8px;">📋 Kopyala</button>
                     </div>
@@ -2998,22 +3007,22 @@
                 <fieldset class="ax-fieldset" style="margin-bottom: 14px;">
                     <legend>2. Standart iFrame ile Gömme</legend>
                     <div style="position: relative;">
-                        <textarea id="embed-code-iframe" class="ax-input" readonly rows="2" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 11px; background: #f8fafc; padding: 8px; resize: none;">&lt;iframe src="https://udf.657.com.tr/embed.html?mode=editor" width="100%" height="700px" style="border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.08);" allowfullscreen&gt;&lt;/iframe&gt;</textarea>
+                        <textarea id="embed-code-iframe" class="ax-input" readonly rows="2" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 11px; background: var(--ax-surface-subtle); padding: 8px; resize: none;">&lt;iframe src="https://udf.657.com.tr/embed.html?mode=editor" width="100%" height="700px" style="border:1px solid var(--ax-border-default); border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.08);" allowfullscreen&gt;&lt;/iframe&gt;</textarea>
                         <button type="button" class="tool-btn-secondary" onclick="window.copyEmbedIframe && window.copyEmbedIframe()" style="position: absolute; right: 8px; top: 8px; font-size: 10.5px; padding: 3px 8px;">📋 Kopyala</button>
                     </div>
                 </fieldset>
 
                 <fieldset class="ax-fieldset">
                     <legend>3. WordPress Eklentisi (Görüntüleyici ve Düzenleyici)</legend>
-                    <p style="font-size: 11.5px; color: #475569; margin: 2px 0 8px 0;">
+                    <p style="font-size: 11.5px; color: var(--ax-color-neutral-600); margin: 2px 0 8px 0;">
                         WordPress sitenizde Gutenberg bloklarında veya klasik yazılarda aşağıdaki kısa kodları kullanabilirsiniz:
                     </p>
-                    <div style="background: #f1f5f9; padding: 8px 12px; border-radius: 6px; font-size: 11.5px; margin-bottom: 8px;">
+                    <div style="background: var(--ax-surface-hover); padding: 8px 12px; border-radius: 6px; font-size: 11.5px; margin-bottom: 8px;">
                         <div style="margin-bottom: 4px;"><b>Düzenleyici Kısa Kodu:</b> <code>[uyap_editor width="100%" height="700px"]</code></div>
                         <div><b>Görüntüleyici Kısa Kodu:</b> <code>[uyap_viewer src="https://site.com/belge.udf" height="650px"]</code></div>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-                        <span style="font-size: 11px; color: #64748b;">WordPress Eklentisi: <code>wordpress-plugin/uyap-kelime-islemci/</code></span>
+                        <span style="font-size: 11px; color: var(--ax-color-neutral-500);">WordPress Eklentisi: <code>wordpress-plugin/uyap-kelime-islemci/</code></span>
                         <button type="button" id="btn-download-wp-plugin" class="tool-btn-primary" style="font-size: 11.5px; padding: 4px 12px;">📦 WP Eklentisini İndir (.php)</button>
                     </div>
                 </fieldset>
@@ -3054,7 +3063,7 @@
                 </div>
 
                 <!-- Hata Kutusu -->
-                <div id="ude-share-error" role="alert" style="display: none; background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 10px 14px; border-radius: 8px; font-size: 12px; margin-bottom: 14px;">
+                <div id="ude-share-error" role="alert" style="display: none; background: var(--ax-color-danger-bg); border: 1px solid var(--ax-color-danger-border); color: var(--ax-color-danger-text); padding: 10px 14px; border-radius: 8px; font-size: 12px; margin-bottom: 14px;">
                     ⛔ Yalnızca UYAP Doküman Formatı (.udf) dosyaları kabul edilmektedir.
                 </div>
 
@@ -3078,7 +3087,7 @@
                     </div>
 
                     <div style="margin-bottom: 12px">
-                        <label style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 5px;"><span id="ude-share-label"></span> · Tamamını gönderin</label>
+                        <label style="font-size: 12px; font-weight: 600; color: var(--ax-color-neutral-600); display: block; margin-bottom: 5px;"><span id="ude-share-label"></span> · Tamamını gönderin</label>
                         <div style="display: flex; gap: 8px;">
                             <input type="text" id="ude-share-link-input" class="ax-input" readonly style="font-size: 12px; flex: 1;">
                             <button type="button" id="ude-btn-copy-link" class="tool-btn-primary" style="white-space: nowrap; font-size: 12px;">
@@ -3088,8 +3097,8 @@
                     </div>
 
                     <!-- Karekod (QR Kod) Alanı -->
-                    <div style="text-align: center; margin: 16px 0; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
-                        <div style="font-size: 11px; font-weight: 600; color: #64748b; margin-bottom: 8px;">Mobil Cihazla Okutmak İçin Karekod (QR):</div>
+                    <div style="text-align: center; margin: 16px 0; padding: 12px; background: var(--ax-surface-subtle); border: 1px solid var(--ax-border-subtle); border-radius: 8px;">
+                        <div style="font-size: 11px; font-weight: 600; color: var(--ax-color-neutral-500); margin-bottom: 8px;">Mobil Cihazla Okutmak İçin Karekod (QR):</div>
                         <div id="ude-share-qr-container" style="display: flex; justify-content: center; align-items: center; min-height: 120px;"></div>
                     </div>
 
@@ -3121,7 +3130,7 @@
             </div>
 
             <div class="ax-modal-body" style="padding: 20px;">
-                <p style="font-size: 13px; color: #475569; margin-top: 0; line-height: 1.5;">
+                <p style="font-size: 13px; color: var(--ax-color-neutral-600); margin-top: 0; line-height: 1.5;">
                     Gönderilen bağlantının tamamını yapıştırın. Altı haneli kod yalnızca paylaşımın oluşturulduğu sekmede çalışır.
                 </p>
 
@@ -3129,9 +3138,9 @@
                     <input type="text" id="ude-input-access-code" class="ax-input" placeholder="Paylaşım bağlantısı veya yerel kod" autocomplete="off" spellcheck="false" aria-label="Bağlantı veya yerel kod" style="font-size: 15px; padding: 10px 14px; width: 100%; box-sizing: border-box; text-align: center; font-weight: 700; letter-spacing: 2px;">
                 </div>
 
-                <div id="ude-access-error" role="alert" style="display: none; background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 10px 14px; border-radius: 8px; font-size: 12px; margin-bottom: 14px;"></div>
+                <div id="ude-access-error" role="alert" style="display: none; background: var(--ax-color-danger-bg); border: 1px solid var(--ax-color-danger-border); color: var(--ax-color-danger-text); padding: 10px 14px; border-radius: 8px; font-size: 12px; margin-bottom: 14px;"></div>
 
-                <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 14px; font-size: 11.5px; color: #92400e; line-height: 1.5;">
+                <div style="background: var(--ax-color-warning-bg); border: 1px solid var(--ax-color-warning-border); border-radius: 8px; padding: 10px 14px; font-size: 11.5px; color: var(--ax-color-warning-text); line-height: 1.5;">
                     Editör bağlantıyı 30 dakika boyunca açar. Yalnızca güvendiğiniz kişilerden gelen belgeleri açın.
                 </div>
             </div>
@@ -3174,16 +3183,16 @@
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
                     <div>
-                        <label style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">Eski / Orijinal Metin:</label>
+                        <label style="font-size: 12px; font-weight: 600; color: var(--ax-color-neutral-600); display: block; margin-bottom: 4px;">Eski / Orijinal Metin:</label>
                         <textarea id="diff-old-text" class="ax-input" rows="4" style="width: 100%; box-sizing: border-box; font-size: 12px; resize: vertical;" placeholder="Karşılaştırmak istediğiniz eski metni buraya yapıştırın..." oninput="window.UkiDiff && window.UkiDiff.runActiveCompare()"></textarea>
                     </div>
                     <div>
-                        <label style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">Yeni / Düzenlenen Metin (Mevcut Belge):</label>
+                        <label style="font-size: 12px; font-weight: 600; color: var(--ax-color-neutral-600); display: block; margin-bottom: 4px;">Yeni / Düzenlenen Metin (Mevcut Belge):</label>
                         <textarea id="diff-new-text" class="ax-input" rows="4" style="width: 100%; box-sizing: border-box; font-size: 12px; resize: vertical;" placeholder="Mevcut düzenleme metni..." oninput="window.UkiDiff && window.UkiDiff.runActiveCompare()"></textarea>
                     </div>
                 </div>
 
-                <div style="font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px;">FARK ANALİZ ÇIKTISI:</div>
+                <div style="font-size: 12px; font-weight: 700; color: var(--ax-color-neutral-600); margin-bottom: 6px;">FARK ANALİZ ÇIKTISI:</div>
                 <div id="diff-result-view" style="min-height: 220px; max-height: 50vh; overflow-y: auto;"></div>
             </div>
             <div class="ax-modal-footer" style="display: flex; justify-content: space-between;">
@@ -3252,21 +3261,20 @@
         <div class="ax-modal-dialog" style="max-width: 620px; width: 95vw;">
             <div class="ax-modal-header">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 20px;">⚡</span>
-                    <h3 style="margin: 0;">Akıllı Hukuki Metin Genişletici Kalıpları</h3>
+                    <h3 style="margin: 0;">Otomatik Metinler</h3>
                 </div>
                 <button type="button" class="ax-modal-close" data-close-modal>&times;</button>
             </div>
             <div class="ax-modal-body" style="padding: 16px;">
-                <p style="font-size: 12.5px; color: #475569; margin-top: 0;">
-                    Yazarken kısayolu yazıp <b>Boşluk</b> veya <b>;</b> tuşuna bastığınızda uzun metne otomatik genişletilir.
+                <p style="font-size: 12.5px; color: var(--ax-color-neutral-600); margin-top: 0;">
+                    Metni belgeye <b>Ekle</b> düğmesiyle koyun ya da yazarken kısayolunu yazıp <b>Boşluk</b> tuşuna basın.
                 </p>
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
-                    <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px; color: #0f172a;">Yeni Kalıp Ekle</div>
+                <div style="background: var(--ax-surface-subtle); border: 1px solid var(--ax-border-subtle); border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                    <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px; color: var(--ax-color-neutral-900);">Yeni otomatik metin</div>
                     <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-                        <input type="text" id="snippet-new-key" class="ax-input" placeholder="Kısayol (örn: \itiraz veya itiraz;)" style="width: 180px; font-size: 12px;">
-                        <input type="text" id="snippet-new-val" class="ax-input" placeholder="Genişletilecek uzun metin..." style="flex: 1; font-size: 12px;">
-                        <button type="button" class="tool-btn-primary" onclick="window.addSnippetFromModal && window.addSnippetFromModal()" style="font-size: 12px; white-space: nowrap;">+ Ekle</button>
+                        <input type="text" id="snippet-new-key" class="ax-input" placeholder="Kısayol (örn: itiraz;)" aria-label="Kısayol" style="width: 150px; font-size: 12px; align-self: flex-start;">
+                        <textarea id="snippet-new-val" class="ax-input" rows="3" placeholder="Belgeye eklenecek metin" aria-label="Metin" style="flex: 1; min-width: 0; height: auto; font-size: 12px; resize: vertical;"></textarea>
+                        <button type="button" class="tool-btn-primary" onclick="window.addSnippetFromModal && window.addSnippetFromModal()" style="font-size: 12px; white-space: nowrap; align-self: flex-start;">Kaydet</button>
                     </div>
                 </div>
                 <div id="snippets-table-container" style="max-height: 45vh; overflow-y: auto;"></div>
@@ -3282,60 +3290,61 @@
     <!-- Betikler -->
     <script src="assets/vendor/jszip.min.js"></script>
     <script src="assets/vendor/tesseract.min.js"></script>
-    <script src="assets/js/uki-core.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-donusum.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-donusum-odt.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-donusum-rtf.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-donusum-html.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-table.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/site-config.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-stats.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-webmaster.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-history.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-editor.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-embed.js?v=20261224-2.9.2"></script>
+    <script src="assets/js/uki-core.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-donusum.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-donusum-odt.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-donusum-rtf.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-donusum-html.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-table.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/site-config.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-stats.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-webmaster.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-history.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-editor.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-embed.js?v=20261224-2.9.3"></script>
     <script src="assets/vendor/qrcode-generator.js"></script>
-    <script src="assets/js/uki-pages.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-seal.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-dialog.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-filemenu.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-topbar.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-duzen.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-yorum.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-makro.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-ribbon.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-print-snapshot.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-print.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-toplu.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-editfix.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-dictionary.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-markdown.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-ocr.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-writing-rules.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-language-tools.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-spellcheck.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-quick-styles.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-ai.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-kvkk.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-typing.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-templates.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-layout-debugger.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-image.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-share.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-diff.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-degisiklik.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-versions.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-slash-menu.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-zen.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-outline.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-expander.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-linter.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-legal-glossary.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-petitions.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-formats.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/app.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-esign.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-window-drag.js?v=20261224-2.9.2"></script>
-    <script src="assets/js/uki-toolbar-compact.js?v=20261224-2.9.2"></script>
+    <script src="assets/js/uki-pages.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-seal.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-dialog.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-filemenu.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-topbar.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-duzen.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-yorum.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-makro.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-ribbon.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-print-snapshot.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-print.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-toplu.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-editfix.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-dictionary.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-markdown.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-ocr-motor.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-ocr.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-writing-rules.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-language-tools.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-spellcheck.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-quick-styles.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-ai.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-kvkk.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-typing.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-templates.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-layout-debugger.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-image.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-share.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-diff.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-degisiklik.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-versions.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-slash-menu.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-zen.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-outline.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-expander.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-linter.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-legal-glossary.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-petitions.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-formats.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/app.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-esign.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-window-drag.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-toolbar-compact.js?v=20261224-2.9.3"></script>
 </body>
 </html>

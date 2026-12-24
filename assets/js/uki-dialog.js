@@ -45,8 +45,8 @@
                 if (f.label) row.appendChild(el('span', 'uki-dialog-label', f.label));
                 const input = document.createElement(f.type === 'textarea' ? 'textarea' : 'input');
                 input.className = 'ax-input uki-dialog-input';
-                if (f.type === 'textarea') input.rows = 4; else input.type = f.type || 'text';
-                input.value = f.value != null ? String(f.value) : '';
+                if (f.type === 'textarea') input.rows = f.rows || 4; else input.type = f.type || 'text';
+                if (f.type === 'checkbox') { input.checked = !!f.value; input.className = ''; row.classList.add('uki-dialog-onay'); } else input.value = f.value != null ? String(f.value) : '';
                 if (f.placeholder) input.placeholder = f.placeholder;
                 if (f.min != null) input.min = f.min;
                 if (f.max != null) input.max = f.max;
@@ -83,7 +83,7 @@
                 if (!inputs.length) return true;
                 if (opts.kind === 'prompt') return inputs[0].value;
                 const out = {};
-                inputs.forEach((i) => { out[i.getAttribute('data-field')] = i.value; });
+                inputs.forEach((i) => { out[i.getAttribute('data-field')] = i.type === 'checkbox' ? i.checked : i.value; });
                 return out;
             }
             function onKey(e) {

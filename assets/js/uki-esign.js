@@ -216,7 +216,7 @@
         var h = el('div', null, title);
         h.style.cssText = 'font-weight:700;margin:8px 0 4px;font-size:14px;';
         var p = el('div', null, text);
-        p.style.cssText = 'font-size:12.5px;color:#475569;line-height:1.5;';
+        p.style.cssText = 'font-size:12.5px;color:var(--ax-color-neutral-600);line-height:1.5;';
         box.appendChild(icon);
         box.appendChild(h);
         box.appendChild(p);
@@ -226,7 +226,7 @@
 
     function installGuide(body, onRetry) {
         var guide = el('div');
-        guide.style.cssText = 'margin-top:12px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;line-height:1.55;color:#334155;text-align:left;';
+        guide.style.cssText = 'margin-top:12px;padding:10px 12px;background:var(--ax-surface-subtle);border:1px solid var(--ax-border-subtle);border-radius:8px;font-size:12px;line-height:1.55;color:var(--ax-color-neutral-700);text-align:left;';
         var h = el('div', null, 'Web’den E-İmza / Mobil İmza Nasıl Çalışır?');
         h.style.cssText = 'font-weight:700;margin-bottom:4px;';
         guide.appendChild(h);
@@ -245,7 +245,7 @@
         a.href = DOWNLOAD_URL;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        a.style.cssText = 'font-weight:600;color:#2563eb;text-decoration:none;';
+        a.style.cssText = 'font-weight:600;color:var(--ax-color-info-text);text-decoration:none;';
         row.appendChild(a);
         if (onRetry) {
             var rb = el('button', 'tool-btn-secondary', '↻ Tekrar Dene');
@@ -285,7 +285,7 @@
         var tabBar = el('div');
         tabBar.setAttribute('role', 'tablist');
         tabBar.setAttribute('aria-label', 'İmzalama seçenekleri');
-        tabBar.style.cssText = 'display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid #e2e8f0;background:#f8fafc;flex-wrap:wrap;';
+        tabBar.style.cssText = 'display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--ax-border-subtle);background:var(--ax-surface-subtle);flex-wrap:wrap;';
         var body = el('div', 'ax-modal-body');
         body.id = 'uki-esign-tabpanel';
         body.setAttribute('role', 'tabpanel');
@@ -311,9 +311,9 @@
                 var on = t.id === id;
                 b.setAttribute('aria-selected', on ? 'true' : 'false');
                 b.tabIndex = on ? 0 : -1;
-                b.style.background = on ? '#ffffff' : 'transparent';
-                b.style.color = on ? '#1d4ed8' : '#475569';
-                b.style.borderBottom = on ? '2px solid #2563eb' : '2px solid transparent';
+                b.style.background = on ? 'var(--ax-surface-default)' : 'transparent';
+                b.style.color = on ? 'var(--ax-color-info-text)' : 'var(--ax-color-neutral-600)';
+                b.style.borderBottom = on ? '2px solid var(--ax-color-primary)' : '2px solid transparent';
                 b.style.fontWeight = on ? '700' : '500';
             });
             if (tabButtons[id]) {
@@ -384,7 +384,7 @@
         body.textContent = '';
         studyoBolumu(body);
         var digerleri = el('details');
-        digerleri.style.cssText = 'margin-top:14px;border-top:1px solid #e2e8f0;padding-top:10px;';
+        digerleri.style.cssText = 'margin-top:14px;border-top:1px solid var(--ax-border-subtle);padding-top:10px;';
         var baslik = el('summary', null, 'Adalet E-İmza istemcisiyle imzala');
         baslik.style.cssText = 'cursor:pointer;font-size:13px;font-weight:600;';
         digerleri.appendChild(baslik);
@@ -442,14 +442,14 @@
         var h = el('div', null, 'Kartınızla imzalayın');
         h.style.cssText = 'font-weight:700;font-size:15px;';
         var p = el('p', null, 'Belge, bilgisayarınızdaki UDF Belge Stüdyosu’nda açılır. PIN’inizi bu sayfaya değil, o uygulamaya yazarsınız. İmzalı belge buraya geri gelir.');
-        p.style.cssText = 'font-size:13px;line-height:1.5;margin:4px 0 12px;color:#334155;';
+        p.style.cssText = 'font-size:13px;line-height:1.5;margin:4px 0 12px;color:var(--ax-color-neutral-700);';
         var go = el('button', 'tool-btn-primary', 'Uygulamada aç ve imzala');
         go.type = 'button';
         var durum = el('p');
         durum.setAttribute('role', 'status');
         durum.style.cssText = 'font-size:13px;line-height:1.5;margin:10px 0 0;';
         var indir = el('p');
-        indir.style.cssText = 'font-size:12.5px;margin:10px 0 0;color:#475569;';
+        indir.style.cssText = 'font-size:12.5px;margin:10px 0 0;color:var(--ax-color-neutral-600);';
         indir.appendChild(document.createTextNode('Uygulama yüklü değilse '));
         var a = el('a', null, 'UDF Belge Stüdyosu’nu indirin');
         a.href = STUDYO_SAYFA; a.target = '_blank'; a.rel = 'noopener';
@@ -462,7 +462,7 @@
             var anahtar = rastgele();
             var kapandi = function () { return !b.isConnected; };
             go.disabled = true;
-            durum.style.color = '#334155';
+            durum.style.color = 'var(--ax-color-neutral-700)';
             durum.textContent = 'Uygulama açılıyor. Tarayıcı izin isterse onaylayın…';
             // Tıklama izni birkaç saniye sürer; uygulama belge hazırlanmadan önce çağrılır
             var cerceve = document.createElement('iframe');
@@ -486,11 +486,11 @@
                 var m = await window.UkiCore.parseUdf(imzali);
                 if (!m.signatures.length || m.signatures.some(function (s) { return s.durum !== 'uyusuyor'; })) throw new Error('Gelen imza belgeyle uyuşmuyor; dosya kaydedilmedi.');
                 triggerDownload(imzali, ad + '-imzali.udf');
-                durum.style.color = '#166534';
+                durum.style.color = 'var(--ax-color-success-text)';
                 var imzaci = m.signatures[m.signatures.length - 1].name;
                 durum.textContent = 'Belge imzalandı, “' + ad + '-imzali.udf” olarak indirildi.' + (imzaci ? ' Sertifikadaki ad: ' + imzaci + '. Sertifikanın güvenilirliği denetlenmedi.' : '');
             } catch (err) {
-                durum.style.color = '#b91c1c';
+                durum.style.color = 'var(--ax-color-danger-text)';
                 durum.textContent = (err && err.message) || 'İmzalama tamamlanamadı.';
             } finally {
                 cerceve.remove();
@@ -543,7 +543,7 @@
         pin.placeholder = 'Kart PIN kodunuz (saklanmaz)';
 
         var meta = el('div', null, 'APDU: ' + (cfg.apduActive ? 'Etkin' : 'Kapalı') + ' • PKCS#11: ' + cfg.pkcs11Library + ' • Hızlı imza: Kapalı (5.4.02 güvenliği)');
-        meta.style.cssText = 'font-size:11px;color:#475569;background:#f1f5f9;padding:6px 8px;border-radius:6px;';
+        meta.style.cssText = 'font-size:11px;color:var(--ax-color-neutral-600);background:var(--ax-surface-hover);padding:6px 8px;border-radius:6px;';
 
         var go = el('button', 'tool-btn-primary', 'Belgeyi E-İmza ile İmzala');
         go.type = 'button';
@@ -591,7 +591,7 @@
         wrap.style.cssText = 'display:flex;flex-direction:column;gap:9px;';
 
         var info = el('div', null, 'Mobil imza (F8), GSM operatörü SIM kartı üzerinden doğrulama kodu (parmak izi) ile çalışır. Telefon/TCKN hiçbir yere kaydedilmez; istek yalnız yukarıdaki "APDU / Kütüphane" sekmesinde ayarlanan yerel/kurumsal servise gönderilir.');
-        info.style.cssText = 'font-size:11.5px;color:#334155;background:#eff6ff;border:1px solid #bfdbfe;padding:8px 10px;border-radius:6px;line-height:1.45;';
+        info.style.cssText = 'font-size:11.5px;color:var(--ax-color-neutral-700);background:var(--ax-color-info-bg);border:1px solid var(--ax-color-info-border);padding:8px 10px;border-radius:6px;line-height:1.45;';
         wrap.appendChild(info);
 
         var rowOp = el('div');
@@ -638,12 +638,12 @@
         wrap.appendChild(tc);
 
         var fpBox = el('div');
-        fpBox.style.cssText = 'font-size:11.5px;color:#475569;font-family:monospace;background:#f8fafc;border:1px solid #e2e8f0;padding:6px 8px;border-radius:6px;';
+        fpBox.style.cssText = 'font-size:11.5px;color:var(--ax-color-neutral-600);font-family:monospace;background:var(--ax-surface-subtle);border:1px solid var(--ax-border-subtle);padding:6px 8px;border-radius:6px;';
         fpBox.textContent = 'Parmak izi hesaplanıyor…';
         wrap.appendChild(fpBox);
 
         var statusBox = el('div');
-        statusBox.style.cssText = 'font-size:12px;color:#475569;min-height:16px;';
+        statusBox.style.cssText = 'font-size:12px;color:var(--ax-color-neutral-600);min-height:16px;';
         wrap.appendChild(statusBox);
 
         var go = el('button', 'tool-btn-primary', '📱 Mobil İmza İsteği Gönder');
@@ -663,20 +663,20 @@
 
         go.addEventListener('click', function () {
             if (isCurrentDocEmpty()) {
-                statusBox.style.color = '#b45309';
+                statusBox.style.color = 'var(--ax-color-warning-text)';
                 statusBox.textContent = 'Boş belge imzalanamaz (UYAP 5.0.00). Önce içerik ekleyin.';
                 return;
             }
             var digits = tel.value.replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '');
             if (!/^5\d{9}$/.test(digits)) {
-                statusBox.style.color = '#dc2626';
+                statusBox.style.color = 'var(--ax-color-danger-text)';
                 statusBox.textContent = 'Geçerli bir cep telefonu numarası girin (5XXXXXXXXX).';
                 tel.focus();
                 return;
             }
             go.disabled = true;
             go.textContent = 'Telefonunuza onay bildirimi gönderiliyor…';
-            statusBox.style.color = '#1d4ed8';
+            statusBox.style.color = 'var(--ax-color-info-text)';
             statusBox.textContent = 'Mobil imza servisi bekleniyor: ' + cfg.mobileGatewayUrl;
             var tcVal = tc.value.replace(/\D/g, '');
             tc.value = '';
@@ -700,7 +700,7 @@
             }).catch(function (err) {
                 go.disabled = false;
                 go.textContent = '📱 Mobil İmza İsteği Gönder';
-                statusBox.style.color = '#b91c1c';
+                statusBox.style.color = 'var(--ax-color-danger-text)';
                 statusBox.textContent = 'Mobil imza servisine ulaşılamadı: ' + ((err && err.message) || 'Bağlantı hatası') + ' (Tarayıcı GSM SIM’e doğrudan erişemez; yerel Adalet E-İmza mobil uç noktası veya kurum MSSP ağ geçidi gereklidir.)';
             });
         });
@@ -713,7 +713,7 @@
         wrap.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
 
         var desc = el('div', null, 'UYAP 5.3.00 Toplu İmzalama: Birden fazla .udf belgesi seçin; yerel Adalet E-İmza servisiyle sırayla imzalanıp tek ZIP arşivi olarak indirilir.');
-        desc.style.cssText = 'font-size:12px;color:#475569;line-height:1.45;';
+        desc.style.cssText = 'font-size:12px;color:var(--ax-color-neutral-600);line-height:1.45;';
         wrap.appendChild(desc);
 
         var fileInp = el('input');
@@ -723,7 +723,7 @@
         wrap.appendChild(fileInp);
 
         var listBox = el('div');
-        listBox.style.cssText = 'max-height:140px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px;padding:8px;font-size:11.5px;color:#334155;';
+        listBox.style.cssText = 'max-height:140px;overflow-y:auto;border:1px solid var(--ax-border-subtle);border-radius:6px;padding:8px;font-size:11.5px;color:var(--ax-color-neutral-700);';
         listBox.textContent = 'Henüz dosya seçilmedi.';
         wrap.appendChild(listBox);
 
@@ -795,9 +795,9 @@
                         if (zip) zip.file(outName, b64ToBlob(signed));
                         else triggerDownload(b64ToBlob(signed), outName);
                         successCount++;
-                        if (row) { row.style.color = '#15803d'; row.textContent = '✅ ' + outName; }
+                        if (row) { row.style.color = 'var(--ax-color-success-text)'; row.textContent = '✅ ' + outName; }
                     } catch (fe) {
-                        if (row) { row.style.color = '#b91c1c'; row.textContent = '❌ ' + f.name + ': ' + (fe.message || 'Hata'); }
+                        if (row) { row.style.color = 'var(--ax-color-danger-text)'; row.textContent = '❌ ' + f.name + ': ' + (fe.message || 'Hata'); }
                     }
                 }
                 if (zip && successCount > 0) {
@@ -810,7 +810,7 @@
                 go.disabled = false;
                 go.textContent = 'Seçili Belgeleri Toplu İmzala';
                 var errDiv = el('div', null, '⚠️ ' + formatCertError(err, base));
-                errDiv.style.cssText = 'color:#b91c1c;font-size:12px;margin-top:6px;';
+                errDiv.style.cssText = 'color:var(--ax-color-danger-text);font-size:12px;margin-top:6px;';
                 wrap.appendChild(errDiv);
             }
         });
@@ -862,7 +862,7 @@
         btnRow.appendChild(btnTest);
 
         var st = el('div');
-        st.style.cssText = 'font-size:12px;color:#475569;';
+        st.style.cssText = 'font-size:12px;color:var(--ax-color-neutral-600);';
 
         [lLib, selLib, apduRow, lBridge, inpBridge, lMob, inpMob, btnRow, st].forEach(function (n) { wrap.appendChild(n); });
         body.appendChild(wrap);
@@ -875,14 +875,14 @@
                 pkcs11Library: selLib.value,
                 fastSignEnabled: false
             });
-            st.style.color = '#15803d';
+            st.style.color = 'var(--ax-color-success-text)';
             st.textContent = '✓ Ayarlar tarayıcıya kaydedildi.';
         });
         btnTest.addEventListener('click', function () {
-            st.style.color = '#1d4ed8';
+            st.style.color = 'var(--ax-color-info-text)';
             st.textContent = 'Sınanıyor…';
             clientActive(2500, normBase(inpBridge.value)).then(function (ok) {
-                st.style.color = ok ? '#15803d' : '#b91c1c';
+                st.style.color = ok ? 'var(--ax-color-success-text)' : 'var(--ax-color-danger-text)';
                 st.textContent = ok
                     ? '✓ Yerel E-İmza servisi erişilebilir.'
                     : '✗ Servise ulaşılamadı. Adalet E-İmza uygulamasının açık olduğundan emin olun.';

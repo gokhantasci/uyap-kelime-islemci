@@ -78,7 +78,8 @@
         ]],
         ['Şablon', [
             ['Dilekçe ve yazı şablonları', { d: ['#template-select'] }],
-            ['Otomatik metin', { b: [{ ad: 'Otomatik metinler', simge: S.metin, is: () => window.openTemplatesManagerModal() }, { ad: 'Metni kaydet', simge: S.yorum, is: () => window.openTemplateShareModal() }, { ad: 'Hazır kalıplar', simge: S.metin, is: () => window.openSnippetsModal() }] }],
+            ['Otomatik metin', { b: [{ ad: 'Otomatik metinler', ipucu: 'Kayıtlı metinleri görüntüle, belgeye ekle', simge: S.metin, is: () => window.openSnippetsModal() }, { ad: 'Seçimi kaydet', ipucu: 'Seçili metni otomatik metin olarak kaydet', simge: S.yorum, is: () => window.openSnippetsModal(true) }] }],
+            ['Şablon kütüphanesi', { b: [{ ad: 'Şablon kütüphanesi', simge: S.metin, is: () => window.openTemplatesManagerModal() }, { ad: 'Belgeyi şablon olarak paylaş', simge: S.yorum, is: () => window.openTemplateShareModal() }] }],
             ['Kişisel veri', { b: ['id:btn-quick-kvkk|KVKK arındır'] }]
         ]],
         ['657 Araçları', [
@@ -191,10 +192,10 @@
     function aralikMenusu() {
         return acilir(dugme({ ad: 'Satır aralığı', simge: S.aralik, is: () => {} }, 'mini'), [...[1, 1.15, 1.5, 2, 2.5, 3].map((n) => dugme({ ad: String(n).replace('.', ','), is: () => D().satirAraligi(n) }, 'kucuk')), coz('id:btn-para-setup|Diğer seçenekler', 'kucuk')]);
     }
-    function cevirMenusu() {
+    function cevirMenusu(tur) {
         const o = $('ude-btn-convert'), l = Array.from(document.querySelectorAll('#ude-convert-menu button')); if (!o) return null;
         kullanilan.add(o); l.forEach((b) => kullanilan.add(b));
-        return acilir(dugme({ ad: 'Farklı kaydet', ipucu: 'Word, PDF, ODT, RTF, HTML, TXT, Markdown, CSV veya UDF kopyası', simge: S.cevir, is: () => {} }, 'buyuk'), l.map((b) => dugme({ ad: b.textContent.trim(), is: () => b.click() }, 'kucuk')));
+        return acilir(dugme({ ad: 'Dönüştür', ipucu: 'Belgeyi Word, PDF, ODT, RTF, HTML, TXT, Markdown, CSV veya UDF olarak indir', simge: S.cevir, is: () => {} }, tur || 'buyuk'), l.map((b) => dugme({ ad: b.textContent.trim(), is: () => b.click() }, 'kucuk')));
     }
     function harfMenusu(buyuk) {
         return acilir(dugme({ ad: 'Büyük/küçük harf', yazi: 'Aa', is: () => {} }, buyuk ? 'buyuk' : 'mini'), [['BÜYÜK HARF', 'buyuk'], ['küçük harf', 'kucuk'], ['Baş Harfler Büyük', 'ilk'], ['tERSİNE çEVİR', 'cevir']].map(([ad, t]) => dugme({ ad, simge: S.harf, is: () => D().harf(t) }, 'kucuk')));
@@ -227,6 +228,7 @@
         const hizli = el('div', 'rb-hizli'); hizli.setAttribute('role', 'toolbar'); hizli.setAttribute('aria-label', 'Hızlı erişim');
         ['btn-tb-undo', 'btn-tb-redo'].forEach((id) => { const d = $(id); if (d) { kullanilan.add(d); koru(d); hizli.append(d); } });
         ['ude-btn-save|Kaydet', 'btn-new|Yeni belge', 'ude-btn-open|Belge aç', 'ude-btn-print|Yazdır', 'ude-btn-sign|E-imza ile imzala'].forEach((x) => { const d = coz('id:' + x, 'mini'); if (d) hizli.append(d); });
+        const cevir = cevirMenusu('kucuk'); if (cevir) { cevir.classList.add('rb-cevir'); hizli.append(cevir); }
         ust.querySelector('.brand').after(hizli);
         const durum = el('div', 'rb-durum'), st = $('stat-status'), bul = $('ude-btn-search');
         if (st) durum.append(st.closest('.status-item'));

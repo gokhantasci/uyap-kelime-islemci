@@ -153,7 +153,7 @@
                     <div class="version-empty-state">
                         <div style="font-size: 2rem; margin-bottom: 8px;">⏳</div>
                         <strong>Henüz Kayıtlı Sürüm Yok</strong>
-                        <p style="font-size: 0.85rem; color: #64748b; margin-top: 4px;">
+                        <p style="font-size: 0.85rem; color: var(--ax-color-neutral-500); margin-top: 4px;">
                             Siz çalıştıkça sistem her 2 dakikada bir otomatik anlık görüntü kaydeder.
                         </p>
                     </div>

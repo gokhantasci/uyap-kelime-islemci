@@ -59,7 +59,7 @@
 
             const items = UkiLegalGlossary.filterItems(query);
             if (!items.length) {
-                container.innerHTML = '<div style="padding:16px;text-align:center;color:#64748b;">Eşleşen hukuki kısaltma bulunamadı.</div>';
+                container.innerHTML = '<div style="padding:16px;text-align:center;color:var(--ax-color-neutral-500);">Eşleşen hukuki kısaltma bulunamadı.</div>';
                 return;
             }
 
