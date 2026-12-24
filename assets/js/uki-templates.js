@@ -21,7 +21,46 @@
         }).join(''));
     }
 
+    // Şablon içeriği dışarıdan (bağlantı, yapıştırma, eski kayıt) gelir: yalnız biçim taşıyan öğeler kalır, kod çalıştırabilecek hiçbir şey kalmaz.
+    const ETIKET = new Set('P DIV SPAN BR HR B STRONG I EM U S STRIKE DEL INS SUB SUP FONT MARK SMALL BIG CENTER A IMG TABLE THEAD TBODY TFOOT TR TD TH CAPTION COLGROUP COL UL OL LI H1 H2 H3 H4 H5 H6 BLOCKQUOTE PRE CODE'.split(' '));
+    const ICERIKLE_AT = new Set('SCRIPT STYLE IFRAME OBJECT EMBED TEMPLATE NOSCRIPT SVG MATH TEXTAREA SELECT TITLE HEAD XMP NOEMBED NOFRAMES AUDIO VIDEO LINK META BASE'.split(' '));
+    const OZELLIK = new Set('class style align valign width height colspan rowspan border cellpadding cellspacing bgcolor color face size type start value alt title dir lang contenteditable'.split(' '));
+    function temizHtml(html) {
+        const belge = new window.DOMParser().parseFromString(String(html == null ? '' : html), 'text/html');
+        Array.from(belge.body.querySelectorAll('*')).forEach(el => {
+            const ad = el.tagName.toUpperCase();
+            if (ICERIKLE_AT.has(ad)) { el.remove(); return; }
+            if (!ETIKET.has(ad)) { el.replaceWith(...Array.from(el.childNodes)); return; }
+            Array.from(el.attributes).forEach(a => {
+                const k = a.name.toLowerCase(), v = a.value;
+                const kalir = (OZELLIK.has(k) && !(k === 'style' && /url\s*\(|expression|@import|\\/i.test(v)))
+                    || /^data-[a-z0-9-]+$/.test(k)
+                    || (k === 'href' && ad === 'A' && /^(https?:|mailto:|tel:|#)/i.test(v.trim()))
+                    || (k === 'src' && ad === 'IMG' && /^data:image\/(png|jpe?g|gif|webp|bmp);base64,[a-z0-9+/=\s]+$/i.test(v.trim()));
+                if (!kalir) el.removeAttribute(a.name);
+            });
+        });
+        // Barkodun çizimi gelen koddan değil, taşıdığı sayıdan yeniden üretilir
+        const ciz = window.UkiCore && window.UkiCore.generateBarcodeSvg;
+        if (ciz) belge.body.querySelectorAll('.udf-barcode[data-barcode]').forEach(el => { el.innerHTML = ciz(el.getAttribute('data-barcode')); });
+        return belge.body.innerHTML;
+    }
+
+    /** Dışarıdan gelen kaydı bilinen alanlara indirger; içerik yoksa null. */
+    function dogrula(t) {
+        if (!t || typeof t !== 'object' || typeof t.content !== 'string' || !t.content) return null;
+        const title = (typeof t.title === 'string' && t.title.trim().slice(0, 200)) || 'Şablon';
+        const adlar = Array.isArray(t.variables) ? t.variables.filter(v => typeof v === 'string' && /^[\p{L}\p{N}_ .,/()'’:-]{1,80}$/u.test(v)) : [];
+        const created = Number.isFinite(t.created) ? t.created : Date.now();
+        return { title, variables: Array.from(new Set(adlar)), content: temizHtml(t.content), created };
+    }
+
+    const kacis = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
     const UkiTemplates = {
+        temizHtml,
+        dogrula,
+
         /**
          * Belgedeki tüm {{DEĞİŞKEN}}, [[DEĞİŞKEN]] ve belirgin [DEĞİŞKEN] kalıplarını bulur
          */
@@ -86,7 +125,7 @@
             if (!encoded) return null;
             try {
                 const jsonStr = base64DecodeUnicode(encoded);
-                return JSON.parse(jsonStr);
+                return dogrula(JSON.parse(jsonStr));
             } catch (e) {
                 console.error('Şablon çözümlenemedi:', e);
                 return null;
@@ -98,8 +137,9 @@
          */
         fillTemplate(contentHtml, valuesMap) {
             let res = contentHtml;
-            for (const [key, val] of Object.entries(valuesMap)) {
-                const cleanVal = String(val !== undefined ? val : '').trim();
+            for (let [key, val] of Object.entries(valuesMap)) {
+                const cleanVal = kacis(String(val !== undefined ? val : '').trim()).replace(/\$/g, '$$$$');
+                key = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
                 const re1 = new RegExp('\\{\\{' + key + '\\}\\}', 'g');
                 const re2 = new RegExp('\\[\\[' + key + '\\]\\]', 'g');
                 const re3 = new RegExp('\\[\\b' + key + '\\b\\]', 'g');
@@ -111,8 +151,10 @@
         /**
          * Şablonu yerel kütüphaneye entegre eder / kaydeder
          */
-        saveToLibrary(templateData) {
+        saveToLibrary(gelen) {
             try {
+                const templateData = dogrula(gelen);
+                if (!templateData) return false;
                 const saved = JSON.parse(localStorage.getItem('uki-user-templates') || '[]');
                 const idx = saved.findIndex(t => t.title === templateData.title);
                 if (idx >= 0) {
@@ -140,7 +182,8 @@
 
         getLibrary() {
             try {
-                return JSON.parse(localStorage.getItem('uki-user-templates') || '[]');
+                // Eski sürümlerin doğrulamadan kaydettiği şablonlar da okunurken temizlenir
+                return JSON.parse(localStorage.getItem('uki-user-templates') || '[]').map(dogrula).filter(Boolean);
             } catch (e) {
                 return [];
             }

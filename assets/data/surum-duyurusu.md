@@ -2,10 +2,15 @@
 
 GELİŞTİRİCİ	: Gökhan TAŞÇI
 GÖREVİ	: Sakarya Yazı İşleri Müdürü (Sicil No: 139329)
-SÜRÜM	: v2.9.3 – 24 Aralık 2026
+SÜRÜM	: v2.9.4 – 24 Aralık 2026
 DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağlıdır.
 
-## BU SÜRÜMDE YENİ OLANLAR (v2.9.3)
+## BU SÜRÜMDE YENİ OLANLAR (v2.9.4)
+1. **Şablon bağlantıları** — Başkasından gelen şablon bağlantısı açılırken içindeki zararlı kod ayıklanır; metin ve biçim korunur.
+2. **KVKK** — Kâğıdın arka plan resmi (antet) taramada gösterilir ve temizlikte kaldırılır.
+3. **Yeni belge ve şablon** — Önceki belgenin anteti, arka plan resmi ve imza bilgisi yenisine geçmez.
+
+## ÖNCEKİ SÜRÜM (v2.9.3)
 1. **Koyu görünüm** — Pencereler, menüler ve üzerine gelinen düğmeler, klasik UYAP görünümünde de okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.
 2. **Belge tarama (OCR)** — Eğik, yan ya da ters duran sayfayı kendisi düzeltir; gölgeli telefon fotoğrafını okur. Tablo, imza sütunu, girinti ve kalın yazı korunur. Taranmış PDF'in bütün sayfaları okunur.
 3. **Dönüştür** — Farklı kaydetme seçenekleri bu adla üst çubukta.

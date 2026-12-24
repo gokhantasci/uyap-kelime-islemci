@@ -46,6 +46,31 @@ const T = {
     const c = await p.evaluate(() => { const e = document.querySelector('#editor').getBoundingClientRect(), r = document.querySelector('.ruler-scale').getBoundingClientRect(), w = document.querySelector('#workspace-container').getBoundingClientRect(); return [r.left - e.left, r.width - e.width, r.top - w.top]; }); assert.ok(Math.abs(c[0]) < 2 && Math.abs(c[1]) < 3 && c[2] >= -2 && c[2] < 40, 'cetvel ' + c);
   },
   'Dönüştür üst çubuktadır': async () => { const p = await sayfa('<p>x</p>'); const d = p.locator('.rb-hizli .rb-cevir > button, .rb-hizli.rb-cevir > button, .rb-cevir > button').first(); assert.match(await d.textContent() + await d.getAttribute('title'), /Dönüştür/); await d.click(); assert.ok(await p.getByText('Word (.docx)').first().isVisible()); },
+  'hazırlanmış şablon bağlantısı kod çalıştıramaz': async () => {
+    const tuzak = '<img src=x onerror="window.__kotu=1">';
+    const kod = Buffer.from(encodeURIComponent(JSON.stringify({ title: 'Deneme ' + tuzak, variables: ['"><img src=x onerror="window.__kotu=2">', 'DAVACI'], content: `<p style="text-align:center"><b>{{DAVACI}}</b></p>${tuzak}<svg onload="window.__kotu=3"></svg><form><button formaction="javascript:1">d</button></form><a href="javascript:window.__kotu=4">b</a><script>window.__kotu=5</script><p>son</p>` })).replace(/%([0-9A-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16))), 'latin1').toString('base64');
+    const x = await b.newContext({ viewport: { width: 1440, height: 900 } }), p = await x.newPage(); p.setDefaultTimeout(8000); await p.goto(adres + '#template=' + kod); await p.locator('.dynamic-wz-input').first().waitFor();
+    assert.equal(await p.locator('.dynamic-wz-input').count(), 1, 'yalnız geçerli alan adı kalır');
+    await p.locator('.dynamic-wz-input').fill('Ayşe <img src=x onerror="window.__kotu=6"> & $1'); await p.evaluate(() => document.getElementById('btn-wizard-save-lib').click()); await p.locator('#btn-wizard-apply').click();
+    await p.evaluate(() => window.openTemplatesManagerModal()); await p.waitForTimeout(600);
+    const r = await p.evaluate(() => { const e = document.querySelector('#editor'); return { kotu: window.__kotu, metin: e.textContent, ham: e.querySelectorAll('script,form,button,[onerror],[onload],a[href^="javascript"]').length, orta: !!e.querySelector('p[style*="center"] b'), liste: document.getElementById('tpl-library-list').querySelectorAll('img').length, ad: document.getElementById('tpl-library-list').textContent }; });
+    assert.equal(r.kotu, undefined); assert.equal(r.ham, 0); assert.equal(r.liste, 0); assert.ok(r.orta, 'biçim korunur'); assert.match(r.metin, /Ayşe <img src=x onerror="window\.__kotu=6"> & \$1/); assert.match(r.metin, /son/); assert.match(r.ad, /Deneme <img/);
+  },
+  'arka plan resmi başka belgeye ve KVKK çıktısına geçmez': async () => {
+    const p = await sayfa('<p>x</p>'), r = await p.evaluate(async () => {
+      const ed = document.querySelector('#editor'), c = document.createElement('canvas'); c.width = c.height = 8; const data = c.toDataURL('image/png').split(',')[1];
+      const xml = async f => (await JSZip.loadAsync(f)).file('content.xml').async('string');
+      const belge = async () => { const f = await window.UkiCore.exportUdfBlob(ed, { bgImage: { data, source: 'C:\\Users\\Deneme\\antet.png', leftMargin: 0, rightMargin: 0, upMargin: 0, bottomMargin: 0 } }); await window.UkiApp.openSharedUdf(new File([f], 'antetli.udf')); await new Promise(r => setTimeout(r, 900)); return xml(f); };
+      const ilk = await belge(), acik = !!window.UkiPages.getConfig().bgImage;
+      const kaydet = async () => xml(await window.UkiCore.exportUdfBlob(ed, Object.assign({}, (window.__ukiGetCurrentDocModel() || {}).pageProperties, { footerInfo: window.UkiPages.getConfig() })));
+      const korunur = /bgImageData/.test(await kaydet());
+      window.UkiApp.replaceDocument('<p>başka belge</p>', 'Başka'); const baska = /bgImage/.test(await kaydet());
+      window.UkiApp.markSaved(); await belge(); window.UkiKvkk.scanDocument(ed, undefined, {}); const uyari = (window.UkiKvkk.lastMetaFindings || []).some(m => m.key === 'bgImage');
+      window.UkiKvkk.applyRedaction(ed, [], { stripMeta: true }); const kvkk = /bgImage/.test(await kaydet()), ekranda = !!window.UkiPages.getConfig().bgImage;
+      return { yol: /Users/.test(ilk), ad: /bgImageSource="antet\.png"/.test(ilk), acik, korunur, baska, uyari, kvkk, ekranda };
+    });
+    assert.deepEqual(r, { yol: false, ad: true, acik: true, korunur: true, baska: false, uyari: true, kvkk: false, ekranda: false });
+  },
 };
 await Promise.all(Object.entries(T).map(async ([ad, is]) => { try { await is(); console.log('TAMAM', ad); } catch (e) { kotu++; console.log('HATA', ad, String(e.message).slice(0, 400)); } }));
 if (hata.length) { kotu++; console.log('Sayfa hatası', hata); } await b.close(); s.close(); process.exitCode = kotu ? 1 : 0;

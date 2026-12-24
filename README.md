@@ -186,7 +186,7 @@ python print_to_udf.py --daemon
 
 ---
 
-## 🆕 Son Sürüm: v2.9.3 (Aralık 2026)
+## 🆕 Son Sürüm: v2.9.4 (Aralık 2026)
 
 - **Yeni düzen** — Komutlar resmî editördeki gibi Dosya, Giriş, Ekle, Görünüm, Biçim ve Araçlar sekmelerinde toplandı. Ek araçlar İnceleme, Tablo, Şablon ve 657 Araçları sekmelerinde.
 - **Klasik UYAP görünümü** — Görünüm sekmesinden masaüstündeki UYAP Doküman Editörü'nün düzenine geçebilirsiniz.

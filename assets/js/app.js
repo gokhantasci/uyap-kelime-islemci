@@ -2146,10 +2146,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
 GELİŞTİRİCİ	: Gökhan TAŞÇI
 GÖREVİ	: Sakarya Yazı İşleri Müdürü (Sicil No: 139329)
-SÜRÜM	: v2.9.3 – 24 Aralık 2026
+SÜRÜM	: v2.9.4 – 24 Aralık 2026
 DAĞITIM	: GitHub Pages ve udf.657.com.tr. Cihazlar arası aktarım isteğe bağlıdır.
 
-## BU SÜRÜMDE YENİ OLANLAR (v2.9.3)
+## BU SÜRÜMDE YENİ OLANLAR (v2.9.4)
+1. **Şablon bağlantıları** — Başkasından gelen şablon bağlantısı açılırken içindeki zararlı kod ayıklanır; metin ve biçim korunur.
+2. **KVKK** — Kâğıdın arka plan resmi (antet) taramada gösterilir ve temizlikte kaldırılır.
+3. **Yeni belge ve şablon** — Önceki belgenin anteti, arka plan resmi ve imza bilgisi yenisine geçmez.
+
+## ÖNCEKİ SÜRÜM (v2.9.3)
 1. **Koyu görünüm** — Pencereler, menüler ve üzerine gelinen düğmeler, klasik UYAP görünümünde de okunur renge kavuştu. PDF ve baskı koyu görünümde de siyah yazıyla çıkar.
 2. **Belge tarama (OCR)** — Eğik, yan ya da ters duran sayfayı kendisi düzeltir; gölgeli telefon fotoğrafını okur. Tablo, imza sütunu, girinti ve kalın yazı korunur. Taranmış PDF'in bütün sayfaları okunur.
 3. **Dönüştür** — Farklı kaydetme seçenekleri bu adla üst çubukta.
@@ -2224,7 +2229,7 @@ Sakarya Yazı İşleri Müdürü – 139329
         try {
             let text = '';
             try {
-                const response = await fetch('assets/data/surum-duyurusu.md?v=2.9.3');
+                const response = await fetch('assets/data/surum-duyurusu.md?v=2.9.4');
                 if (response.ok) text = await response.text();
             } catch (_) {}
             if (!text || !text.trim()) text = EMBEDDED_SURUM_DUYURUSU_MD;
@@ -2308,6 +2313,23 @@ Sakarya Yazı İşleri Müdürü – 139329
         });
     }
 
+    /** Şablonu yeni belge olarak açar: önceki belgenin anteti, arka planı, imzası ve paketi yeni belgeye taşınmaz; kenar boşlukları kalır. */
+    function sablonuAc(html) {
+        const p = (currentDocModel && currentDocModel.pageProperties) || null;
+        currentDocModel = null;
+        if (p) {
+            const sayfa = {};
+            ['mediaSizeName', 'leftMargin', 'rightMargin', 'topMargin', 'bottomMargin', 'rawLeftMargin', 'rawRightMargin', 'rawTopMargin', 'rawBottomMargin', 'paperOrientation'].forEach(k => { if (p[k] !== undefined) sayfa[k] = p[k]; });
+            currentDocModel = { pageProperties: sayfa, webId: '', isSigned: false, signatures: [], docProperties: {} };
+        }
+        editor.setContentHtml(html);
+        removeAntetFromEditor();
+        renderWatermark('', false);
+        renderElectronicSeal([]);
+        if (signatureBadge) signatureBadge.style.display = 'none';
+        setSignedReadOnly(false);
+    }
+
     function openDynamicTemplateWizard(tpl) {
         currentWizardTemplate = tpl;
         if (!wizardFormContainer) return;
@@ -2341,8 +2363,8 @@ Sakarya Yazı İşleri Müdürü – 139329
                 const isTc = v.toLowerCase().includes('tc');
                 gridHtml += `
                     <div class="${isFull ? 'wizard-field-full' : ''}">
-                        <label class="wizard-label">${label}:</label>
-                        <input type="${isDate ? 'date' : 'text'}" class="wizard-input dynamic-wz-input" data-var="${v}" ${isTc ? 'maxlength="11"' : ''} placeholder="${label} girin">
+                        <label class="wizard-label">${escapeKvkkText(label)}:</label>
+                        <input type="${isDate ? 'date' : 'text'}" class="wizard-input dynamic-wz-input" data-var="${escapeKvkkText(v)}" ${isTc ? 'maxlength="11"' : ''} placeholder="${escapeKvkkText(label)} girin">
                     </div>
                 `;
             });
@@ -2459,7 +2481,7 @@ Sakarya Yazı İşleri Müdürü – 139329
                 if (window.UkiHistory && window.UkiHistory.recordSnapshot) {
                     window.UkiHistory.recordSnapshot();
                 }
-                editor.setContentHtml(filledHtml);
+                sablonuAc(filledHtml);
                 recalculatePagesAndThumbnails();
                 closeModal(modalTemplateWizard);
                 showToast(`"${currentWizardTemplate.title || 'Şablon'}" dolduruldu ve editörde açıldı.`, 'success');
@@ -2476,7 +2498,7 @@ Sakarya Yazı İşleri Müdürü – 139329
                 if (window.UkiHistory && window.UkiHistory.recordSnapshot) {
                     window.UkiHistory.recordSnapshot();
                 }
-                editor.setContentHtml(currentWizardTemplate.content);
+                sablonuAc(currentWizardTemplate.content);
                 recalculatePagesAndThumbnails();
                 closeModal(modalTemplateWizard);
                 showToast(`"${currentWizardTemplate.title || 'Şablon'}" ham şablon olarak açıldı.`, 'info');
@@ -2601,7 +2623,7 @@ Sakarya Yazı İşleri Müdürü – 139329
             if (docTitleInput) docTitleInput.value = 'Iscilik_Alacagi_Dava_Dilekcesi';
         }
 
-        editor.setContentHtml(html);
+        sablonuAc(html);
         setTimeout(() => {
             if (typeof recalculatePagesAndThumbnails === 'function') recalculatePagesAndThumbnails();
         }, 80);
@@ -2674,7 +2696,7 @@ Sakarya Yazı İşleri Müdürü – 139329
             if (docTitleInput) docTitleInput.value = 'Bos_Dilekce_Sablonu';
         }
 
-        editor.setContentHtml(blankHtml);
+        sablonuAc(blankHtml);
         setTimeout(() => {
             if (typeof recalculatePagesAndThumbnails === 'function') recalculatePagesAndThumbnails();
         }, 80);
@@ -2710,7 +2732,7 @@ Sakarya Yazı İşleri Müdürü – 139329
             if (docTitleInput) docTitleInput.value = 'Ornek_Bilirkisi_Raporu';
         }
 
-        editor.setContentHtml(content);
+        sablonuAc(content);
         setTimeout(() => {
             if (typeof recalculatePagesAndThumbnails === 'function') recalculatePagesAndThumbnails();
         }, 80);
@@ -5386,7 +5408,7 @@ function openColorPicker(pickerId, ev) {
 
         if (tplDetectedVars) {
             if (vars.length) {
-                tplDetectedVars.innerHTML = `<b>Tespit Edilen Değişkenler (${vars.length}):</b> ` + vars.map(v => `<code style="background:#e2e8f0; padding:1px 4px; border-radius:3px; margin:2px;">{{${v}}}</code>`).join(' ');
+                tplDetectedVars.innerHTML = `<b>Tespit Edilen Değişkenler (${vars.length}):</b> ` + vars.map(v => `<code style="background:#e2e8f0; padding:1px 4px; border-radius:3px; margin:2px;">{{${escapeKvkkText(v)}}}</code>`).join(' ');
             } else {
                 tplDetectedVars.innerHTML = `<span style="color:var(--ax-color-neutral-500);">Belgenizde otomatik değişken (örn: <code>{{DAVACI}}</code>, <code>{{TC_NO}}</code>, <code>{{MAHKEME}}</code>) bulunamadı. Şablon tam metin içeriğiyle paylaşılacaktır.</span>`;
             }
@@ -5459,7 +5481,7 @@ function openColorPicker(pickerId, ev) {
             html += `
                 <div style="background:var(--ax-surface-default); border:1px solid var(--ax-border-subtle); border-radius:6px; padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
                     <div>
-                        <div style="font-weight:600; font-size:12px; color:var(--ax-color-neutral-800);">⭐ ${tpl.title}</div>
+                        <div style="font-weight:600; font-size:12px; color:var(--ax-color-neutral-800);">⭐ ${escapeKvkkText(tpl.title)}</div>
                         <div style="font-size:10.5px; color:var(--ax-color-neutral-500); margin-top:2px;">
                             ${varCount} Değişken Alan · ${dateStr}
                         </div>
@@ -5492,7 +5514,7 @@ function openColorPicker(pickerId, ev) {
                 const tpl = lib[idx];
                 if (tpl) {
                     if (window.UkiHistory && window.UkiHistory.recordSnapshot) window.UkiHistory.recordSnapshot();
-                    editor.setContentHtml(tpl.content);
+                    sablonuAc(tpl.content);
                     recalculatePagesAndThumbnails();
                     closeModal(modalTemplatesManager);
                     showToast(`"${tpl.title}" editöre yüklendi.`, 'success');
@@ -5544,13 +5566,14 @@ function openColorPicker(pickerId, ev) {
                 const jsonStr = decodeURIComponent(Array.prototype.map.call(atob(encoded), function (c) {
                     return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
                 }).join(''));
-                parsed = JSON.parse(jsonStr);
+                parsed = window.UkiTemplates.dogrula(JSON.parse(jsonStr));
             } catch (e) {
                 showToast('Geçersiz şablon bağlantısı veya formatı.', 'error');
                 return;
             }
 
-            if (parsed && parsed.content) {
+            if (!parsed) showToast('Bağlantıda açılabilecek bir şablon yok.', 'error');
+            else {
                 window.UkiTemplates.saveToLibrary(parsed);
                 renderTemplatesLibrary();
                 refreshTemplateSelectOptions();

@@ -174,9 +174,9 @@
     }
     </script>
 
-    <link rel="stylesheet" href="assets/css/style.css?v=20261224-2.9.3">
-    <link rel="stylesheet" href="assets/css/editor-refinements.css?v=20261224-2.9.3">
-    <link rel="stylesheet" href="assets/css/ribbon.css?v=20261224-2.9.3">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261224-2.9.4">
+    <link rel="stylesheet" href="assets/css/editor-refinements.css?v=20261224-2.9.4">
+    <link rel="stylesheet" href="assets/css/ribbon.css?v=20261224-2.9.4">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%231e40af%22/><text y=%2265%22 x=%2250%22 font-size=%2250%22 font-family=%22sans-serif%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22white%22>U</text></svg>">
 </head>
 <body>
@@ -187,7 +187,7 @@
             <div class="brand">
                 <div class="brand-icon">U</div>
                 <span>UYAP Web</span>
-                <span class="brand-badge" id="app-version-badge" title="UYAP Kelime İşlemci Sürümü">v2.9.3</span>
+                <span class="brand-badge" id="app-version-badge" title="UYAP Kelime İşlemci Sürümü">v2.9.4</span>
                 <span class="brand-badge" style="background:var(--ax-color-info-bg);color:var(--ax-color-info-text);" title="UYAP Doküman Standardı UDF 1.8 Uyumluluğu">UDF 1.8</span>
                 <span class="developer-credit-badge" title="Geliştirici: Gökhan TAŞÇI - Sakarya Yazı İşleri Müdürü (Sicil: 139329)">Geliştirici: Gökhan TAŞÇI (139329)</span>
             </div>
@@ -1980,6 +1980,18 @@
                 <div class="whats-new-timeline">
                     <div class="timeline-item" style="margin-bottom: 16px;">
                         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+                            <span class="brand-badge">v2.9.4</span>
+                            <strong>Güvenlik ve KVKK düzeltmeleri</strong>
+                            <time datetime="2026-12-24">24 Aralık 2026</time>
+                        </div>
+                        <ul>
+                            <li><b>Şablon bağlantıları</b>: Başkasından gelen şablon bağlantısı açılırken içindeki zararlı kod ayıklanır; metin ve biçim korunur.</li>
+                            <li><b>KVKK</b>: Kâğıdın arka plan resmi (antet) taramada gösterilir ve temizlikte kaldırılır.</li>
+                            <li><b>Yeni belge ve şablon</b>: Önceki belgenin anteti, arka plan resmi ve imza bilgisi yenisine geçmez.</li>
+                        </ul>
+                    </div>
+                    <div class="timeline-item" style="margin-bottom: 16px;">
+                        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
                             <span class="brand-badge">v2.9.3</span>
                             <strong>Koyu görünüm, belge tarama ve düzenleme iyileştirmeleri</strong>
                             <time datetime="2026-12-24">24 Aralık 2026</time>
@@ -2815,7 +2827,7 @@
                     <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="kvkk-opt-case-no" checked> Dosya / Esas / Karar No</label>
                     <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="kvkk-opt-court-city"> Mahkeme / İl / Cezaevi</label>
                     <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="kvkk-opt-tech-id" checked> Teknik ID (USER ID/IP/IMEI)</label>
-                    <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="kvkk-opt-strip-meta" checked> <b>QR, Doğrulama Kodu, Filigran, E-İmza ve Açıklamaları Temizle</b></label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="kvkk-opt-strip-meta" checked> <b>QR, Doğrulama Kodu, Filigran, Arka Plan Resmi, E-İmza ve Açıklamaları Temizle</b></label>
                 </div>
 
                 <fieldset class="ax-fieldset" style="margin-bottom: 10px;">
@@ -3296,62 +3308,62 @@
     <!-- Betikler -->
     <script src="assets/vendor/jszip.min.js"></script>
     <script src="assets/vendor/tesseract.min.js"></script>
-    <script src="assets/js/uki-core.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-donusum.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-donusum-odt.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-donusum-rtf.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-donusum-html.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-table.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/site-config.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-stats.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-webmaster.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-history.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-editor.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-embed.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-core.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-donusum.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-donusum-odt.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-donusum-rtf.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-donusum-html.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-table.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/site-config.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-stats.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-webmaster.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-history.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-editor.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-embed.js?v=20261224-2.9.4"></script>
     <script src="assets/vendor/qrcode-generator.js"></script>
-    <script src="assets/js/uki-pages.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-seal.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-dialog.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-filemenu.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-topbar.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-duzen.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-yorum.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-makro.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-ribbon.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-print-snapshot.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-print.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-toplu.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-editfix.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-dictionary.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-markdown.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-olcek.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-ocr-motor.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-ocr.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-writing-rules.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-language-tools.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-spellcheck.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-quick-styles.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-ai.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-kvkk.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-typing.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-templates.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-layout-debugger.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-image.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-share.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-diff.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-degisiklik.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-versions.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-slash-menu.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-zen.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-outline.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-expander.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-linter.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-legal-glossary.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-petitions.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-formats.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/app.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-esign.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-window-drag.js?v=20261224-2.9.3"></script>
-    <script src="assets/js/uki-toolbar-compact.js?v=20261224-2.9.3"></script>
+    <script src="assets/js/uki-pages.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-seal.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-dialog.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-filemenu.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-topbar.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-duzen.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-yorum.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-makro.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-ribbon.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-print-snapshot.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-print.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-toplu.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-editfix.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-dictionary.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-markdown.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-olcek.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-ocr-motor.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-ocr.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-writing-rules.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-language-tools.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-spellcheck.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-quick-styles.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-ai.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-kvkk.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-typing.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-templates.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-layout-debugger.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-image.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-share.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-diff.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-degisiklik.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-versions.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-slash-menu.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-zen.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-outline.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-expander.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-linter.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-legal-glossary.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-petitions.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-formats.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/app.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-esign.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-window-drag.js?v=20261224-2.9.4"></script>
+    <script src="assets/js/uki-toolbar-compact.js?v=20261224-2.9.4"></script>
 </body>
 </html>

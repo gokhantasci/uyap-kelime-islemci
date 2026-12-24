@@ -1257,6 +1257,8 @@
             try { document.dispatchEvent(new (window.Event || Event)('uki-document-change')); } catch(e) {}
             repaginate();
         },
+        /** Kâğıt arka plan resmini kaldırır; resim vardıysa true döner. */
+        clearBgImage() { const vardi = !!cfg.bgImage; cfg.bgImage = null; return vardi; },
         setFooter(fData) {
             if (!fData) {
                 cfg.showFooter = false;
@@ -1300,7 +1302,7 @@
         getConfig() { return Object.assign({}, cfg); },
         qrSvg,
         copyText,
-        reset() { cfg.header = null; cfg.webId = ''; cfg.startPage = 2; cfg.signed = false; cfg.qrCode = ''; cfg.reserve = false; cfg.footerEl = false; cfg.footerOffsetPt = 60; cfg.showFooter = true; cfg.showPageNumber = false; cfg.pageNumberFormat = 'slash'; cfg.pageNumberSep = '/'; cfg.pageNumberAlign = 'right'; cfg.pageNumberForeStr = ''; cfg.showPageNumberOnFirstPage = true; },
+        reset() { cfg.header = null; cfg.bgImage = null; cfg.webId = ''; cfg.startPage = 2; cfg.signed = false; cfg.qrCode = ''; cfg.reserve = false; cfg.footerEl = false; cfg.footerOffsetPt = 60; cfg.showFooter = true; cfg.showPageNumber = false; cfg.pageNumberFormat = 'slash'; cfg.pageNumberSep = '/'; cfg.pageNumberAlign = 'right'; cfg.pageNumberForeStr = ''; cfg.showPageNumberOnFirstPage = true; },
         repaginate,
         updatePages() { return window.UkiApp ? window.UkiApp.refresh() : repaginate(); },
         geometry() { return lastGeom || (ed ? geom() : null); },

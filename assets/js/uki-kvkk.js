@@ -1175,6 +1175,9 @@
                         addFinding('sicil', 'Filigran Sicil No', sc, masks.sicil, 'meta');
                     }
                 }
+                if (docModel.pageProperties && docModel.pageProperties.bgImage) {
+                    metaFindings.push({ key: 'bgImage', label: 'Sayfa arka plan resmi (antet)', value: 'Kaldırılacak' });
+                }
                 if (docModel.isSigned || (docModel.signatures && docModel.signatures.length)) {
                     metaFindings.push({ key: 'sign.sgn', label: `Elektronik İmza Paketi (${(docModel.signatures || []).length} imza)`, value: 'Kaldırılacak' });
                     if (Array.isArray(docModel.signatures)) {
@@ -1315,6 +1318,11 @@
                 const wm = editorEl.querySelector('.a4-watermark-layer');
                 if (wm) { wm.innerHTML = ''; wm.style.display = 'none'; totalReplaced++; }
                 // Kodun belgede durduğu her yer: sayfa düzeni yeniden kurulurken kayıtlı ayardan geri yüklenmesin
+                // Arka plan resmindeki ad ve imza yazıyla maskelenemez; resim bütünüyle kaldırılır
+                const sayfadaResim = !!(window.UkiPages && window.UkiPages.clearBgImage && window.UkiPages.clearBgImage());
+                const belgedeResim = !!(asil && asil.pageProperties && asil.pageProperties.bgImage);
+                if (belgedeResim) asil.pageProperties.bgImage = null;
+                if (sayfadaResim || belgedeResim) totalReplaced++;
                 if (asil) {
                     Object.assign(asil, { webId: '', rawWebId: '', isSigned: false, signatures: [] });
                     if (asil.docProperties) { delete asil.docProperties.uyapsicil; delete asil.docProperties.uyapdogrulamakodu; }
